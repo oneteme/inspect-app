@@ -137,8 +137,8 @@ export class RestSessionService {
             const serieAlias = data.indicator.jquery.buildAlias(serie.jquery.buildAlias());
             const args = this._buildArgs(`${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${groupColumn(data.group, ctx.groupDateHour)}`, filters);
             applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value(serie.jquery.buildAlias())}:${stackAlias}` : undefined);
-            if (filters.hosts?.length && !args['host.in']) {
-                args['host.in'] = filters.hosts.map(value => `"${value}"`).join(',');
+            if (filters.hosts?.length && !args['instance.app_name.in']) {
+                args['instance.app_name.in'] = filters.hosts.map(value => `"${value}"`).join(',');
             }
             return fetchGroupedRows(request => this.getRestSession<any[]>(request), args, filters.selections, ctx.dateHour, ctx.packAlias);
         });
