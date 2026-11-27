@@ -401,7 +401,7 @@ export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
       searchValue: (row: LocalRequest) => fmtDuration(row.start, row.end)
     },
     { key: 'user', header: 'Utilisateur', icon: 'badge', width: '10%', minWidth: 120 },
-    { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
+    { key: 'type', header: 'Type', icon: 'data_object', optional: true, minWidth: 130 },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
       value: (row: LocalRequest) => {
@@ -409,11 +409,13 @@ export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
         return row.status;
       }
     },
-    { key: 'exception', header: 'Exception', optional: true, icon: 'error_outline', minWidth: 150, value: (row) => row.exception?.type }
+    { key: 'appName', header: 'Application', icon: 'widgets', lazy: true, minWidth: 150 },
+    { key: 'appVersion', header: 'Version', icon: 'label', lazy: true, minWidth: 100 },
+    { key: 'exceptionType', header: 'Exception', icon: 'error_outline', lazy: true, minWidth: 150 }
   ],
   slices: [
     DEFAULT_DURATION_SLICE_CONFIG,
-    { title: 'Commande', columnKey: 'command', hidden: true },
+    { title: 'Type', columnKey: 'type', hidden: true },
     { title: 'Status', columnKey: 'status', hidden: true }
   ],
   defaultSort: DEFAULT_SORT_CONFIG,

@@ -117,7 +117,8 @@
 
   </div>
 
-  <detail-session [session]="session" [completedSession]="completedSession" [instance]="instance" [isLoading]="isLoading"></detail-session>
+  <detail-session [session]="session" [completedSession]="completedSession" [instance]="instance" [isLoading]="isLoading"
+                  (lazyColumnsRequested)="onLazyColumnsRequested($event)"></detail-session>
 </ng-container>
 
 <ng-template #noDataTemplate>
@@ -129,13 +130,13 @@
 
 <mat-menu #menuEndPoint="matMenu" xPosition="after" class="card-menu">
     <a mat-menu-item class="inspect-track-target" [disabled]="sessionParent == null" [ngStyle]="{'pointer-events': sessionParent == null ? 'none' : ''}" [routerLink]="sessionParent?.type == 'rest' ? ['/session', 'rest', sessionParent?.id] : ['/session', sessionParent?.type.toLowerCase(), sessionParent?.id]" [queryParams]="{namespace: instance?.namespace}"
-       data-inspect-track="Origine Client" data-inspect-scope="Menu contextuel">
+       data-inspect-track="Contexte de l'Appel" data-inspect-scope="Menu contextuel">
         <div style="display: flex;">
             <mat-progress-spinner *ngIf="parentLoading"  style="margin-right: 16px" diameter="24" mode="indeterminate"
                                   matTooltip="Chargement de l'appel parent">
             </mat-progress-spinner>
             <mat-icon *ngIf="!parentLoading">move_up</mat-icon>
-            Origine Client
+            Contexte de l'Appel
         </div>
     </a>
     <a mat-menu-item class="inspect-track-target" [routerLink]="['/session', 'rest', session?.id, 'tree']" [queryParams]="{namespace: instance?.namespace}"

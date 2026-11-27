@@ -1,7 +1,9 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from '../../../../service/page-title.service';
 import {ActivatedRoute} from "@angular/router";
-import {TraceService} from "../../../../service/trace.service";
+import {SessionParentService} from "../../../../service/jquery/session-parent.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
+import {SmtpRequestService} from "../../../../service/jquery/smtp-request.service";
 import {DataGroup, DataItem, Timeline, TimelineOptions} from "vis-timeline";
 import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {DatePipe} from "@angular/common";
@@ -29,7 +31,9 @@ import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/p
 })
 export class DetailSmtpView implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-  private readonly _traceService: TraceService = inject(TraceService);
+  private readonly _sessionParentService = inject(SessionParentService);
+  private readonly _instanceService = inject(InstanceService);
+  private readonly _smtpRequestService: SmtpRequestService = inject(SmtpRequestService);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly pipe = new DatePipe('fr-FR');
   private readonly durationPipe = new DurationPipe();
@@ -122,11 +126,11 @@ export class DetailSmtpView implements OnInit, OnDestroy {
     this.isLoading = true;
     this.parentLoading = true;
     this.sessionParent = null;
-    this._traceService.getSessionParent(RequestType.SMTP, this.params.idSmtp).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
+    this._sessionParentService.getSessionParent(RequestType.SMTP, this.params.idSmtp).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
     forkJoin([
-      this._traceService.getSmtpRequest(this.params.idSmtp),
-      this._traceService.getSmtpRequestStages(this.params.idSmtp),
-      this._traceService.getSmtpRequestMails(this.params.idSmtp)
+      this._smtpRequestService.getRequestDetail(this.params.idSmtp),
+      this._smtpRequestService.getStages(this.params.idSmtp),
+      this._smtpRequestService.getMails(this.params.idSmtp)
     ]).pipe(
       takeUntil(this.$destroy),
       switchMap(s => {
@@ -134,7 +138,7 @@ export class DetailSmtpView implements OnInit, OnDestroy {
           request: of(s[0]),
           stages: of(s[1]),
           mails: of(s[2]),
-          instance: this._traceService.getInstance(s[0].instanceId)
+          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
         })
       }),
       finalize(() => this.isLoading = false)

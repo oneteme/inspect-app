@@ -5,7 +5,9 @@ import {ActivatedRoute} from '@angular/router';
 import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {DataGroup, DataItem, Timeline, TimelineOptions} from 'vis-timeline';
 import {DatePipe} from '@angular/common';
-import {TraceService} from '../../../../service/trace.service';
+import {SessionParentService} from "../../../../service/jquery/session-parent.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
+import {DatabaseRequestService} from '../../../../service/jquery/database-request.service';
 import {app} from '../../../../../environments/environment';
 import {EnvRouter} from "../../../../service/router.service";
 import {DurationPipe} from "../../../../shared/pipe/duration.pipe";
@@ -23,7 +25,9 @@ import {MatDialog} from "@angular/material/dialog";
 })
 export class DetailDatabaseView implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-  private readonly _traceService: TraceService = inject(TraceService);
+  private readonly _sessionParentService = inject(SessionParentService);
+  private readonly _instanceService = inject(InstanceService);
+  private readonly _databaseRequestService: DatabaseRequestService = inject(DatabaseRequestService);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly pipe = new DatePipe('fr-FR');
   private readonly durationPipe = new DurationPipe();
@@ -122,17 +126,17 @@ export class DetailDatabaseView implements OnInit, OnDestroy {
     this.isLoading = true;
     this.parentLoading = true;
     this.sessionParent = null;
-    this._traceService.getSessionParent(RequestType.JDBC, this.params.idJdbc).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
+    this._sessionParentService.getSessionParent(RequestType.JDBC, this.params.idJdbc).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
     forkJoin([
-      this._traceService.getDatabaseRequest(this.params.idJdbc),
-      this._traceService.getDatabaseRequestStages(this.params.idJdbc)
+      this._databaseRequestService.getRequestDetail(this.params.idJdbc),
+      this._databaseRequestService.getStages(this.params.idJdbc)
     ]).pipe(
       takeUntil(this.$destroy),
       switchMap(s => {
         return forkJoin({
           request: of(s[0]),
           stages: of(s[1]),
-          instance: this._traceService.getInstance(s[0].instanceId)
+          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
         })
       }),
       finalize(() => this.isLoading = false)

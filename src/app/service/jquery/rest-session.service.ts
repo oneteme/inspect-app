@@ -4,7 +4,15 @@ import {forkJoin, map, Observable} from "rxjs";
 import {ExceptionsByPeriodAndAppname} from "../../model/jquery.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
 import {RestSessionDto} from "../../model/request.model";
+import {HttpSessionStage, RestSession} from "../../model/trace.model";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
+import {firstOrThrow, msToSeconds, toStages} from "./request-detail";
+
+/** Colonnes de la page de détail d'une session REST ; les alias donnent les clés du modèle `RestSession`. */
+const REST_SESSION_DETAIL_COLUMNS = 'id,protocol,method,host,port,path,query,status,start,end,user,api_name:name,auth:authScheme,media:contentType,size_in:inDataSize,size_out:outDataSize,content_encoding_in:inContentEncoding,content_encoding_out:outContentEncoding,thread:threadName,user_agt:userAgent,cache_control:cacheControl,linked,mask:requestsMask,instance_env:instanceId,async_duration:asyncDuration';
+
+/** Colonnes des stages d'une session REST ; `parent:requestId` correspond au modèle `HttpSessionStage`. */
+const REST_SESSION_STAGE_COLUMNS = 'name,order,start,end,parent:requestId';
 
 /** Colonnes de base de la liste REST ; l'alias (`colonne:alias`) donne la clé de la réponse. */
 const REST_SESSION_LIST_COLUMNS = 'id,method,protocol,path,status,start,end,user,instance.app_name:appName';
@@ -32,6 +40,20 @@ export class RestSessionService {
     getRestSession<T>(params: any): Observable<T> {
         let url = `${localStorage.getItem('server')}/jquery/session/rest`;
         return this.http.get<T>(url, { params: params });
+    }
+
+    /** Session REST par identifiant pour la page de détail. */
+    getRestSessionDetail(id: string): Observable<RestSession> {
+        return this.getRestSession<any[]>({ 'id.eq': id, select: REST_SESSION_DETAIL_COLUMNS }).pipe(
+            map(rows => msToSeconds(firstOrThrow(rows)))
+        );
+    }
+
+    /** Stages d'une session REST, dans l'ordre d'exécution. */
+    getRestSessionStages(id: string): Observable<HttpSessionStage[]> {
+        return this.http.get<any[]>(`${localStorage.getItem('server')}/jquery/session/rest/stage`, { params: { 'parent.eq': id, select: REST_SESSION_STAGE_COLUMNS } }).pipe(
+            map(toStages)
+        );
     }
 
     /** Liste REST : colonnes de base + colonnes lazy demandées. jquery renvoie start/end en ms, la page les attend en secondes. */
