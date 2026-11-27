@@ -18,17 +18,31 @@ export const PERFORMANCE_INDICATORS = (): ChartSection => ({
       buildColor: () => '#0080ff'
     }
   }, {
+    key: 'p99',
+    selected: false,
+    group: 'Durées',
+    unit: DURATION_UNIT,
+    menu: {
+      label: 'Percentile (99%)'
+    },
+    jquery: {
+      value: (s: string) => `percentileDisc(0.99).within(group.order(elapsed_time))`,
+      buildAlias: () => 'p99',
+      buildName: (chartItem) => 'Percentile (99%)',
+      buildColor: () => '#0080ff'
+    }
+  }, {
     key: 'median',
     selected: false,
     group: 'Durées',
     unit: DURATION_UNIT,
     menu: {
-      label: 'Médiane'
+      label: 'Médiane (P50%)'
     },
     jquery: {
       value: (s: string) => `percentileDisc(0.5).within(group.order(elapsed_time))`,
       buildAlias: () => 'median',
-      buildName: (chartItem) => 'Médiane',
+      buildName: (chartItem) => 'Médiane (P50%)',
       buildColor: () => '#0080ff'
     }
   }, {
