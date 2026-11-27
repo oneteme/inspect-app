@@ -1,5 +1,5 @@
-import {DURATION_UNIT} from "./common";
-import {ChartSection} from "./types";
+import {ASYNC_DURATION_UNIT, DURATION_UNIT} from "./common";
+import {ChartItem, ChartSection, IndicatorExtra} from "./types";
 
 export const PERFORMANCE_INDICATORS = (): ChartSection => ({
   optional: false,
@@ -89,3 +89,39 @@ export const PERFORMANCE_INDICATORS = (): ChartSection => ({
     }
   }]
 });
+
+// Durées de traitement asynchrone (async_duration, en ms) : un menu distinct de « Durées » dans l'axe Y.
+const ASYNC_SERVER_CRITERIA = {'async_duration.ge': '0'};  // -1 = pas de traitement asynchrone
+
+const asyncIndicator = (key: string, label: string, value: string, alias: string): ChartItem<IndicatorExtra> => ({
+  key,
+  selected: false,
+  group: 'Traitements asynchrones',
+  unit: ASYNC_DURATION_UNIT,
+  menu: {
+    label
+  },
+  jquery: {
+    value: () => value,
+    buildAlias: () => alias,
+    buildName: () => `Asynchrone · ${label}`,
+    buildColor: () => '#0080ff',
+    serverCriteria: ASYNC_SERVER_CRITERIA
+  }
+});
+
+const ASYNC_PERFORMANCE_ITEMS = (): ChartItem<IndicatorExtra>[] => [
+  asyncIndicator('asyncPercentile', 'Percentile (95%)', 'percentileDisc(0.95).within(group.order(async_duration))', 'async_percentile'),
+  asyncIndicator('asyncP99', 'Percentile (99%)', 'percentileDisc(0.99).within(group.order(async_duration))', 'async_p99'),
+  asyncIndicator('asyncMedian', 'Médiane (P50%)', 'percentileDisc(0.5).within(group.order(async_duration))', 'async_median'),
+  asyncIndicator('asyncAvg', 'Moyenne', 'async_duration.avg', 'async_avg'),
+  asyncIndicator('asyncMin', 'Minimum', 'async_duration.min', 'async_min'),
+  asyncIndicator('asyncMax', 'Maximum', 'async_duration.max', 'async_max')
+];
+
+/** Indicateurs de performance des pages session : « Durées » suivies de « Traitements asynchrones ». */
+export const SESSION_PERFORMANCE_INDICATORS = (): ChartSection<IndicatorExtra> => ({
+  optional: false,
+  items: [...PERFORMANCE_INDICATORS().items, ...ASYNC_PERFORMANCE_ITEMS()]
+});
+

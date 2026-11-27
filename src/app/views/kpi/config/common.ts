@@ -13,6 +13,15 @@ export const DURATION_UNIT: UnitConfig = {
   ]
 };
 
+// Les durées asynchrones (async_duration) sont fournies en millisecondes par le serveur.
+export const ASYNC_DURATION_UNIT: UnitConfig = {
+  baseUnit: 'ms',
+  scales: [
+    { unit: 'ms', scale: 1, threshold: 1000 },
+    { unit: 's', scale: 1 / 1000, threshold: Infinity }
+  ]
+};
+
 // Les tailles (size_in, size_out) sont fournies en octets.
 export const SIZE_UNIT: UnitConfig = {
   baseUnit: 'o',

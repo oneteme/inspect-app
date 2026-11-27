@@ -193,6 +193,7 @@ export class RestSessionService {
         const ctx = groupedRequestContext(data, filters);
         const args = this._buildArgs(`${data.series.map(d => data.indicator.jquery.value(d.jquery.value()) + ':' + data.indicator.jquery.buildAlias(d.jquery.buildAlias())).join(',')},${groupColumn(data.group, ctx.groupDateHour)}`, filters);
         applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value()}:${data.stack.jquery.buildAlias()}` : undefined);
+        Object.assign(args, data.indicator.jquery.serverCriteria ?? {});
         if(filters.hosts?.length && !args['instance.app_name.in']){
             args['instance.app_name.in'] = filters.hosts.join(',');
         }
