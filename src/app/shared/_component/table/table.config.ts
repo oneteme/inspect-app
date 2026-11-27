@@ -191,7 +191,7 @@ export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
   columns: [
     { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', width: '30%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', width: '25%', minWidth: 220,
       value: (row: RestRequestDto) => fmtMethod(row.method) + ' ' + (row.path || ''),
       searchValue: (row: RestRequestDto) => fmtMethod(row.method) + ' ' + (row.path || '')
     },
@@ -200,11 +200,11 @@ export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
       searchValue: (row: RestRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '17%', minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: RestRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '10%', minWidth: 120 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
     { key: 'action', width: '10%', minWidth: 60, sliceable: false, groupable: false, sortable: false, inFieldsMenu: false },
     { key: 'method', header: 'Méthode', icon: 'code', optional: true, minWidth: 110 },
     { key: 'path', header: 'Point d\'accès', icon: 'route', optional: true, minWidth: 160 },
