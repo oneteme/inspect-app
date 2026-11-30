@@ -205,7 +205,7 @@ export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
       searchValue: (row: RestRequestDto) => fmtDuration(row.start, row.end)
     },
     { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
-    { key: 'action', minWidth: 60, sliceable: false, groupable: false, sortable: false, inFieldsMenu: false },
+    { key: 'action', minWidth: 90, sliceable: false, groupable: false, sortable: false, inFieldsMenu: false },
     { key: 'method', header: 'Méthode', icon: 'code', optional: true, minWidth: 110 },
     { key: 'path', header: 'Point d\'accès', icon: 'route', optional: true, minWidth: 160 },
     {
