@@ -42,8 +42,8 @@ export const PERFORMANCE_INDICATORS = (): ChartSection => ({
 // -1 = pas de traitement asynchrone
 const ASYNC_SERVER_CRITERIA = {'async_duration.ge': '0'};
 
-// Temps total en ms : elapsed_time (s) converti en ms, plus async_duration (ms), nul quand il n'y a pas de traitement asynchrone.
-const TOTAL_DURATION_EXPRESSION = 'elapsed_time.multiply(1000).plus(async_duration.coalesce(0))';
+// Temps total en ms : elapsed_time (s) converti en ms, plus async_duration (ms) ; async_duration_notnull vaut 0 sans traitement asynchrone.
+const TOTAL_DURATION_EXPRESSION = 'elapsed_time.multiply(1000).plus(async_duration_notnull)';
 
 /** Indicateurs de performance des pages session : « Temps différé » (async_duration) et « Temps total » (durée + async). */
 export const SESSION_PERFORMANCE_INDICATORS = (): ChartSection<IndicatorExtra> => ({
