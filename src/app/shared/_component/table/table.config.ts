@@ -246,7 +246,7 @@ export const DATABASE_REQUEST_TABLE_CONFIG: TableProvider<DatabaseRequestDto> = 
   columns: [
     { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '30%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '25%', minWidth: 220,
       searchValue: (row: DatabaseRequestDto) => fmtMethod(row.command) + ' ' + (row.schema || row.name || 'N/A')
     },
     {
@@ -254,7 +254,7 @@ export const DATABASE_REQUEST_TABLE_CONFIG: TableProvider<DatabaseRequestDto> = 
       searchValue: (row: DatabaseRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '17%', minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: DatabaseRequestDto) => fmtDuration(row.start, row.end)
     },
@@ -294,7 +294,7 @@ export const FTP_REQUEST_TABLE_CONFIG: TableProvider<FtpRequestDto> = {
   columns: [
     { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '30%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '25%', minWidth: 220,
       searchValue: (row: FtpRequestDto) => fmtMethod(row.command)
     },
     {
@@ -302,7 +302,7 @@ export const FTP_REQUEST_TABLE_CONFIG: TableProvider<FtpRequestDto> = {
       searchValue: (row: FtpRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '17%', minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: FtpRequestDto) => fmtDuration(row.start, row.end)
     },
@@ -341,7 +341,7 @@ export const LDAP_REQUEST_TABLE_CONFIG: TableProvider<DirectoryRequestDto> = {
   columns: [
     { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '30%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '25%', minWidth: 220,
       searchValue: (row: DirectoryRequestDto) => fmtMethod(row.command)
     },
     {
@@ -349,7 +349,7 @@ export const LDAP_REQUEST_TABLE_CONFIG: TableProvider<DirectoryRequestDto> = {
       searchValue: (row: DirectoryRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '17%', minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: DirectoryRequestDto) => fmtDuration(row.start, row.end)
     },
@@ -388,7 +388,7 @@ export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
   columns: [
     { key: 'host', header: 'Hôte', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', width: '30%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', width: '25%', minWidth: 220,
       searchValue: (row: LocalRequest) => fmtMethod((row as any).type) + ' ' + ((row as any).name || 'N/A')
     },
     {
@@ -396,7 +396,7 @@ export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
       searchValue: (row: LocalRequest) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '17%', minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: LocalRequest) => fmtDuration(row.start, row.end)
     },
@@ -434,7 +434,7 @@ export const SMTP_REQUEST_TABLE_CONFIG: TableProvider<MailRequestDto> = {
   columns: [
     { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '30%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '25%', minWidth: 220,
       searchValue: (row: MailRequestDto) => fmtMethod((row as any).command)
     },
     {
@@ -442,7 +442,7 @@ export const SMTP_REQUEST_TABLE_CONFIG: TableProvider<MailRequestDto> = {
       searchValue: (row: MailRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '17%', minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: MailRequestDto) => fmtDuration(row.start, row.end)
     },
