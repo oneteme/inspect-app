@@ -122,6 +122,7 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
     { title: 'Méthode', columnKey: 'method', hidden: true },
     { title: 'Status', columnKey: 'status', hidden: true }
   ],
+  defaultSort: { active: 'start', direction: 'desc' },
   rowClass: (row: RestSessionDto) => {
     const code = row.status;
     if (code >= 500) return 'row-ko';
