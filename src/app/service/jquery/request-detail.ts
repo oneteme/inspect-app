@@ -12,8 +12,12 @@ export function msToSeconds(row: any): any {
     };
 }
 
-/** Champ JSON stocké en texte (payload, stacktrace) : renvoie l'objet parsé, ou undefined si invalide. */
+/** Champ JSON stocké en texte (payload, stacktrace) : renvoie l'objet parsé, ou undefined si invalide. Déballe aussi la colonne JSON sérialisée en `{type, value}` (PGobject). */
 export function parseJsonField<T>(value: unknown): T | undefined {
+    const wrapped = value as { type?: unknown, value?: unknown } | null;
+    if (wrapped && typeof wrapped === 'object' && typeof wrapped.type === 'string' && typeof wrapped.value === 'string') {
+        value = wrapped.value;
+    }
     if (typeof value !== 'string') {
         return (value ?? undefined) as T | undefined;
     }
