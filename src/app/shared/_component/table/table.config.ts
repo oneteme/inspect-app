@@ -77,18 +77,18 @@ export const ASYNC_DURATION_SLICE_CONFIG: SliceConfig = {
 export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', width: '18%', minWidth: 150 },
+    { key: 'appName', header: 'Application', icon: 'widgets', minWidth: 150 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', minWidth: 300,
+      key: 'resource', header: 'Ressource', icon: 'extension',
       value: (row: RestSessionDto) => fmtMethod(row.method) + ' ' + (row.path || ''),
       searchValue: (row: RestSessionDto) => fmtMethod(row.method) + ' ' + (row.path || '')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', width: '13%', minWidth: 150, groupable: false, sliceable: false,
+      key: 'start', header: 'Début', icon: 'schedule', minWidth: 150, groupable: false, sliceable: false,
       searchValue: (row: RestSessionDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', width: '17%', minWidth: 180, groupable: false, sliceable: false,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', minWidth: 180, groupable: false, sliceable: false,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: RestSessionDto) => fmtDuration(row.start, row.end)
     },
@@ -102,7 +102,7 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
       value: (row: RestSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? formatDuration(row.asyncDuration / 1000) : '--'
     },
     {
-      key: 'status', header: 'Status', optional: true, icon: 'task_alt', width: '13%', minWidth: 110,
+      key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
       value: (row: RestSessionDto) => {
         if (!row.end) return 'En cours...';
         return row.status;
@@ -111,7 +111,7 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
     { key: 'host', header: 'Hôte HTTP', lazy: true, icon: 'language', minWidth: 160 },
     { key: 'inDataSize', header: 'Données Reçues', icon: 'arrow_upward', iconFontSet: 'material-symbols-outlined', lazy: true, minWidth: 170, groupable: false, sliceable: false },
     { key: 'outDataSize', header: 'Données Envoyées', icon: 'arrow_downward', iconFontSet: 'material-symbols-outlined', lazy: true, minWidth: 170, groupable: false, sliceable: false },
-    { key: 'userAgent', header: 'User-Agent', lazy: true, icon: 'devices', width: '15%', minWidth: 260 },
+    { key: 'userAgent', header: 'User-Agent', lazy: true, icon: 'devices', minWidth: 260 },
     { key: 'contentType', header: 'Content-Type', lazy: true, icon: 'description', minWidth: 150 },
     { key: 'threadName', header: 'Thread', lazy: true, icon: 'call_split', minWidth: 150 },
     { key: 'appVersion', header: 'Version', icon: 'label', lazy: true, minWidth: 100 }
@@ -135,11 +135,11 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
 export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', width: '18%', minWidth: 150 },
-    { key: 'location', header: 'Ressource', icon: 'extension', minWidth: 220 },
-    { key: 'start', header: 'Début', icon: 'schedule', width: '13%', minWidth: 150, groupable: false, sliceable: false },
+    { key: 'appName', header: 'Application', icon: 'widgets', minWidth: 150 },
+    { key: 'location', header: 'Ressource', icon: 'extension' },
+    { key: 'start', header: 'Début', icon: 'schedule', minWidth: 150, groupable: false, sliceable: false },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', width: '17%', minWidth: 180, groupable: false, sliceable: false,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', minWidth: 180, groupable: false, sliceable: false,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
     { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
@@ -152,7 +152,7 @@ export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
       value: (row: MainSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? formatDuration(row.asyncDuration / 1000) : '--'
     },
     {
-      key: 'status', header: 'Status', optional: true, icon: 'task_alt', width: '13%', minWidth: 110,
+      key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
       value: (row: RestSessionDto) => {
         if (!row.end) return 'En cours...';
         return row.status;
