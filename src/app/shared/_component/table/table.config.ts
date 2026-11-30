@@ -92,7 +92,7 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: RestSessionDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '15%', minWidth: 120 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
     { key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, lazy: true, minWidth: 150 },
     { key: 'method', header: 'Méthode', icon: 'code', optional: true, minWidth: 110 },
     { key: 'query', header: 'Query', icon: 'search', lazy: true, minWidth: 160, groupable: false, sliceable: false },
@@ -142,7 +142,7 @@ export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
       key: 'duration', header: 'Temps de Réponse', icon: 'timer', width: '17%', minWidth: 180, groupable: false, sliceable: false,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '15%', minWidth: 120 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
     {
       key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, lazy: true, minWidth: 150
     },
@@ -258,7 +258,7 @@ export const DATABASE_REQUEST_TABLE_CONFIG: TableProvider<DatabaseRequestDto> = 
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: DatabaseRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '10%', minWidth: 120 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
     { key: 'productName', header: 'Base de données', icon: 'table_rows', iconSvg: DATABASE_ICON_SVG, lazy: true, minWidth: 180 },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
     {
@@ -306,7 +306,7 @@ export const FTP_REQUEST_TABLE_CONFIG: TableProvider<FtpRequestDto> = {
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: FtpRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '10%', minWidth: 120 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -353,7 +353,7 @@ export const LDAP_REQUEST_TABLE_CONFIG: TableProvider<DirectoryRequestDto> = {
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: DirectoryRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '10%', minWidth: 120 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -400,7 +400,7 @@ export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: LocalRequest) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '10%', minWidth: 120 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
     { key: 'type', header: 'Type', icon: 'data_object', optional: true, minWidth: 130 },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -446,7 +446,7 @@ export const SMTP_REQUEST_TABLE_CONFIG: TableProvider<MailRequestDto> = {
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: MailRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '10%', minWidth: 120 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -553,7 +553,7 @@ export const DEPLOIEMENT_TABLE_CONFIG: TableProvider<LastServerStart & { lastTra
     { key: 'version', header: 'Version', icon: 'label', width: '20%', minWidth: 130 },
     { key: 'branch', header: 'Branche', icon: 'fork_right', width: '25%', minWidth: 180 },
     { key: 'restart', header: 'Démarrage', icon: 'restart_alt', groupable: false, sliceable: false, minWidth: 170 },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true, width: '10%', minWidth: 220 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true, minWidth: 220 },
     { key: 'os', header: 'OS', icon: 'computer', optional: true, width: '13%', minWidth: 340 },
     { key: 're', header: 'RE', icon: 'sdk', optional: true, width: '8%', minWidth: 170 },
     { key: 'address', header: 'Adresse', icon: 'fingerprint', sliceable: false, groupable: false, optional: true, minWidth: 170 },
