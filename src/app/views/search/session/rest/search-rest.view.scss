@@ -8,6 +8,8 @@
 .flex-table {
   flex: 1 1 0;
   min-height: 0;
+  --jqt-header-height: 40px;
+  --jqt-footer-height: 40px;
 }
 
 .filter-container {

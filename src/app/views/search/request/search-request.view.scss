@@ -5,6 +5,12 @@
   overflow: hidden;
 }
 
+// Header et footer compacts des tableaux de requêtes (composants enfants)
+:host ::ng-deep jquery-table {
+  --jqt-header-height: 40px;
+  --jqt-footer-height: 40px;
+}
+
 .filter-container {
   margin-left: auto;
   display: flex;
