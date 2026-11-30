@@ -45,7 +45,7 @@ export class RestSessionService {
     /** Session REST par identifiant pour la page de détail. */
     getRestSessionDetail(id: string): Observable<RestSession> {
         return this.getRestSession<any[]>({ 'id.eq': id, select: REST_SESSION_DETAIL_COLUMNS }).pipe(
-            map(rows => msToSeconds(firstOrThrow(rows)))
+            map(rows => msToSeconds(firstOrThrow(rows, 'Session introuvable')))
         );
     }
 

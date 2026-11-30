@@ -23,7 +23,7 @@ export class InstanceService {
   getInstanceDetail(id: string): Observable<InstanceEnvironment> {
     return this.getInstance<any[]>({'id.eq': id, select: INSTANCE_DETAIL_COLUMNS}).pipe(
       map(rows => {
-        const row = msToSeconds(firstOrThrow(rows));
+        const row = msToSeconds(firstOrThrow(rows, 'Instance introuvable'));
         return {
           ...row,
           instant: row.start,

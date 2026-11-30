@@ -53,9 +53,9 @@ export function toStages(rows: any[]): any[] {
 }
 
 /** Première ligne d'une lecture par identifiant ; lève une erreur si l'entité n'existe pas. */
-export function firstOrThrow<T>(rows: T[]): T {
+export function firstOrThrow<T>(rows: T[], notFoundMessage = 'Requête introuvable'): T {
     if (!rows.length) {
-        throw new Error('Requête introuvable');
+        throw new Error(notFoundMessage);
     }
     return rows[0];
 }

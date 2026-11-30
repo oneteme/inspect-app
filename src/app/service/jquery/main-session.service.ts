@@ -36,7 +36,7 @@ export class MainSessionService {
     /** Session principale par identifiant pour la page de détail. */
     getMainSessionDetail(id: string): Observable<MainSession> {
         return this.getMainSession<any[]>({ 'id.eq': id, select: MAIN_SESSION_DETAIL_COLUMNS }).pipe(
-            map(rows => msToSeconds(firstOrThrow(rows)))
+            map(rows => msToSeconds(firstOrThrow(rows, 'Session introuvable')))
         );
     }
 
