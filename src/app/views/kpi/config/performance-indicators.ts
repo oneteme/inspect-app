@@ -1,3 +1,4 @@
+import {UnitConfig} from "@oneteme/jquery-core";
 import {ASYNC_DURATION_UNIT, DURATION_UNIT} from "./common";
 import {ChartItem, ChartSection, IndicatorExtra} from "./types";
 
@@ -90,38 +91,45 @@ export const PERFORMANCE_INDICATORS = (): ChartSection => ({
   }]
 });
 
-// Durées de traitement asynchrone (async_duration, en ms) : un menu distinct de « Durées » dans l'axe Y.
-const ASYNC_SERVER_CRITERIA = {'async_duration.ge': '0'};  // -1 = pas de traitement asynchrone
+// -1 = pas de traitement asynchrone
+const ASYNC_SERVER_CRITERIA = {'async_duration.ge': '0'};
 
-const asyncIndicator = (key: string, label: string, value: string, alias: string): ChartItem<IndicatorExtra> => ({
-  key,
-  selected: false,
-  group: 'Traitements asynchrones',
-  unit: ASYNC_DURATION_UNIT,
-  menu: {
-    label
-  },
-  jquery: {
-    value: () => value,
-    buildAlias: () => alias,
-    buildName: () => `Asynchrone · ${label}`,
-    buildColor: () => '#0080ff',
-    serverCriteria: ASYNC_SERVER_CRITERIA
-  }
-});
+// Temps total en ms : elapsed_time (s) converti en ms, plus async_duration (ms), nul quand il n'y a pas de traitement asynchrone.
+const TOTAL_DURATION_EXPRESSION = 'elapsed_time.multiply(1000).plus(async_duration.coalesce(0))';
 
-const ASYNC_PERFORMANCE_ITEMS = (): ChartItem<IndicatorExtra>[] => [
-  asyncIndicator('asyncPercentile', 'Percentile (95%)', 'percentileDisc(0.95).within(group.order(async_duration))', 'async_percentile'),
-  asyncIndicator('asyncP99', 'Percentile (99%)', 'percentileDisc(0.99).within(group.order(async_duration))', 'async_p99'),
-  asyncIndicator('asyncMedian', 'Médiane (P50%)', 'percentileDisc(0.5).within(group.order(async_duration))', 'async_median'),
-  asyncIndicator('asyncAvg', 'Moyenne', 'async_duration.avg', 'async_avg'),
-  asyncIndicator('asyncMin', 'Minimum', 'async_duration.min', 'async_min'),
-  asyncIndicator('asyncMax', 'Maximum', 'async_duration.max', 'async_max')
+const TIME_STATS = [
+  {key: 'Percentile', label: 'Percentile (95%)', alias: 'percentile', value: (e: string) => `percentileDisc(0.95).within(group.order(${e}))`},
+  {key: 'P99', label: 'Percentile (99%)', alias: 'p99', value: (e: string) => `percentileDisc(0.99).within(group.order(${e}))`},
+  {key: 'Median', label: 'Médiane (P50%)', alias: 'median', value: (e: string) => `percentileDisc(0.5).within(group.order(${e}))`},
+  {key: 'Avg', label: 'Moyenne', alias: 'avg', value: (e: string) => `${e}.avg`},
+  {key: 'Min', label: 'Minimum', alias: 'min', value: (e: string) => `${e}.min`},
+  {key: 'Max', label: 'Maximum', alias: 'max', value: (e: string) => `${e}.max`}
 ];
 
-/** Indicateurs de performance des pages session : « Durées » suivies de « Traitements asynchrones ». */
+const timeGroup = (group: string, unit: UnitConfig, prefix: string, expression: string, serverCriteria?: Record<string, string>, defaultSelected = false): ChartItem<IndicatorExtra>[] =>
+  TIME_STATS.map(stat => ({
+    key: `${prefix}${stat.key}`,
+    selected: defaultSelected && stat.key === 'Percentile',
+    group,
+    unit,
+    menu: {
+      label: stat.label
+    },
+    jquery: {
+      value: () => stat.value(expression),
+      buildAlias: () => `${prefix}_${stat.alias}`,
+      buildName: () => `${group} · ${stat.label}`,
+      buildColor: () => '#0080ff',
+      serverCriteria
+    }
+  }));
+
+/** Indicateurs de performance des pages session : « Temps différé » (async_duration) et « Temps total » (durée + async). */
 export const SESSION_PERFORMANCE_INDICATORS = (): ChartSection<IndicatorExtra> => ({
   optional: false,
-  items: [...PERFORMANCE_INDICATORS().items, ...ASYNC_PERFORMANCE_ITEMS()]
+  items: [
+    ...timeGroup('Temps total', ASYNC_DURATION_UNIT, 'total', TOTAL_DURATION_EXPRESSION, undefined, true),
+    ...timeGroup('Temps différé', ASYNC_DURATION_UNIT, 'deferred', 'async_duration', ASYNC_SERVER_CRITERIA)
+  ]
 });
 
