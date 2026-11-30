@@ -189,14 +189,14 @@ export const SCHEDULE_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
 export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', width: '25%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension',
       value: (row: RestRequestDto) => fmtMethod(row.method) + ' ' + (row.path || ''),
       searchValue: (row: RestRequestDto) => fmtMethod(row.method) + ' ' + (row.path || '')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '13%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
       searchValue: (row: RestRequestDto) => fmtStart(row.start)
     },
     {
@@ -205,7 +205,7 @@ export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
       searchValue: (row: RestRequestDto) => fmtDuration(row.start, row.end)
     },
     { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
-    { key: 'action', width: '10%', minWidth: 60, sliceable: false, groupable: false, sortable: false, inFieldsMenu: false },
+    { key: 'action', minWidth: 60, sliceable: false, groupable: false, sortable: false, inFieldsMenu: false },
     { key: 'method', header: 'Méthode', icon: 'code', optional: true, minWidth: 110 },
     { key: 'path', header: 'Point d\'accès', icon: 'route', optional: true, minWidth: 160 },
     {
@@ -244,13 +244,13 @@ export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
 export const DATABASE_REQUEST_TABLE_CONFIG: TableProvider<DatabaseRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '25%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false,
       searchValue: (row: DatabaseRequestDto) => fmtMethod(row.command) + ' ' + (row.schema || row.name || 'N/A')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '13%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
       searchValue: (row: DatabaseRequestDto) => fmtStart(row.start)
     },
     {
@@ -292,13 +292,13 @@ export const DATABASE_REQUEST_TABLE_CONFIG: TableProvider<DatabaseRequestDto> = 
 export const FTP_REQUEST_TABLE_CONFIG: TableProvider<FtpRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '25%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false,
       searchValue: (row: FtpRequestDto) => fmtMethod(row.command)
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '13%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
       searchValue: (row: FtpRequestDto) => fmtStart(row.start)
     },
     {
@@ -339,13 +339,13 @@ export const FTP_REQUEST_TABLE_CONFIG: TableProvider<FtpRequestDto> = {
 export const LDAP_REQUEST_TABLE_CONFIG: TableProvider<DirectoryRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '25%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false,
       searchValue: (row: DirectoryRequestDto) => fmtMethod(row.command)
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '13%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
       searchValue: (row: DirectoryRequestDto) => fmtStart(row.start)
     },
     {
@@ -386,13 +386,13 @@ export const LDAP_REQUEST_TABLE_CONFIG: TableProvider<DirectoryRequestDto> = {
 export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Hôte', icon: 'dns', width: '15%', minWidth: 140 },
+    { key: 'host', header: 'Hôte', icon: 'dns', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', width: '25%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension',
       searchValue: (row: LocalRequest) => fmtMethod((row as any).type) + ' ' + ((row as any).name || 'N/A')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '13%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
       searchValue: (row: LocalRequest) => fmtStart(row.start)
     },
     {
@@ -432,13 +432,13 @@ export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
 export const SMTP_REQUEST_TABLE_CONFIG: TableProvider<MailRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '25%', minWidth: 220,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false,
       searchValue: (row: MailRequestDto) => fmtMethod((row as any).command)
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '13%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
       searchValue: (row: MailRequestDto) => fmtStart(row.start)
     },
     {
