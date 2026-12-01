@@ -117,6 +117,15 @@
     transition: color 0.15s;
   }
 
+  .tab-icon-img {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    filter: grayscale(1) opacity(0.5);
+    transition: filter 0.15s;
+  }
+
   &:hover:not(.active) {
     background: #f8fafc;
     color: #334155;
@@ -133,6 +142,10 @@
 
     mat-icon {
       color: #4f46e5;
+    }
+
+    .tab-icon-img {
+      filter: none;
     }
 
     .tab-count {

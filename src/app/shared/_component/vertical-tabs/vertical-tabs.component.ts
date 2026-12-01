@@ -4,6 +4,7 @@ export interface TabData {
   label: string;
   icon: string;
   svgIcon?: string;
+  imgIcon?: string;
   count: number;
   visible: boolean;
   type: string;
