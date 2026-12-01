@@ -123,12 +123,12 @@
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
   }
 
-  &.event-page      { --item-accent: var(--na-indigo); --item-border: #d9defa; --item-bg: #f6f7ff; }
-  &.event-user      { --item-accent: var(--na-green);  --item-border: #cfe9c8; --item-bg: #f4fbf2; }
-  &.event-info      { --item-accent: #1769aa;          --item-border: #cde4f7; --item-bg: #f3f9ff; }
-  &.event-warn      { --item-accent: #d08a00;          --item-border: #f5dfae; --item-bg: #fffaf0; }
-  &.event-error     { --item-accent: #b42318;          --item-border: #f5c9c5; --item-bg: #fff6f5; }
-  &.event-exception { --item-accent: #b42318;          --item-border: #f0bcc3; --item-bg: #fff3f4; }
+  &.event-page      { --item-accent: var(--na-indigo); --item-border: #d9defa; --item-bg: #f6f7ff; .event-icon, .event-label { color: var(--na-indigo); } }
+  &.event-user      { --item-accent: var(--na-green);  --item-border: #cfe9c8; --item-bg: #f4fbf2; .event-icon, .event-label { color: var(--na-green); } }
+  &.event-info      { --item-accent: #1769aa;          --item-border: #cde4f7; --item-bg: #f3f9ff; .event-icon, .event-label { color: #1769aa; } }
+  &.event-warn      { --item-accent: #d08a00;          --item-border: #f5dfae; --item-bg: #fffaf0; .event-icon, .event-label { color: #9a5b00; } }
+  &.event-error     { --item-accent: #b42318;          --item-border: #f5c9c5; --item-bg: #fff6f5; .event-icon, .event-label { color: #b42318; } }
+  &.event-exception { --item-accent: #b42318;          --item-border: #f0bcc3; --item-bg: #fff3f4; .event-icon, .event-label { color: #8f1d2c; } }
 }
 
 .timeline-gap {
@@ -163,38 +163,7 @@
   font-variation-settings: 'FILL' 1, 'wght' 600;
 }
 
-.timeline-item.event-page {
-  .event-icon { color: var(--na-indigo); }
-  .event-label { color: var(--na-indigo); }
-}
-
-.timeline-item.event-user {
-  .event-icon { color: var(--na-green); }
-  .event-label { color: var(--na-green); }
-}
-
-.timeline-item.event-info {
-  .event-icon,
-  .event-label { color: #1769aa; }
-}
-
-.timeline-item.event-warn {
-  .event-icon,
-  .event-label { color: #9a5b00; }
-}
-
-.timeline-item.event-error {
-  .event-icon,
-  .event-label { color: #b42318; }
-}
-
 .timeline-item.event-exception {
-
-  .event-icon,
-  .event-label {
-    color: #8f1d2c;
-  }
-
   .event-sentence {
     font-weight: 500;
   }

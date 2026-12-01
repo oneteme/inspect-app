@@ -226,9 +226,13 @@ export class Constants {
             tooltip: {
                 formatter: (params: any[]) => {
                     const header = params[0]?.axisValueLabel ?? params[0]?.axisValue ?? '';
+                    const rawValue = (p: any) => {
+                        if (Array.isArray(p.value)) return p.value[1];
+                        return typeof p.value === 'object' && p.value !== null ? p.value.y : p.value;
+                    };
                     const lines = params
                         .filter(p => {
-                            const raw = Array.isArray(p.value) ? p.value[1] : (typeof p.value === 'object' && p.value !== null ? p.value.y : p.value);
+                            const raw = rawValue(p);
                             const num = typeof raw === 'number' && !Number.isNaN(raw) ? raw : Number(raw);
                             if ((p.seriesName === 'INFO' || p.seriesName === 'WARN' || p.seriesName === 'ERROR') && (!num || Number.isNaN(num))) {
                                 return false;
@@ -236,7 +240,7 @@ export class Constants {
                             return true;
                         })
                         .map(p => {
-                            const raw = Array.isArray(p.value) ? p.value[1] : (typeof p.value === 'object' && p.value !== null ? p.value.y : p.value);
+                            const raw = rawValue(p);
                             const num = typeof raw === 'number' && !Number.isNaN(raw) ? raw : 0;
                             return `${p.marker}${p.seriesName} : <b>${num.toFixed(2)}%</b>`;
                         })
@@ -278,7 +282,7 @@ export class Filter {
     col: number;
     endpoint?: string;
     table?: string;
-    options?: { [value: string]: string }[] | any;
+    options?: any;
     query?: any;
     isLoading?: boolean;
     op: any;

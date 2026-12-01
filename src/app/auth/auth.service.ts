@@ -34,7 +34,7 @@ export class AuthService {
             return Promise.resolve();
         }
 
-        if (this.initPromise) {
+        if (this.initPromise !== undefined) {
             return this.initPromise;
         }
 

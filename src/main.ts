@@ -42,8 +42,8 @@ function loadConfig(){
 
 
 
-  loadConfig()
-  .then((resp)=>{ 
+  void loadConfig()
+  .then((resp)=>{
     Object.assign(app,resp);
     console.info(`Loaded config: ${JSON.stringify(app)}`)
     platformBrowserDynamic().bootstrapModule(AppModule).catch(err => console.error(err)) 
