@@ -377,6 +377,10 @@ mat-form-field.no-subscript {
 .vis-range.error {
   border-top: 4px #bb2124 solid !important;
 }
+.vis-range.unreachable {
+  border-top: 4px #64748b solid !important;
+}
+
 .vis-dot.error {
   border-color: #bb2124 !important;
 }
