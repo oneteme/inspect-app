@@ -31,8 +31,8 @@
               <div class="session-url-row">
                 <span class="method-badge">{{ request.command || 'N/A' }}</span>
                 <span class="session-target ellipsis"
-                      [matTooltip]="request.protocol + '://' + (request.host || 'N/A') + (request.port == -1 ? '' : ':' + request.port)">
-                  {{ request.protocol + '://' + (request.host || 'N/A') + (request.port == -1 ? '' : ':' + request.port) }}
+                      [matTooltip]="request.protocol + '://' + (request.host || 'N/A') + (request.port === -1 ? '' : ':' + request.port)">
+                  {{ request.protocol + '://' + (request.host || 'N/A') + (request.port === -1 ? '' : ':' + request.port) }}
                 </span>
               </div>
             </div>
@@ -89,7 +89,7 @@
 </ng-template>
 
 <mat-menu #menuHost="matMenu" class="card-menu">
-    <a mat-menu-item class="inspect-track-target" (click)="navigate($event,'parent')" [disabled]="sessionParent == null"
+    <a mat-menu-item class="inspect-track-target" (click)="navigate($event,'parent')" [disabled]="sessionParent === null"
        data-inspect-track="Contexte de l'Appel" data-inspect-scope="Menu contextuel">
         <mat-icon class="material-symbols-outlined">move_up</mat-icon>Contexte de l'Appel
     </a>

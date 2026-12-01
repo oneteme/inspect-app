@@ -39,7 +39,7 @@
    <mat-form-field class="no-subscript md-3 host-kpi-filter" appearance="outline" [class.loading]="serverNameIsLoading" >
        <mat-label>Hôte</mat-label>
        <mat-select [formControl]="filterForm.controls.host" multiple (openedChange)="onHostopenedChange()" (selectionChange)="onChangeHost()">
-           <span *ngIf="filterForm && params.queryParams.appname && params.queryParams.appname[0]!=''"><mat-option *ngFor="let s of params.queryParams.appname">{{s}}</mat-option></span>
+           <span *ngIf="filterForm && params.queryParams.appname && params.queryParams.appname[0]!==''"><mat-option *ngFor="let s of params.queryParams.appname">{{s}}</mat-option></span>
            <mat-option *ngFor="let d of nameDataList" [value]="d" >{{d}}</mat-option>
        </mat-select>
        <mat-spinner *ngIf="serverNameIsLoading" [diameter]="18"></mat-spinner>

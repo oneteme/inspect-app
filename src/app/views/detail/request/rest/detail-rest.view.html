@@ -142,8 +142,8 @@
     </div>
     <div mat-menu-item
          class="inspect-track-target"
-         [ngStyle]="{'pointer-events': sessionParent == null ? 'none' : ''}"
-         [disabled]="sessionParent == null"
+         [ngStyle]="{'pointer-events': sessionParent === null ? 'none' : ''}"
+         [disabled]="sessionParent === null"
          (click)="navigate($event,'parent')"
          data-inspect-track="Contexte de l'Appel" data-inspect-scope="Menu contextuel">
         <div style="display: flex;">
