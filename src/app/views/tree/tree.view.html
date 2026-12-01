@@ -99,7 +99,7 @@
       <mat-icon class="search-icon">search</mat-icon>
       <input #searchInput class="search-input"
              type="text"
-             placeholder="Rechercher un serveur…"
+             aria-label="Rechercher un serveur" placeholder="Rechercher un serveur…"
              [(ngModel)]="searchQuery"
              (input)="onSearch()"
              (keydown.enter)="navigateSearch(1)"
@@ -126,7 +126,7 @@
       <div class="detail-header">
         <div class="detail-title">
           <mat-icon *ngIf="getCellDetails().icon && !getCellDetails().icon.includes('/')" class="detail-type-mat-icon" style="color: #6366f1;">{{ getCellDetails().icon }}</mat-icon>
-          <img *ngIf="getCellDetails().icon && getCellDetails().icon.includes('/')" [src]="getCellDetails().icon" class="detail-type-svg"/>
+          <img *ngIf="getCellDetails().icon && getCellDetails().icon.includes('/')" [src]="getCellDetails().icon" alt="" class="detail-type-svg"/>
           <span class="detail-type-label" *ngIf="!getCellDetails().name">{{ getCellDetails().type }}</span>
           <span class="detail-type-name" *ngIf="getCellDetails().name">{{ getCellDetails().name }}</span>
         </div>
