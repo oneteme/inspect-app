@@ -20,8 +20,10 @@
         <button type="button" class="dov-stat-sb sb-total"
                 [attr.data-inspect-location]="MAPPING_TYPE['deploiment'].title + ' • ' + MAPPING_TYPE['dashboard'].title"
                 data-inspect-scope="Menu latéral"
-                data-inspect-track="Total des instances actives">
-          <span class="dov-stat-sb-val">--</span>
+                data-inspect-track="Total des instances actives"
+                (click)="onClickInstance('all')"
+                [class.dov-stat-sb-active]="selectedSummary.category == 'instance' && selectedSummary.type === 'all'">
+          <span class="dov-stat-sb-val">{{instanceRows.length}}</span>
           <span class="dov-stat-sb-lbl">Total</span>
         </button>
         <button type="button" class="dov-stat-sb sb-pending"
@@ -45,7 +47,7 @@
         <div class="sbd-title">{{ s.label }}</div>
         <div class="sbd-empty" *ngIf="s.hasNoData">
           <mat-icon>info_outline</mat-icon>
-          <span>Aucun traitement sur la période</span>
+          <span>Aucune donnée sur la période</span>
         </div>
         <ng-container *ngFor="let sub of s.subSummaries">
           <ng-container *ngIf="sub.isLoading && sub.countTotal == 0; else sessionBlock">
@@ -60,7 +62,7 @@
           </ng-container>
           <ng-template #sessionBlock>
             <div class="sbd-row" *ngIf="sub.countTotal > 0"
-                 [class.sbd-row-selected]="selectedSummary.category === s.category && selectedSummary.type === sub.type"
+                 [class.sbd-row-selected]="selectedSummary?.category === s.category && selectedSummary?.type === sub.type"
                  [class.sbd-row-clickable]="true"
                  [title]="(sub.countTotal | number: '1.0-0') + ' sessions · ' + (sub.countError | number: '1.0-0') + ' erreurs'"
                  tabindex="0"
@@ -92,8 +94,10 @@
   </aside>
   <section class="db-main">
     <dashboard-detail-view-new
+        *ngIf = "selectedSummary.category != 'instance'"
         [isLoading]="isSummaryLoading"
         [selectedSummary]="selectedSummary"
         (onNavigateSearch)="onNavigateSearch($event.event, $event.row)"></dashboard-detail-view-new>
+    <dashboard-instances-table-new *ngIf="selectedSummary.category == 'instance'" [rows]="instanceRows" [isLoading]="isInstanceLoading"></dashboard-instances-table-new>
   </section>
 </div>

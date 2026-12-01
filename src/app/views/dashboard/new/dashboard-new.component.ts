@@ -1,15 +1,15 @@
-import {ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit} from "@angular/core";
+import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../../shared/period-filter";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {IPeriod, IStep, IStepFrom, Period} from "../../../model/conf.model";
-import {groupByColor, periodManagement, shallowEqual} from "../../../shared/util";
+import {IPeriod, IStep, IStepFrom} from "../../../model/conf.model";
+import {formatters, groupByColor, periodManagement} from "../../../shared/util";
 import {ActivatedRoute, Params} from "@angular/router";
 import {EnvRouter} from "../../../service/router.service";
-import {finalize, Observable, Subject, takeUntil} from "rxjs";
+import {finalize, map, Observable, Subject, takeUntil} from "rxjs";
 import {app} from "../../../../environments/environment";
 import {RestSessionService} from "../../../service/jquery/rest-session.service";
 import {MainSessionService} from "../../../service/jquery/main-session.service";
-import {DecimalPipe} from "@angular/common";
+import {DatePipe, DecimalPipe} from "@angular/common";
 import {Constants} from "../../constants";
 import {PageTitleService} from "../../../service/page-title.service";
 import {RestRequestService} from "../../../service/jquery/rest-request.service";
@@ -19,20 +19,16 @@ import {SmtpRequestService} from "../../../service/jquery/smtp-request.service";
 import {LdapRequestService} from "../../../service/jquery/ldap-request.service";
 import {EventSessionService} from "../../../service/event-session.service";
 import {InstanceService} from "../../../service/jquery/instance.service";
-import {LastServerStart} from "../../../model/jquery.model";
-import {SerieProvider} from "@oneteme/jquery-core/lib/jquery-core.model";
 
 export interface SummaryOverview {
   category: string;
   type: string;
   data: {
-    date: string;
-    year: number;
-    label: string;
-    count: number;
-    countTotal: number;
+    date: string,
+    year: number,
+    label: string,
+    count: number
   }[];
-  series: SerieProvider<string, number>[];
 }
 
 export interface Summary {
@@ -86,6 +82,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly _decimalPipe = inject(DecimalPipe);
+  private readonly _datePipe = inject(DatePipe);
   private readonly _pageTitleService = inject(PageTitleService);
   private readonly _instanceService = inject(InstanceService);
   private readonly _restSessionService = inject(RestSessionService);
@@ -108,10 +105,9 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
     end: new FormControl<Date | null>(null, [Validators.required])
   });
 
-  versionColor: any = {};
+  instanceRows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[] = [];
 
-  instanceRows: LastServerStart[] = [];
-  selectedSummary: SummaryOverview = {category: '', type: '', data: [], series: []};
+  selectedSummary: SummaryOverview = {category: 'instance', type: 'all', data: []};
 
   summaries = INIT_SUMMARIES;
 
@@ -130,7 +126,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // Cleanup logic here
+    this.$destroy.next();
+    this.$destroy.complete();
   }
 
   patchDateValue(start: Date, end: Date) {
@@ -210,7 +207,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   getLastInstances() {
     this.instanceRows = [];
     this.isInstanceLoading = true;
-    this._instanceService.getLastServerStart(this.params.namespace)
+    this._instanceService.getLastServerStartNew(this.params.namespace)
         .pipe(
             takeUntil(this.$destroy),
             finalize(() => this.isInstanceLoading = false)
@@ -218,7 +215,6 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
         .subscribe({
           next: res => {
             this.instanceRows = res;
-            this.versionColor = groupByColor(res, (v: any) => v.version);
           }
         })
   }
@@ -440,28 +436,33 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
         });
   }*/
 
-  onClickSummary(category: string, summary: Partial<SubSummary>) {
-    this.selectedSummary = {category: category, type: summary.type, data: [], series: []};
-    console.log('onClickSummary', this.selectedSummary);
-    this.isSummaryLoading = true;
-    this.CATEGORY(this.params.namespace, this.params.period.start, this.params.period.end, periodManagement(this.params.period.start, this.params.period.end))[category][summary.type]
-        .pipe(
-            finalize(() => this.isSummaryLoading = false)
-        )
-        .subscribe({
-          next: res => {
-            this.selectedSummary = {...this.selectedSummary, data: res};
-          }
-        });
+  onClickInstance(status: string) {
+    this.selectedSummary = {category: 'instance', type: status, data: []};
   }
 
-  onNavigateSearch(event: MouseEvent, row: {
-    category: string,
-    type: string,
-    label: string,
-    count: number,
-    totalCount: number
-  }) {
+  onClickSummary(category: string, summary: Partial<SubSummary>) {
+    let groupedBy = periodManagement(this.params.period.start, this.params.period.end);
+    this.selectedSummary = {category: category, type: summary.type, data: []};
+    if(summary.type !== 'user' && (summary.countError > 0 || summary.countWarn > 0)) {
+      this.isSummaryLoading = true;
+      this.CATEGORY(this.params.namespace, this.params.period.start, this.params.period.end, groupedBy)[category][summary.type]
+          .pipe(
+              finalize(() => this.isSummaryLoading = false),
+              map(r => {
+                formatters[groupedBy](r, this._datePipe);
+                return r;
+              })
+          )
+          .subscribe({
+            next: res => {
+              console.log(res)
+              this.selectedSummary = {...this.selectedSummary, data: res};
+            }
+          });
+    }
+  }
+
+  onNavigateSearch(event: MouseEvent, row: {category: string, type: string, label: string}) {
     console.log(row)
     let queryParams = row.category == 'event' ? {
       ...this.buildQueryParams(this.params),
@@ -477,7 +478,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
 
   private CATEGORY = (namespace: string, start: Date, end: Date, groupedBy: string): {
     [key: string]: {
-      [key: string]: Observable<{ date: string, year: number, label: string, count: number, countTotal: number }[]>
+      [key: string]: Observable<{ date: string, year: number, label: string, count: number }[]>
     }
   } => {
     return {
@@ -488,7 +489,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   }
 
 
-  private SESSION = (namespace: string, start: Date, end: Date, groupedBy: string): { [key: string]: Observable<{date: string, year: number, label: string, count: number, countTotal: number}[]> } => {
+  private SESSION = (namespace: string, start: Date, end: Date, groupedBy: string): { [key: string]: Observable<{date: string, year: number, label: string, count: number}[]> } => {
     return {
       rest: this._restSessionService.getExceptionByDateNew(namespace, start, end, groupedBy),
       view: this._mainSessionService.getExceptionByDateNew(namespace, start, end, groupedBy, 'VIEW'),
@@ -498,7 +499,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
     };
   };
 
-  private REQUEST = (namespace: string, start: Date, end: Date, groupedBy: string): { [key: string]: Observable<{date: string, year: number, label: string, count: number, countTotal: number}[]> } => {
+  private REQUEST = (namespace: string, start: Date, end: Date, groupedBy: string): { [key: string]: Observable<{date: string, year: number, label: string, count: number}[]> } => {
     return {
       rest: this._restRequestService.getExceptionByDateNew(namespace, start, end, groupedBy),
       jdbc: this._databaseRequestService.getExceptionByDateNew(namespace, start, end, groupedBy),

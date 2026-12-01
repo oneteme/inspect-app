@@ -72,6 +72,9 @@ import {CustomDateAdapter} from "../shared/material/custom-date-adapter";
 import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
 import {CustomDateRangeSelectionStrategy} from "../shared/material/custom-date-range-selection-strategy";
 import {DashboardDetailViewNewComponent} from "./dashboard/new/component/detail-view-new/detail-view-new.component";
+import {
+  DashboardInstancesTableNewComponent
+} from "./dashboard/new/component/instances-table-new/instances-table-new.component";
 
 @NgModule({
   imports: [
@@ -125,7 +128,7 @@ import {DashboardDetailViewNewComponent} from "./dashboard/new/component/detail-
     BrowserConfigModalComponent,
     DashboardNewComponent,
     DashboardDetailViewNewComponent,
-
+    DashboardInstancesTableNewComponent,
     // New
     RequestKpiView,
     RequestRestComponent,

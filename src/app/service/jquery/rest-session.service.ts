@@ -111,7 +111,7 @@ export class RestSessionService {
         return this.getRestSession(args);
     }
 
-    getExceptionByDateNew(namespace: string, start: Date, end: Date, groupedBy: string): Observable<{date: string, year: number, label: string, count: number, countTotal: number}[]> {
+    getExceptionByDateNew(namespace: string, start: Date, end: Date, groupedBy: string): Observable<{date: string, year: number, label: string, count: number}[]> {
         let args: any = {
             'select': `count:count,start.${groupedBy}:date,start.year:year,status_tranche:label`,
             'join': 'instance',
@@ -119,7 +119,7 @@ export class RestSessionService {
             'start.lt': end.toISOString(),
             'instance.namespace': namespace,
             'label.notNull': '',
-            'order': 'date.desc,count.desc'
+            'order': 'date.asc'
         }
         return this.getRestSession(args);
     }

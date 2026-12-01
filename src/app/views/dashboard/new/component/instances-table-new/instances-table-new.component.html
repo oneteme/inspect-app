@@ -1,0 +1,26 @@
+<div class="db-overview">
+  <jquery-table class="dov-table" [config]="tableConfig" [data]="_rows" [isLoading]="isLoading">
+
+    <ng-template jqtCellDef="appName" let-row>
+      {{ row.appName || 'N/A' }}
+    </ng-template>
+
+    <ng-template jqtCellDef="duration" let-row>
+      <div [matTooltip]="'Démarré le ' + (row.start | date:'dd/MM/yyyy à HH:mm:ss':'fr')">
+        <span class="dov-duration">{{ (today.getTime() - row.start) / 1000 | duration }}</span>
+      </div>
+    </ng-template>
+
+    <ng-template jqtCellDef="version" let-row>
+      <app-version-badge
+        [backgroundColor]="versionColor[row.version]"
+        [configuration]="row.configuration"
+        [collector]="row.collector"
+        [name]="row.appName"
+        [version]="row.version" />
+    </ng-template>
+    <ng-template jqtCellDef="branch" let-row>
+      <app-branch-chip [branch]="row.branch" [hash]="row.hash"/>
+    </ng-template>
+  </jquery-table>
+</div>

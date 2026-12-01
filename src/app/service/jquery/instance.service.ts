@@ -56,12 +56,12 @@ export class InstanceService {
     }).pipe(map(res => { return res.map(r => ({...r, configuration: r.configuration?.value ? JSON.parse(r.configuration?.value) : null})) }));
   }
 
-  getLastServerStartNew(namespace: string): Observable<LastServerStart[]> {
+  getLastServerStartNew(namespace: string): Observable<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[]> {
     return this.getInstance<any>({
-      'select': `view1.appName,view1.version,view1.branch,view1.hash,view1.start,view1.end,view1.collector,view1.configuration,view1.restart,view1.os,view1.re,view1.address,view1.user`,
+      'select': `view1.appName,view1.version,view1.branch,view1.hash,view1.start,view1.end,view1.collector,view1.restart,view1.os,view1.re,view1.address,view1.user`,
       'cte': `select(branch,hash,start,end,collector,os,re,user,address,app_name,version,rank.over(partition(namespace,app_name).order(end.coalesce(9999-12-31T00:00:00.000Z).desc,start.desc)):rk,count.over(partition(namespace,app_name,version)):restart).criteria(type.eq(SERVER).and(namespace.eq(${namespace}))):view1`,
       'view1.rk': '1', 'order': 'view1.start.desc'
-    }).pipe(map(res => { return res.map(r => ({...r, configuration: r.configuration?.value ? JSON.parse(r.configuration?.value) : null})) }));
+    });
   }
 
 

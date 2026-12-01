@@ -1,6 +1,6 @@
 import { SliceConfig, TableProvider } from '@oneteme/jquery-table';
 import { DatabaseTableInfo, DatabaseRequestDto, DirectoryRequestDto, FtpRequestDto, MailRequestDto, MainSessionDto, RestRequestDto, RestSessionDto, SessionEventDto } from '../../../model/request.model';
-import { AbstractStage, LocalRequest, LogEntry } from "../../../model/trace.model";
+import {AbstractStage, InspectCollectorConfiguration, LocalRequest, LogEntry} from "../../../model/trace.model";
 import { LastServerStart } from "../../../model/jquery.model";
 import { formatDuration } from '../../pipe/duration.pipe';
 import { parseSizeToBytes } from "../../util";
@@ -551,6 +551,37 @@ export const DEPLOIEMENT_TABLE_CONFIG: TableProvider<LastServerStart & { lastTra
     { key: 'version', header: 'Version', icon: 'label', width: '20%', minWidth: 130 },
     { key: 'branch', header: 'Branche', icon: 'fork_right', width: '25%', minWidth: 180 },
     { key: 'restart', header: 'Démarrage', icon: 'restart_alt', groupable: false, sliceable: false, minWidth: 170 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true, width: '10%', minWidth: 220 },
+    { key: 'os', header: 'OS', icon: 'computer', optional: true, width: '13%', minWidth: 340 },
+    { key: 're', header: 'RE', icon: 'sdk', optional: true, width: '8%', minWidth: 170 },
+    { key: 'address', header: 'Adresse', icon: 'fingerprint', sliceable: false, groupable: false, optional: true, minWidth: 170 },
+    { key: 'collector', header: 'Collector', icon: 'sensors', optional: true, width: '17%', minWidth: 370 }
+  ],
+  defaultSort: { active: 'duration', direction: 'desc' },
+  slices: [
+    {
+      title: 'Depuis',
+      columnKey: 'duration',
+      hidden: true,
+      categories: [
+        { key: '< 1h', label: '< 1h', filter: (row) => (new Date().getTime() - row.start) / 1000 < 3600 },
+        { key: '1h - 6h', label: '1h - 6h', filter: (row) => { const s = (new Date().getTime() - row.start) / 1000; return s >= 3600 && s < 6 * 3600; } },
+        { key: '6h - 12h', label: '6h - 12h', filter: (row) => { const s = (new Date().getTime() - row.start) / 1000; return s >= 6 * 3600 && s < 12 * 3600; } },
+        { key: '12h - 1j', label: '12h - 1j', filter: (row) => { const s = (new Date().getTime() - row.start) / 1000; return s >= 12 * 3600 && s < 86400; } },
+        { key: '1j - 7j', label: '1j - 7j', filter: (row) => { const s = (new Date().getTime() - row.start) / 1000; return s >= 86400 && s < 7 * 86400; } },
+        { key: '> 7 jours', label: '> 7 jours', filter: (row) => (new Date().getTime() - row.start) / 1000 >= 7 * 86400 }
+      ]
+    }
+  ]
+}
+
+export const INSTANCE_TABLE_CONFIG: TableProvider<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}> = {
+  ...DEFAULT_TABLE_CONFIG,
+  columns: [
+    { key: 'appName', header: 'Application', icon: 'widgets', width: '25%', minWidth: 180 },
+    { key: 'duration', header: 'Depuis', icon: 'schedule', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
+    { key: 'version', header: 'Version', icon: 'label', width: '20%', minWidth: 130 },
+    { key: 'branch', header: 'Branche', icon: 'fork_right', width: '25%', minWidth: 180 },
     { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true, width: '10%', minWidth: 220 },
     { key: 'os', header: 'OS', icon: 'computer', optional: true, width: '13%', minWidth: 340 },
     { key: 're', header: 'RE', icon: 'sdk', optional: true, width: '8%', minWidth: 170 },

@@ -1,7 +1,9 @@
 import {Component, EventEmitter, Input, Output, ViewEncapsulation} from "@angular/core";
 import {ChartProvider, field} from "@oneteme/jquery-core";
-import {STATUS} from "../../../../constants";
+import {Constants, EVENT_LOG, EVENT_USER, STATUS} from "../../../../constants";
 import {SummaryOverview} from "../../dashboard-new.component";
+import {Observable} from "rxjs";
+import {SerieProvider} from "@oneteme/jquery-core/lib/jquery-core.model";
 
 @Component({
   selector: 'dashboard-detail-view-new',
@@ -10,13 +12,21 @@ import {SummaryOverview} from "../../dashboard-new.component";
 })
 export class DashboardDetailViewNewComponent {
 
-  protected readonly Status = STATUS;
+  protected readonly LABELS_CHART = {
+    ...STATUS,
+    ...EVENT_LOG,
+    ...EVENT_USER
+  };
+
+  protected readonly LABELS_SUMMARY = {
+    'session': Constants.MAPPING_TYPE,
+    'request': Constants.REQUEST_MAPPING_TYPE,
+    'event': Constants.MAPPING_TYPE
+  };
 
   readonly CHART_CONFIG: ChartProvider<string, number> = {
     continue: true,
-    series: [
-      { data: { x: field('date'), y: field('count') }, color: "#ff0000" }
-    ],
+    series: [],
     options: {
       backgroundColor: 'transparent',
       grid: { top: 16, bottom: 48, left: 8, right: 16, containLabel: true },
@@ -43,15 +53,20 @@ export class DashboardDetailViewNewComponent {
   };
   _selectedSummary: SummaryOverview;
   _selectedSummaryGrouped: {label: string, count: number, totalCount: number}[] = [];
+  _chartData: {date: string; year: number; [key: string]: string | number}[];
 
   @Input() isLoading: boolean;
   @Input() set selectedSummary(value: SummaryOverview) {
-      this._selectedSummary = value;
-      this._selectedSummaryGrouped = this.groupByType(this._selectedSummary.data);
+    this._selectedSummary = value;
+    this._selectedSummaryGrouped = this.groupByType(value.data);
+    this.CHART_CONFIG.series = this._buildSeries(value.data);
+    this._chartData = this._pivot(value.data);
+
+    console.log(this._chartData, this.CHART_CONFIG.series, value)
   };
   @Output() onNavigateSearch = new EventEmitter<{event: MouseEvent; row: {category: string, type: string, label: string} }>();
 
-  private groupByType(value: {date: string, year: number, label: string, count: number, countTotal: number}[]): {label: string, count: number, totalCount: number}[] {
+  private groupByType(value: {date: string, year: number, label: string, count: number}[]): {label: string, count: number, totalCount: number}[] {
     if (!value.length) return [];
 
     const grouped = new Map<string, number>();
@@ -61,5 +76,38 @@ export class DashboardDetailViewNewComponent {
       totalCount += count;
     }
     return Array.from(grouped, ([label, count]) => ({label, count, totalCount})).sort((a, b) => b.count - a.count);
+  }
+
+  _pivot(res: {date: string, year: number, label: string, count: number}[]): {date: string; year: number; [key: string]: string | number}[] {
+    const labels = [...new Set(res.map(row => row.label))];
+    const grouped = new Map<string, {date: string; year: number; [key: string]: string | number}>();
+    for (const {date, year, label, count} of res) {
+      const key = JSON.stringify([year, date]);
+      let row = grouped.get(key);
+
+      if (!row) {
+        row = {date, year};
+        labels.forEach(item => row[`count_${item}`] = 0);
+        grouped.set(key, row);
+      }
+
+      const countKey = `count_${label}`;
+      row[countKey] = Number(row[countKey]) + count;
+    }
+
+    return [...grouped.values()];
+  }
+
+  _buildSeries(res: {date: string, year: number, label: string, count: number}[]): SerieProvider<string, number>[] {
+    const labels = [...new Set(res.map(row => row.label))].sort();
+
+    return labels.map(label => ({
+      name: this.LABELS_CHART[label].label,
+      data: {
+        x: field('date'),
+        y: field(`count_${label}`)
+      },
+      color: this.LABELS_CHART[label].color
+    }));
   }
 }
