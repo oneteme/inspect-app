@@ -137,7 +137,7 @@ export class Utils {
 
 export function groupingBy(arr: any[], field: string): {[key: string]: any[]} {
     return arr.reduce((acc, o) => {
-        var key = o[field];
+        const key = o[field];
         if (!acc[key]) {
             acc[key] = [];
         }
@@ -205,7 +205,7 @@ function isSameLocalDay(a: Date, b: Date): boolean {
 }
 
 export function periodManagement(start: Date, end: Date): string {
-    var dayDiff = (end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000);
+    const dayDiff = (end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000);
 
     // Une fenêtre de moins de 24 h à cheval sur deux jours garde les jours : les heures ne doivent pas fusionner.
     if (dayDiff <= 1 && isSameLocalDay(start, new Date(end.getTime() - 1))) { // 24 heures
@@ -240,14 +240,14 @@ export const formatters: any = {
 
     year: function byYear(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
-            var date = new Date(e['date'], 0);
+            const date = new Date(e['date'], 0);
             e[nameOutput] = _datePipe.transform(date, 'y');
         });
     },
 
     month: function byMonth(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
-            var date = new Date(e['year'], e['date'] - 1, 1);
+            const date = new Date(e['year'], e['date'] - 1, 1);
             e[nameOutput] = _datePipe.transform(date, 'MMM yy');
         });
     },
@@ -280,7 +280,7 @@ export const formatters: any = {
 
     hour: function byHour(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
-            var date = new Date(2000, 1, 1, e['date']);
+            const date = new Date(2000, 1, 1, e['date']);
             e[nameOutput] = _datePipe.transform(date, 'shortTime');
         });
     }
@@ -457,7 +457,7 @@ export function getDataForRange(items: any[], start: number, end: number) {
 
 
 export function groupByColor<T>(array: T[], fn: (o: T) => any): { [name: string]: T[] } { // todo : refacto
-  var colors = ["#4f46e5", "#0891b2", "#059669", "#d97706", "#e11d48"];
+  const colors = ["#4f46e5", "#0891b2", "#059669", "#d97706", "#e11d48"];
   let i = 0;
   return array.reduce((acc: any, item: any) => {
     let id = fn(item);

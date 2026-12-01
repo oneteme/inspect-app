@@ -3,7 +3,6 @@ import {MAT_DIALOG_DATA} from "@angular/material/dialog";
 import {DomSanitizer, SafeHtml} from "@angular/platform-browser";
 import {
   InspectCollectorConfiguration,
-  InstanceEnvironment,
 } from "../../../model/trace.model";
 
 @Component({
@@ -15,9 +14,9 @@ export class ConfigDialogComponent {
   rawJson: string = "";
   copied = false;
 
-  private sanitizer = inject(DomSanitizer);
+  private readonly sanitizer = inject(DomSanitizer);
 
-  constructor(@Inject(MAT_DIALOG_DATA) public data: {name: string, version: string, collector: string, config: InspectCollectorConfiguration}) {
+  constructor(@Inject(MAT_DIALOG_DATA) public readonly data: {name: string, version: string, collector: string, config: InspectCollectorConfiguration}) {
     this.rawJson = JSON.stringify(data.config, null, 2);
     this.highlightedJson = this.sanitizer.bypassSecurityTrustHtml(this.syntaxHighlight(this.rawJson));
   }

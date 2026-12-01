@@ -26,7 +26,7 @@ export class RestRequestService {
 
     server = `${localStorage.getItem('server')}/v3/query`;
 
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 

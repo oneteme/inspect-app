@@ -1,7 +1,5 @@
-import {Component, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
-import {MatPaginator} from '@angular/material/paginator';
-import {MatSort} from '@angular/material/sort'
 import {Location} from '@angular/common';
 import {ActivatedRoute, Params} from '@angular/router';
 import {combineLatest, debounceTime, finalize, Observable, Subscription} from 'rxjs';

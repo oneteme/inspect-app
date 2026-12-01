@@ -514,9 +514,9 @@ export class TreeGraph {
 
 
   constructor(
-    private graph: any,
-    private parent: any,
-    private layout: any) { }
+    private readonly graph: any,
+    private readonly parent: any,
+    private readonly layout: any) { }
 
 
   public get _graph() {
@@ -647,7 +647,7 @@ export class TreeGraph {
 
   groupBy<T>(array: T[], fn: (o: T) => any): { [name: string]: T[] } {
     return array.reduce((acc: any, item: any) => {
-      var id = fn(item);
+      const id = fn(item);
       if(id){
         if (!acc[id]) {
           acc[id] = [];

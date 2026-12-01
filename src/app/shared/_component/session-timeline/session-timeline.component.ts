@@ -26,7 +26,7 @@ export class SessionTimelineComponent implements OnDestroy {
     private readonly exceptionMessageLengthThreshold = 120;
     private copyTimer?: ReturnType<typeof setTimeout>;
 
-    constructor(private dialog: MatDialog) {}
+    constructor(private readonly dialog: MatDialog) {}
 
     private _events: SessionEvent[] = [];
     private _exceptions: ExceptionInfo[] = [];

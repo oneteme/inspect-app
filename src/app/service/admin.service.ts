@@ -6,7 +6,7 @@ import {Observable} from "rxjs";
 export class AdminService {
   server = `${localStorage.getItem('server')}/admin`;
 
-  constructor(private http: HttpClient) {
+  constructor(private readonly http: HttpClient) {
   }
 
   addNamespace(namespace: string, password: string): Observable<boolean> {

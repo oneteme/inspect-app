@@ -2,12 +2,11 @@ import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from "../../../../service/page-title.service";
 import {ActivatedRoute} from "@angular/router";
 import {TraceService} from "../../../../service/trace.service";
-import {Location} from "@angular/common";
 import {catchError, combineLatest, defer, finalize, map, merge, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {Utils} from "../../../../shared/util";
 import {EnvRouter} from "../../../../service/router.service";
-import {MainSessionView, RequestType, RestSessionView} from "../../../../model/request.model";
+import {RequestType, RestSessionView} from "../../../../model/request.model";
 import {HttpSessionStage, InstanceEnvironment} from "../../../../model/trace.model";
 import {MatDialog} from "@angular/material/dialog";
 import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/pulse-dialog.component";
@@ -137,8 +136,8 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
     }
 
     navigate(event: MouseEvent) {
-        var start = new Date(this.session.start * 1000);
-        var end = this.session.end ? new Date(this.session.end * 1000) : new Date();
+        const start = new Date(this.session.start * 1000);
+        const end =  this.session.end ? new Date(this.session.end * 1000) : new Date();
         this._router.navigateOnClick(event, ['/kpi/session', 'rest'], { queryParams: {host: this.instance?.name, namespace: this.instance?.namespace, start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(), end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()} });
     }
 

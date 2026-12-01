@@ -8,12 +8,10 @@ import {DatePipe} from "@angular/common";
 import {app} from "../../../../../environments/environment";
 import {EnvRouter} from "../../../../service/router.service";
 import {DurationPipe} from "../../../../shared/pipe/duration.pipe";
-import {MatTableDataSource} from "@angular/material/table";
 import {Constants, INFINITY, STATUS} from "../../../constants";
 import {
   ExceptionInfo,
   InstanceEnvironment,
-  Mail,
   MailRequest,
   MailRequestStage
 } from "../../../../model/trace.model";
@@ -281,8 +279,8 @@ export class DetailSmtpView implements OnInit, OnDestroy {
   }
 
   navigateOnKpi(event: MouseEvent) {
-    var start = new Date(this.request.start * 1000);
-    var end = this.request.end ? new Date(this.request.end * 1000) : new Date();
+    const start = new Date(this.request.start * 1000);
+    const end =  this.request.end ? new Date(this.request.end * 1000) : new Date();
     this._router.navigateOnClick(event, ['/kpi/request', 'smtp'], { queryParams: {host: this.request.host, namespace: this.instance.namespace, start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(), end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()} });
   }
 

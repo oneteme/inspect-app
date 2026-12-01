@@ -19,7 +19,7 @@ const LAZY_SMTP_REQUEST_COLUMNS: Record<string, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class SmtpRequestService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
     server = `${localStorage.getItem('server')}/v3/query`;

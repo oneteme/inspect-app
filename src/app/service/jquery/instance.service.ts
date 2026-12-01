@@ -6,7 +6,7 @@ import {InspectCollectorConfiguration} from "../../model/trace.model";
 
 @Injectable({providedIn: 'root'})
 export class InstanceService {
-  constructor(private http: HttpClient) {
+  constructor(private readonly http: HttpClient) {
 
   }
 

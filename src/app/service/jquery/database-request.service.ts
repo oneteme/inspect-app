@@ -20,7 +20,7 @@ const LAZY_DATABASE_REQUEST_COLUMNS: Record<string, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class DatabaseRequestService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 

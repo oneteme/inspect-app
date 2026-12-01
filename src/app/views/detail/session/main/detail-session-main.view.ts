@@ -3,7 +3,6 @@ import {PageTitleService} from "../../../../service/page-title.service";
 import {ActivatedRoute, Params} from "@angular/router";
 import {TraceService} from "../../../../service/trace.service";
 import {EnvRouter} from "../../../../service/router.service";
-import {Location} from "@angular/common";
 import {catchError, combineLatest, defer, finalize, map, merge, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {Constants, STATUS} from "../../../constants";
@@ -129,8 +128,8 @@ export class DetailSessionMainView implements OnInit, OnDestroy {
     }
 
     navigate(event: MouseEvent) {
-        var start = new Date(this.session.start * 1000);
-        var end = this.session.end ? new Date(this.session.end * 1000) : new Date();
+        const start = new Date(this.session.start * 1000);
+        const end =  this.session.end ? new Date(this.session.end * 1000) : new Date();
         this._router.navigateOnClick(event, ['/kpi/session', this.session.type.toLowerCase()], { queryParams: {host: this.instance?.name, namespace: this.instance?.namespace, start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(), end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()} });
     }
 

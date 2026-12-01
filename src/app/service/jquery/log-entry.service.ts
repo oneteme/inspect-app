@@ -6,7 +6,7 @@ import {LogEntry} from '../../model/trace.model';
 
 @Injectable({ providedIn: 'root' })
 export class LogEntryService {
-  constructor(private http: HttpClient) {
+  constructor(private readonly http: HttpClient) {
 
   }
 

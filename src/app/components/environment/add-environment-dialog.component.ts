@@ -1,5 +1,4 @@
 import { Component, inject } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { finalize } from 'rxjs';
