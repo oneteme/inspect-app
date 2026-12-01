@@ -158,6 +158,22 @@
     color: #db2828;
   }
 
+  &.sub {
+    padding-left: 26px;
+  }
+
+  &.branch-active:not(.active) {
+    color: #4338ca;
+
+    mat-icon {
+      color: #4f46e5;
+    }
+
+    .tab-icon-img {
+      filter: none;
+    }
+  }
+
   &.hidden {
     display: none;
   }

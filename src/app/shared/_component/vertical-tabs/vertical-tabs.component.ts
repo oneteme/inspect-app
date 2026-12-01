@@ -10,6 +10,8 @@ export interface TabData {
   type: string;
   hasError: boolean;
   errorCount: number;
+  /** `type` de l'entrée parente, pour une sous-entrée affichée sous elle. */
+  parent?: string;
 }
 
 @Component({
@@ -31,6 +33,19 @@ export class VerticalTabsComponent {
     this.selectedIndexChange.emit(index);
   }
 
+  isGroup(tab: TabData): boolean {
+    return this.tabs.some(t => t.parent === tab.type);
+  }
+
+  isGroupOpen(parentType: string): boolean {
+    const selected = this.tabs[this.selectedIndex];
+    return selected?.type === parentType || selected?.parent === parentType;
+  }
+
+  isShown(tab: TabData): boolean {
+    return tab.visible && (!tab.parent || this.isGroupOpen(tab.parent));
+  }
+
   errorText(tab: TabData): string {
     return tab.errorCount + (tab.errorCount > 1 ? ' erreurs' : ' erreur');
   }
@@ -41,7 +56,7 @@ export class VerticalTabsComponent {
 
   onKeydown(event: KeyboardEvent) {
     const visibleIndexes = this.tabs
-      .map((tab, index) => (tab.visible ? index : -1))
+      .map((tab, index) => (this.isShown(tab) && !this.isGroup(tab) ? index : -1))
       .filter(index => index >= 0);
     if (visibleIndexes.length === 0) {
       return;

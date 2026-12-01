@@ -123,6 +123,26 @@ export class InstanceComponent implements OnInit, OnDestroy {
         errorCount: 0,
       },
       {
+        label: 'Configuration',
+        icon: 'settings',
+        count: 0,
+        visible: !!this.instance.resource,
+        type: 'configuration',
+        parent: 'technical',
+        hasError: false,
+        errorCount: 0,
+      },
+      {
+        label: 'Environnement',
+        icon: 'computer',
+        count: 0,
+        visible: !!this.instance.additionalProperties,
+        type: 'environment',
+        parent: 'technical',
+        hasError: false,
+        errorCount: 0,
+      },
+      {
         label: 'Propriétés',
         icon: 'list_alt',
         count: 0,
@@ -144,6 +164,12 @@ export class InstanceComponent implements OnInit, OnDestroy {
   }
   getDate(start: number) {
     return new Date(start);
+  }
+
+  onTabSelect(index: number) {
+    const parent = this.tabs[index];
+    const firstChild = this.tabs.find(t => t.parent === parent?.type && t.visible);
+    this.selectedTabIndex = firstChild ? this.tabs.indexOf(firstChild) : index;
   }
 
   createTimeline() {
