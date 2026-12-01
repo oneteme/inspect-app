@@ -1,5 +1,4 @@
 ﻿import {ChartProvider, field} from "@oneteme/jquery-core";
-
 export const INFINITY = new Date(9999,12,31).getTime();
 
 

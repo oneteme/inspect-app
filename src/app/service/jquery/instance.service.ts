@@ -38,7 +38,7 @@ export interface SupervisionInstancePeriod {
 
 @Injectable({providedIn: 'root'})
 export class InstanceService {
-  constructor(private http: HttpClient) {
+  constructor(private readonly http: HttpClient) {
 
   }
 

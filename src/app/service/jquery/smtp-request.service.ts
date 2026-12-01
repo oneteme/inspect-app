@@ -32,7 +32,7 @@ const splitList = (value: string | null): string[] => value ? value.split(',') :
 
 @Injectable({ providedIn: 'root' })
 export class SmtpRequestService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
     server = `${localStorage.getItem('server')}/v3/query`;

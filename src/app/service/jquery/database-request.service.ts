@@ -27,7 +27,7 @@ const DATABASE_STAGE_COLUMNS = `name,order,start,end,command,payload,parent:requ
 
 @Injectable({ providedIn: 'root' })
 export class DatabaseRequestService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 

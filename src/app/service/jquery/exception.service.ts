@@ -4,7 +4,7 @@ import {map, Observable} from "rxjs";
 
 @Injectable({ providedIn: 'root' })
 export class ExceptionService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 

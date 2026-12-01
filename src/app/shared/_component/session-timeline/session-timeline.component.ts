@@ -27,7 +27,7 @@ export class SessionTimelineComponent implements OnDestroy {
     private readonly _pendingStacktraceKeys = new Set<string>();
     private copyTimer?: ReturnType<typeof setTimeout>;
 
-    constructor(private dialog: MatDialog) {}
+    constructor(private readonly dialog: MatDialog) {}
 
     private _events: SessionEvent[] = [];
     private _exceptions: ExceptionInfo[] = [];

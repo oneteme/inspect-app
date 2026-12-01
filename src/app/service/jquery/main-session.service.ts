@@ -24,7 +24,7 @@ const LAZY_MAIN_SESSION_COLUMNS: Record<string, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class MainSessionService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
@@ -53,7 +53,7 @@ export class MainSessionService {
     }
 
     getHosts(filters: {start: Date, end: Date, namespace: string, type: string}): Observable<{ host: string }[]> {
-        var args: any = {
+        const args: any = {
             'select': `instance.app_name.distinct:host`,
             'join': 'instance',
             'instance.namespace': filters.namespace,

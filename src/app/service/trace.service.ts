@@ -15,7 +15,7 @@ export class TraceService {
 
   server = `${localStorage.getItem('server')}/v3/query`;
 
-  constructor(private http: HttpClient) {
+  constructor(private readonly http: HttpClient) {
   }
 
   getRestSessions(params: any): Observable<Array<RestSessionDto>> {

@@ -27,12 +27,12 @@ import {formatDuration} from '../../shared/pipe/duration.pipe';
 })
 export class TreeView implements OnDestroy {
   private _activatedRoute = inject(ActivatedRoute);
-  private _router = inject(EnvRouter);
-  private _traceService = inject(TraceService);
-  private _zone = inject(NgZone);
-  private _location = inject(Location);
-  private _treeService = inject(TreeService);
-  private _cdr = inject(ChangeDetectorRef);
+  private readonly _router = inject(EnvRouter);
+  private readonly _traceService = inject(TraceService);
+  private readonly _zone = inject(NgZone);
+  private readonly _location = inject(Location);
+  private readonly _treeService = inject(TreeService);
+  private readonly _cdr = inject(ChangeDetectorRef);
   private readonly _pageTitleService = inject(PageTitleService);
 
   readonly formatDuration = formatDuration;
@@ -440,7 +440,7 @@ export class TreeView implements OnDestroy {
 
   groupBy<T, J>(array: T[], fn: (o: T) => any, type?: { new(o): J }): { [name: string]: T[] } {
     return array.reduce((acc: any, item: any) => {
-      var id = fn(item);
+      const id = fn(item);
       if (!acc[id]) {
         acc[id] = [];
       }

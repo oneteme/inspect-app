@@ -5,7 +5,7 @@ import {BrowserConfigDto} from "../../model/trace.model";
 
 @Injectable({ providedIn: 'root' })
 export class JQueryService { 
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 

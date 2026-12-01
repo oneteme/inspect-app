@@ -33,7 +33,7 @@ const LAZY_REST_SESSION_COLUMNS: Record<string, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class RestSessionService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
@@ -69,7 +69,7 @@ export class RestSessionService {
     }
 
     getHosts(filters: {start: Date, end: Date , namespace: string}): Observable<{ host: string }[]> {
-        var args: any = {
+        const args: any = {
             'select': `instance.app_name.distinct:host`,
             'instance.namespace': filters.namespace,
             'instance.type': 'SERVER',
