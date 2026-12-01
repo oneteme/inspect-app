@@ -132,14 +132,13 @@ export class NavbarComponent implements OnInit, OnDestroy {
         .pipe(distinctUntilChanged((prev, curr) => prev === curr))
         .subscribe({
           next: value => {
-            this._envRouter.navigate([], {
+            void this._envRouter.navigate([], {
               queryParamsHandling: 'merge',
               queryParams: { namespace: value }
             });
           }
         })
-    );
-    this.subscriptions.push(
+    ,
       this._activatedRoute.queryParams.subscribe({
         next: () => {
           const namespaceParam = this._activatedRoute.snapshot.queryParams['namespace'] || app.defaultNamespace;

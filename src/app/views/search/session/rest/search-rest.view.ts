@@ -3,7 +3,7 @@ import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Location} from '@angular/common';
 import {ActivatedRoute, Params} from '@angular/router';
 import {finalize, Observable, Subject, takeUntil} from 'rxjs';
-import {extractPeriod} from '../../../../shared/util';
+import {extractPeriod, toArrayParam} from '../../../../shared/util';
 import {RestSessionService} from '../../../../service/jquery/rest-session.service';
 import {app} from '../../../../../environments/environment';
 import {Constants, STATUS} from '../../../constants';
@@ -87,7 +87,7 @@ export class SearchRestView implements OnInit, OnDestroy {
   constructor() {
     this._activatedRoute.queryParams.subscribe({
       next: (params: Params) => {
-        if(params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace ||  app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server],null,!params.rangestatus ? []: Array.isArray(params.rangestatus) ? params.rangestatus : [params.rangestatus] )
+        if(params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace ||  app.defaultNamespace, toArrayParam(params.server),null,toArrayParam(params.rangestatus) )
         if(!params.start && !params.end)  {
           let period;
           if(params.step && params.from){
@@ -95,7 +95,7 @@ export class SearchRestView implements OnInit, OnDestroy {
           } else if(params.step){
             period = new IStep(Number(params.step));
           }
-          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server], null, !params.rangestatus ? []: Array.isArray(params.rangestatus) ? params.rangestatus : [params.rangestatus]);
+          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, toArrayParam(params.rangestatus));
         }
         if(params.q){
           this.queryParams.optional = {q: params.q};
@@ -163,7 +163,7 @@ export class SearchRestView implements OnInit, OnDestroy {
   search(): void {
     if (this.serverFilterForm.valid) {
       if (!shallowEqual(this._activatedRoute.snapshot.queryParams, this.queryParams.buildParams())) {
-        this._router.navigate([], {
+        void this._router.navigate([], {
           relativeTo: this._activatedRoute,
           queryParams: this.queryParams.buildParams()
         });
@@ -264,12 +264,10 @@ export function shallowEqual(
   // and pre-chromium Edge. The check below accounts for this edge case.
   const k1 = a ? getDataKeys(a) : undefined;
   const k2 = b ? getDataKeys(b) : undefined;
-  if (!k1 || !k2 || k1.length != k2.length) {
+  if (k1?.length !== k2?.length || !k1 || !k2) {
     return false;
   }
-  let key: string | symbol;
-  for (let i = 0; i < k1.length; i++) {
-    key = k1[i];
+  for (const key of k1) {
     if (!equalArraysOrString(a[key], b[key])) {
       return false;
     }

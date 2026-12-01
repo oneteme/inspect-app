@@ -6,8 +6,8 @@
                       appearance="outline" >
         <mat-label>Période</mat-label>
         <mat-date-range-input [formGroup]="requestFilterForm.controls.dateRangePicker" [rangePicker]="picker">
-          <input matStartDate  formControlName="start" placeholder="Start date" (dateChange)="onChangeStart($event)">
-          <input matEndDate formControlName="end" placeholder="End date" (dateChange)="onChangeEnd($event)">
+          <input matStartDate aria-label="Date de début" formControlName="start" placeholder="Start date" (dateChange)="onChangeStart($event)">
+          <input matEndDate aria-label="Date de fin" formControlName="end" placeholder="End date" (dateChange)="onChangeEnd($event)">
         </mat-date-range-input>
         <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
         <span matSuffix class="period-inline-separator" aria-hidden="true"></span>

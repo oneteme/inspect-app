@@ -421,8 +421,8 @@
 .tooltip-header {
   font-weight: 600;
   color: #1e293b;
-  margin-bottom: 6px;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: anywhere;
   padding-bottom: 6px;
   border-bottom: 1px solid #e2e8f0;
   display: flex;
@@ -541,8 +541,8 @@
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: anywhere;
   flex: 1;
   display: flex;
   align-items: center;
@@ -667,8 +667,8 @@
   color: #334155;
   padding: 4px 6px;
   border-radius: 4px;
-  background: #f8fafc;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: anywhere;
 
   &:hover {
     background: #f1f5f9;

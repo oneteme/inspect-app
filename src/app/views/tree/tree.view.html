@@ -160,10 +160,12 @@
                   <span class="detail-item-value">{{ row.elapsed.value  }}</span>
                 </span>
                 <span class="detail-keyed-item detail-keyed-item--nav" matTooltip="Voir le détail de la reqûete" *ngIf="row.request?.type"
+                      tabindex="0" role="button" (keydown.enter)="navigateToRequest(row.request, $event)"
                       (click)="navigateToRequest(row.request, $event)" >
                   <mat-icon class="detail-item-icon" [style.color]="row.request.color">{{ row.request.icon }}</mat-icon>
                 </span>
                   <span class="detail-keyed-item detail-keyed-item--nav" matTooltip="Voir le detail du server distant" *ngIf="row.session"
+                        tabindex="0" role="button" (keydown.enter)="navigateToSession(row.session, $event)"
                         (click)="navigateToSession(row.session, $event)" >
                   <mat-icon class="detail-item-icon" [style.color]="row.session.color">{{ row.session.icon }}</mat-icon>
                 </span>
@@ -220,14 +222,14 @@
     <div class="legend-item"><span class="legend-line legend-dashed" style="border-color:#3b82f6;"></span><span>En cours</span></div>
     <div class="legend-divider"></div>
     <div class="legend-section-title">Nœuds</div>
-    <div class="legend-item"><img src="assets/mxgraph/microservice.drawio.svg" class="legend-icon"/><span>Serveur Web</span></div>
-    <div class="legend-item"><img src="assets/mxgraph/database.drawio.svg" class="legend-icon"/><span>SGBD</span></div>
-    <div class="legend-item"><img src="assets/mxgraph/ftp.drawio.svg" class="legend-icon"/><span>Serveur FTP</span></div>
-    <div class="legend-item"><img src="assets/mxgraph/smtp.drawio.svg" class="legend-icon"/><span>Serveur Mail</span></div>
-    <div class="legend-item"><img src="assets/mxgraph/ldap.drawio.svg" class="legend-icon"/><span>Serveur LDAP</span></div>
-    <div class="legend-item"><img src="assets/mxgraph/view.drawio.svg" class="legend-icon"/><span>Application Web</span></div>
-    <div class="legend-item"><img src="assets/mxgraph/batch.drawio.svg" class="legend-icon"/><span>tâche planifiée</span></div>
-    <div class="legend-item"><img src="assets/mxgraph/ghost.drawio.svg" class="legend-icon"/><span>Hors scope</span></div>
+    <div class="legend-item"><img src="assets/mxgraph/microservice.drawio.svg" alt="" class="legend-icon"/><span>Serveur Web</span></div>
+    <div class="legend-item"><img src="assets/mxgraph/database.drawio.svg" alt="" class="legend-icon"/><span>SGBD</span></div>
+    <div class="legend-item"><img src="assets/mxgraph/ftp.drawio.svg" alt="" class="legend-icon"/><span>Serveur FTP</span></div>
+    <div class="legend-item"><img src="assets/mxgraph/smtp.drawio.svg" alt="" class="legend-icon"/><span>Serveur Mail</span></div>
+    <div class="legend-item"><img src="assets/mxgraph/ldap.drawio.svg" alt="" class="legend-icon"/><span>Serveur LDAP</span></div>
+    <div class="legend-item"><img src="assets/mxgraph/view.drawio.svg" alt="" class="legend-icon"/><span>Application Web</span></div>
+    <div class="legend-item"><img src="assets/mxgraph/batch.drawio.svg" alt="" class="legend-icon"/><span>tâche planifiée</span></div>
+    <div class="legend-item"><img src="assets/mxgraph/ghost.drawio.svg" alt="" class="legend-icon"/><span>Hors scope</span></div>
   </div>
 </mat-menu>
 

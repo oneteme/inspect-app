@@ -15,7 +15,7 @@ import {
     toDisplayedPeriodEnd
 } from "../../../../shared/period-filter";
 import {app} from "../../../../../environments/environment";
-import {extractPeriod} from "../../../../shared/util";
+import {extractPeriod, toArrayParam} from "../../../../shared/util";
 import {Constants, EVENT_LOG, EVENT_USER} from "../../../constants";
 import {InstanceService} from "../../../../service/jquery/instance.service";
 import {Location} from "@angular/common";
@@ -92,10 +92,10 @@ export class SearchMainEventView {
                     subtitle: this._activatedRoute.snapshot.data['isLogRoute'] ? Constants.MAPPING_TYPE['log'].subtitle : Constants.MAPPING_TYPE['user'].subtitle,
                 });
                 const typeParam = params.type || params.rangestatus;
-                const types = !typeParam ? [] : Array.isArray(typeParam) ? typeParam : [typeParam];
+        const types = toArrayParam(typeParam);
                 const isLogRoute = this._activatedRoute.snapshot.data['isLogRoute'];
                 this.filters = isLogRoute ? [...this._baseFilters] : [...this._userFilters];
-                if (params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace || app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server], null, null, types);
+                if (params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, null, types);
                 if (!params.start && !params.end) {
                     let period;
                     if (params.step && params.from) {
@@ -103,7 +103,7 @@ export class SearchMainEventView {
                     } else if (params.step) {
                         period = new IStep(Number(params.step));
                     }
-                    this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server], null, null, types);
+                    this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, null, types);
                 }
                 if (params.q) {
                     this.queryParams.optional = {q: params.q};
@@ -192,7 +192,7 @@ export class SearchMainEventView {
     search() {
         if (this.serverFilterForm.valid) {
             if (!shallowEqual(this._activatedRoute.snapshot.queryParams, this.queryParams.buildParams())) {
-                this._router.navigate([], {
+                void this._router.navigate([], {
                     relativeTo: this._activatedRoute,
                     queryParams: this.queryParams.buildParams()
                 });

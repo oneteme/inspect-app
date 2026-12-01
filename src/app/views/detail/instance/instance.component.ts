@@ -162,7 +162,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
     );
     let items = this.allInstance.map((a: any, i: number) => {
       let start= Math.trunc(a.start);
-      let end = a.end? Math.trunc(a.end) :  new Date().getTime();
+      let end = a.end? Math.trunc(a.end) :  Date.now();
 
       if (end> this.timelineEnd) {
         this.timelineEnd =  end;
@@ -172,7 +172,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
         start: start,
         end: end,
         type: end <= start ? 'point' : 'range',
-        content:  this.instance.type === 'CLIENT' ? a.re:a.branch? a.branch + ' / ' + a.hash : 'N/A',
+        content:  this.instance.type === 'CLIENT' ? a.re : (a.branch ? a.branch + ' / ' + a.hash : 'N/A'),
         className: `${this.instance.id === a.id ? 'instance-active' : 'instance'}` + `${a.end ? '' : ' in-progress'}`,
         title: `<span>${this.pipe.transform(start, 'HH:mm:ss.SSS')} - ${this.pipe.transform(end , 'HH:mm:ss.SSS')}</span> (${this.durationPipe.transform((end/1000) - (start/1000))})<br>`
       };

@@ -346,7 +346,7 @@ export class ServerSupervisionView implements OnInit, OnDestroy {
 
       if (instanceChanged || !shallowEqual(this._activatedRoute.snapshot.queryParams, newQueryParams)) {
         // L'instance ou les params ont changé, naviguer (met à jour l'URL)
-        this._router.navigate(['supervision', 'server', newInstanceId], {
+        void this._router.navigate(['supervision', 'server', newInstanceId], {
           queryParams: newQueryParams
         });
       } else {

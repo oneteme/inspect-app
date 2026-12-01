@@ -134,7 +134,7 @@ export class DetailSessionMainView implements OnInit, OnDestroy {
     }
 
     buildClientSupervisionQueryParams(): Params | null {
-        if (!this.session || !this.instance || this.instance.type !== 'CLIENT') {
+        if (!this.session || this.instance?.type !== 'CLIENT') {
             return null;
         }
 

@@ -2,7 +2,7 @@
     <div class="panel-filter" [formGroup]="filterForm">
         <mat-form-field class="filter-field date-field no-subscript md-3" appearance="outline">
             <mat-label>Choisir une date</mat-label>
-            <input matInput [matDatepicker]="picker" formControlName="date">
+            <input matInput [matDatepicker]="picker" aria-label="Date" formControlName="date">
             <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
             <mat-datepicker #picker></mat-datepicker>
         </mat-form-field>

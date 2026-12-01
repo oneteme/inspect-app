@@ -53,7 +53,7 @@ export class ProtocolExceptionComponent {
         const result = recreateDate(this.data.groupedBy, row, this.data.start);
         if (result) {
             const { uri, ...queryParams } = this.filterType[this.data.type];
-            this._router.navigate([uri], {
+            void this._router.navigate([uri], {
                 queryParams: {
                     ...queryParams,
                     namespace: this.data.namespace,

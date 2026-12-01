@@ -1,7 +1,6 @@
 import {Component, inject, OnDestroy, OnInit, ViewContainerRef} from "@angular/core";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
-import { MatOptionSelectionChange } from '@angular/material/core';
+import {DateAdapter, MAT_DATE_FORMATS, MatOptionSelectionChange} from '@angular/material/core';
 import {ActivatedRoute, Params} from "@angular/router";
 import {combineLatest, finalize, Subscription} from "rxjs";
 import {Location} from "@angular/common";
@@ -176,7 +175,7 @@ export class RequestKpiView implements OnInit, OnDestroy {
       this.params.queryParams.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
       const instanceType = this.filterForm.controls.instanceType.value?.[0] ?? null;
       this.params.queryParams.optional = instanceType ? { instanceType } : {};
-      this._router.navigate([], {
+      void this._router.navigate([], {
         relativeTo: this._activatedRoute,
         queryParams: this.params.queryParams.buildParams()
       });

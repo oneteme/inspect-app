@@ -147,7 +147,7 @@ export class SessionKpiView implements OnInit, OnDestroy {
       const end = this.filterForm.controls.dateRange.controls.end.value;
       if (!start || !end) return;
       this.params.queryParams.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
-      this._router.navigate([], {
+      void this._router.navigate([], {
         relativeTo: this._activatedRoute,
         queryParams: this.params.queryParams.buildParams()
       });

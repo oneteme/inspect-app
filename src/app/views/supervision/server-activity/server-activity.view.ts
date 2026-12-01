@@ -184,7 +184,7 @@ export class ServerActivityView implements OnDestroy {
 
           if (new Date(queryParams.start).getTime() !== start.getTime() ||
               new Date(queryParams.end).getTime() !== end.getTime()) {
-            this._router.navigate([], {
+            void this._router.navigate([], {
               relativeTo: this._route,
               queryParams: {...period.buildParams(), step: null, from: null},
               queryParamsHandling: 'merge',
@@ -267,7 +267,7 @@ export class ServerActivityView implements OnDestroy {
     if (!start || !end || start >= end || !this.formGroup.controls.range.valid) {
       return;
     }
-    this._router.navigate([], {
+    void this._router.navigate([], {
       relativeTo: this._route,
       queryParams: {
         start: start.toISOString(),

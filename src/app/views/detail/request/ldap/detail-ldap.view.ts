@@ -204,7 +204,7 @@ export class DetailLdapView implements OnInit, OnDestroy {
             if (event.ctrlKey) {
                 this._router.open(`#/${params.join('/')}`, '_blank')
             } else {
-                this._router.navigate(params, {
+                void this._router.navigate(params, {
                     queryParams: {namespace: this.params.namespace}
                 });
             }

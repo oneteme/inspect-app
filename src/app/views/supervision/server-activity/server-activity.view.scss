@@ -35,9 +35,7 @@
 
 .activity-reports {
   grid-column: 1 / -1;
-}
 
-.activity-reports {
   jquery-table {
     display: flex;
     height: clamp(320px, 50vh, 560px);

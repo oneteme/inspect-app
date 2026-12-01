@@ -7,6 +7,8 @@
     <div class="server-header">
       <div class="server-title-row">
         <div (click)="navigate($event)"
+             (keydown.enter)="navigate($event)"
+             tabindex="0" role="button"
              [matTooltip]="_status ? _status.tooltip : ''"
              class="server-icon-wrap">
           <mat-icon class="material-symbols-outlined server-icon">
@@ -20,7 +22,9 @@
               <span class="date-day">{{ (_instance.instant * 1000) | date: 'dd/MM/yyyy' }}&nbsp;</span>
               <span class="date-time">{{ (_instance.instant * 1000) | date: 'HH:mm:ss' }}</span>
             </div>
-            <span (click)="navigateOnServerClick($event)" class="server-name">
+            <span (click)="navigateOnServerClick($event)"
+                  (keydown.enter)="navigateOnServerClick($event)"
+                  tabindex="0" role="button" class="server-name">
               {{ _instance.name }}
             </span>
           </div>
@@ -64,6 +68,9 @@
           <mat-icon class="material-symbols-outlined">code_blocks</mat-icon>
         </div>
         <div (click)="!isInstanceServer(_instance.type) && openBrowserInfo()"
+             (keydown.enter)="!isInstanceServer(_instance.type) && openBrowserInfo()"
+             [attr.tabindex]="isInstanceServer(_instance.type) ? null : 0"
+             [attr.role]="isInstanceServer(_instance.type) ? null : 'button'"
              [class.clickable]="!isInstanceServer(_instance?.type)"
              [class.disabled]="isInstanceServer(_instance?.type) && !_instance?.os"
              [matTooltip]="isInstanceServer(_instance.type) ?  (_instance?.os + ' - ' + _instance?.re) : 'Détails Poste'"

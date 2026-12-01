@@ -8,14 +8,14 @@
                 (onClick)="statusIndicatorClick.emit({ event: $event, row: row })"
                 [params]="{id: row.id, end: row.end, configuration: row.configuration, lastTrace: row.lastTrace, date: today.getTime()}">
         </app-status-indicator>
-        <div (click)="serverClick.emit({ event: $event, row: row })" class="dov-server-link dov-server-name">
+        <div (click)="serverClick.emit({ event: $event, row: row })" (keydown.enter)="serverClick.emit({ event: $event, row: row })" tabindex="0" role="button" class="dov-server-link dov-server-name">
           {{ row.appName || 'N/A' }}
         </div>
       </div>
     </ng-template>
 
     <ng-template jqtCellDef="duration" let-row>
-      <div (click)="sinceClick.emit({ event: $event, row: row })" class="dov-server-link"
+      <div (click)="sinceClick.emit({ event: $event, row: row })" (keydown.enter)="sinceClick.emit({ event: $event, row: row })" tabindex="0" role="button" class="dov-server-link"
            [matTooltip]="'Démarré le ' + (row.start | date:'dd/MM/yyyy à HH:mm:ss':'fr')">
         <span class="dov-duration">{{ (today.getTime() - row.start) / 1000 | duration }}</span>
       </div>
@@ -32,11 +32,14 @@
 
     <ng-template jqtCellDef="restart" let-row>
       <div class="dov-restart-cell">
-        <div class="dov-restart-badge"
+        <div class="dov-restart-badge" tabindex="0" role="button"
+             (keydown.enter)="restartClick.emit({ event: $event, minStart: row.minStart, appName: row.appName })"
              (click)="restartClick.emit({ event: $event, minStart: row.minStart, appName: row.appName })">
           {{ row.restart }}
         </div>
         <mat-icon *ngIf="row.start != row.lastStart" class="material-symbols-outlined dov-warning-icon"
+          tabindex="0" role="button"
+          (keydown.enter)="restartClick.emit({ event: $event, minStart: row.lastStart, appName: row.appName })"
           (click)="restartClick.emit({ event: $event, minStart: row.lastStart, appName: row.appName })">
           deployed_code_alert
         </mat-icon>
