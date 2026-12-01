@@ -71,7 +71,7 @@
             <mat-icon class="search-icon">search</mat-icon>
             <input #searchInput class="search-input"
                    type="text"
-                   placeholder="Rechercher un serveur…"
+                   aria-label="Rechercher un serveur" placeholder="Rechercher un serveur…"
                    [(ngModel)]="searchQuery"
                    (input)="onSearch()"
                    (keydown.enter)="navigateSearch(1)"
