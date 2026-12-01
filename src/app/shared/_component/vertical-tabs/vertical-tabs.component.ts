@@ -33,17 +33,36 @@ export class VerticalTabsComponent {
     this.selectedIndexChange.emit(index);
   }
 
+  onTabClick(index: number) {
+    const tab = this.tabs[index];
+    if (!this.isGroup(tab)) {
+      this.select(index);
+      return;
+    }
+    this.collapsed = false;
+    if (this.hasSelectedChild(tab.type)) {
+      return;
+    }
+    const firstChild = this.tabs.findIndex(t => t.parent === tab.type && t.visible);
+    if (firstChild >= 0) {
+      this.select(firstChild);
+    }
+  }
+
   isGroup(tab: TabData): boolean {
     return this.tabs.some(t => t.parent === tab.type);
   }
 
+  hasSelectedChild(parentType: string): boolean {
+    return this.tabs[this.selectedIndex]?.parent === parentType;
+  }
+
   isGroupOpen(parentType: string): boolean {
-    const selected = this.tabs[this.selectedIndex];
-    return selected?.type === parentType || selected?.parent === parentType;
+    return this.hasSelectedChild(parentType);
   }
 
   isShown(tab: TabData): boolean {
-    return tab.visible && (!tab.parent || this.isGroupOpen(tab.parent));
+    return tab.visible && (!tab.parent || (!this.collapsed && this.isGroupOpen(tab.parent)));
   }
 
   errorText(tab: TabData): string {

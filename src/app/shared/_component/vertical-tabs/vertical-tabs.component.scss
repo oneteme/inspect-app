@@ -221,6 +221,25 @@
   opacity: 0;
 }
 
+
+.tab-button.has-children::after {
+  content: '';
+  display: none;
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  width: 3px;
+  height: 3px;
+  border-top: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  opacity: 0.6;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.vertical-tabs-shell.collapsed .tab-button.has-children::after {
+  display: block;
+}
+
 .tab-label-container {
   display: flex;
   align-items: center;

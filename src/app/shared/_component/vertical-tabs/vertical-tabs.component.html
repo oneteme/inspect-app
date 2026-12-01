@@ -10,15 +10,17 @@
               role="tab"
               class="tab-button"
               [class.active]="selectedIndex === i"
-              [class.branch-active]="isGroup(tab) && isGroupOpen(tab.type)"
+              [class.branch-active]="isGroup(tab) && hasSelectedChild(tab.type)"
+              [class.has-children]="isGroup(tab)"
               [class.sub]="!!tab.parent"
               [class.has-error]="tab.hasError && tab.errorCount > 0"
               [class.hidden]="!isShown(tab)"
               [attr.aria-selected]="selectedIndex === i"
+              [attr.aria-expanded]="isGroup(tab) ? isGroupOpen(tab.type) : null"
               [attr.tabindex]="selectedIndex === i ? 0 : -1"
               [matTooltip]="collapsed ? (tab.label + (tab.hasError && tab.errorCount > 0 ? ' · ' + errorText(tab) : '')) : null"
               matTooltipPosition="right"
-              (click)="select(i)">
+              (click)="onTabClick(i)">
         <img *ngIf="tab.imgIcon; else matIcon" class="tab-icon-img" [src]="tab.imgIcon" alt="" aria-hidden="true"
              [matTooltip]="!collapsed && tab.hasError && tab.errorCount > 0 ? errorText(tab) : null"
              matTooltipPosition="right">

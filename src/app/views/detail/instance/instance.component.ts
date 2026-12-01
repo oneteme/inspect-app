@@ -167,9 +167,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
   }
 
   onTabSelect(index: number) {
-    const parent = this.tabs[index];
-    const firstChild = this.tabs.find(t => t.parent === parent?.type && t.visible);
-    this.selectedTabIndex = firstChild ? this.tabs.indexOf(firstChild) : index;
+    this.selectedTabIndex = index;
   }
 
   createTimeline() {
