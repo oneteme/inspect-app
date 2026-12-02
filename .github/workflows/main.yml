@@ -1,10 +1,10 @@
 name: CI/CD
 on:
   pull_request:
-    branches: main
+    branches: sonar
     types: [opened, synchronize, reopened]
   push:
-    branches: main
+    branches: sonar
 jobs:
   build:
     runs-on: ubuntu-latest
