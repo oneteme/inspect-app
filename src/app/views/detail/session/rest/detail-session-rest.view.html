@@ -117,7 +117,8 @@
 
   </div>
 
-  <detail-session [session]="session" [completedSession]="completedSession" [instance]="instance" [isLoading]="isLoading"></detail-session>
+  <detail-session [session]="session" [completedSession]="completedSession" [instance]="instance" [isLoading]="isLoading"
+                  (lazyColumnsRequested)="onLazyColumnsRequested($event)"></detail-session>
 </ng-container>
 
 <ng-template #noDataTemplate>
@@ -135,7 +136,7 @@
                                   matTooltip="Chargement de l'appel parent">
             </mat-progress-spinner>
             <mat-icon *ngIf="!parentLoading">move_up</mat-icon>
-            Origine Client
+            Contexte de l'Appel
         </div>
     </a>
     <a mat-menu-item class="inspect-track-target" [routerLink]="['/session', 'rest', session?.id, 'tree']" [queryParams]="{namespace: instance?.namespace}"

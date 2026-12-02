@@ -1,7 +1,9 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from "../../../../service/page-title.service";
 import {ActivatedRoute} from "@angular/router";
-import {TraceService} from "../../../../service/trace.service";
+import {SessionParentService} from "../../../../service/jquery/session-parent.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
+import {RestRequestService} from "../../../../service/jquery/rest-request.service";
 import {EnvRouter} from "../../../../service/router.service";
 import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
@@ -22,7 +24,9 @@ import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/p
 })
 export class DetailRestView implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-  private readonly _traceService: TraceService = inject(TraceService);
+  private readonly _sessionParentService = inject(SessionParentService);
+  private readonly _instanceService = inject(InstanceService);
+  private readonly _restRequestService: RestRequestService = inject(RestRequestService);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly $destroy = new Subject<void>();
   private readonly pipe = new DatePipe('fr-FR');
@@ -105,17 +109,17 @@ export class DetailRestView implements OnInit, OnDestroy {
     this.isLoading = true;
     this.parentLoading = true;
     this.sessionParent = null;
-    this._traceService.getSessionParent(RequestType.REST, this.params.idRest).pipe(takeUntil(this.$destroy), catchError(() => of(null)),finalize(()=>(this.parentLoading = false))).subscribe(d=>this.sessionParent = d);
+    this._sessionParentService.getSessionParent(RequestType.REST, this.params.idRest).pipe(takeUntil(this.$destroy), catchError(() => of(null)),finalize(()=>(this.parentLoading = false))).subscribe(d=>this.sessionParent = d);
     forkJoin([
-      this._traceService.getRestRequest(this.params.idRest),
-      this._traceService.getRestRequestStages(this.params.idRest)
+      this._restRequestService.getRequestDetail(this.params.idRest),
+      this._restRequestService.getStages(this.params.idRest)
     ]).pipe(
       takeUntil(this.$destroy),
       switchMap(s => {
         return forkJoin({
           request: of(s[0]),
           stages: of(s[1]),
-          instance: this._traceService.getInstance(s[0].instanceId)
+          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
         })
       }),
       finalize(() => this.isLoading = false)

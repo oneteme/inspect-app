@@ -1,4 +1,4 @@
-import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core";
+import {Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges} from "@angular/core";
 import {DomSanitizer} from "@angular/platform-browser";
 import {MatIconRegistry} from "@angular/material/icon";
 import {EnvRouter} from "../../../../service/router.service";
@@ -10,7 +10,10 @@ import {DatabaseRequestService} from "../../../../service/jquery/database-reques
 import {FtpRequestService} from "../../../../service/jquery/ftp-request.service";
 import {SmtpRequestService} from "../../../../service/jquery/smtp-request.service";
 import {LdapRequestService} from "../../../../service/jquery/ldap-request.service";
+import {LocalRequestService} from "../../../../service/jquery/local-request.service";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
+
+export type SessionRequestType = 'rest' | 'database' | 'ftp' | 'smtp' | 'ldap' | 'local';
 
 @Component({
   selector: 'detail-session',
@@ -24,16 +27,39 @@ export class DetailSessionComponent implements OnChanges {
   private readonly _ftpRequestService = inject(FtpRequestService);
   private readonly _smtpRequestService = inject(SmtpRequestService);
   private readonly _ldapRequestService = inject(LdapRequestService);
+  private readonly _localRequestService = inject(LocalRequestService);
 
   constructor() {
     inject(MatIconRegistry).addSvgIcon('local-code', inject(DomSanitizer).bypassSecurityTrustResourceUrl('./assets/local-code.svg'));
   }
 
-  readonly restLazyLoader = (columns: string[]) => this._restRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
-  readonly databaseLazyLoader = (columns: string[]) => this._databaseRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
-  readonly ftpLazyLoader = (columns: string[]) => this._ftpRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
-  readonly smtpLazyLoader = (columns: string[]) => this._smtpRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
-  readonly ldapLazyLoader = (columns: string[]) => this._ldapRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
+  /** Émis à chaque chargement de colonnes lazy, pour que la vue parente les réinjecte dans la requête de base. */
+  @Output() lazyColumnsRequested = new EventEmitter<{ type: SessionRequestType, columns: string[] }>();
+
+  readonly restLazyLoader = (columns: string[]) => {
+    this.lazyColumnsRequested.emit({ type: 'rest', columns });
+    return this._restRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
+  };
+  readonly databaseLazyLoader = (columns: string[]) => {
+    this.lazyColumnsRequested.emit({ type: 'database', columns });
+    return this._databaseRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
+  };
+  readonly ftpLazyLoader = (columns: string[]) => {
+    this.lazyColumnsRequested.emit({ type: 'ftp', columns });
+    return this._ftpRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
+  };
+  readonly smtpLazyLoader = (columns: string[]) => {
+    this.lazyColumnsRequested.emit({ type: 'smtp', columns });
+    return this._smtpRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
+  };
+  readonly ldapLazyLoader = (columns: string[]) => {
+    this.lazyColumnsRequested.emit({ type: 'ldap', columns });
+    return this._ldapRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
+  };
+  readonly localLazyLoader = (columns: string[]) => {
+    this.lazyColumnsRequested.emit({ type: 'local', columns });
+    return this._localRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
+  };
 
   @Input() session: MainSessionView | RestSessionView;
   @Input() completedSession: MainSessionView | RestSessionView;
@@ -114,15 +140,6 @@ export class DetailSessionComponent implements OnChanges {
         errorCount: this.getLocalErrorCount()
       },
       {
-        label: 'Événements',
-        icon: Constants.MAPPING_TYPE['event'].icon,
-        count: this.sessionEvents?.length + this.sessionExceptions?.length,
-        visible: this.sessionEvents?.length > 0 || this.sessionExceptions?.length > 0,
-        type: 'action',
-        hasError: this.sessionExceptions?.length > 0,
-        errorCount: this.sessionExceptions?.length || 0
-      },
-      {
         label: 'Stages',
         icon: 'view_object_track',
         count: 0,
@@ -130,6 +147,15 @@ export class DetailSessionComponent implements OnChanges {
         type: 'stage',
         hasError: false,
         errorCount: 0
+      },
+      {
+        label: 'Événements',
+        icon: Constants.MAPPING_TYPE['event'].icon,
+        count: this.sessionEvents?.length + this.sessionExceptions?.length,
+        visible: this.sessionEvents?.length > 0 || this.sessionExceptions?.length > 0,
+        type: 'action',
+        hasError: this.sessionExceptions?.length > 0,
+        errorCount: this.sessionExceptions?.length || 0
       },
       {
         label: 'Chronologie',

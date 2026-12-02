@@ -19,7 +19,6 @@ import {PageTitleService} from "../../../service/page-title.service";
 export class InstanceComponent implements OnInit, OnDestroy {
   private readonly _activatedRoute = inject(ActivatedRoute);
   private readonly _instanceService = inject(InstanceService);
-  private readonly _traceService = inject(TraceService);
   private readonly _pageTitleService = inject(PageTitleService);
 
   params: Partial<{id: string, namespace: string}> = {};
@@ -66,7 +65,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
     this.instance = null;
     this.isLoading = true;
 
-    this._traceService.getInstance(this.params.id)
+    this._instanceService.getInstanceDetail(this.params.id)
     .pipe(
       takeUntil(this.$destroy),
       switchMap(instance => {
@@ -114,20 +113,31 @@ export class InstanceComponent implements OnInit, OnDestroy {
         errorCount: 0
       },
       {
-        label: 'Chronologie',
-        icon: 'view_timeline',
-        count: 0,
-        visible: true,
-        type: 'timeline',
-        hasError: false,
-        errorCount: 0
-      },
-      {
         label: 'Détails techniques',
         icon: 'tune',
         count: 0,
         visible: !!this.instance.resource || !!this.instance.additionalProperties,
         type: 'technical',
+        hasError: false,
+        errorCount: 0,
+      },
+      {
+        label: 'Configuration',
+        icon: 'settings',
+        count: 0,
+        visible: !!this.instance.resource,
+        type: 'configuration',
+        parent: 'technical',
+        hasError: false,
+        errorCount: 0,
+      },
+      {
+        label: 'Environnement',
+        icon: 'computer',
+        count: 0,
+        visible: !!this.instance.additionalProperties,
+        type: 'environment',
+        parent: 'technical',
         hasError: false,
         errorCount: 0,
       },
@@ -139,11 +149,24 @@ export class InstanceComponent implements OnInit, OnDestroy {
         type: 'property',
         hasError: false,
         errorCount: 0,
+      },
+      {
+        label: 'Chronologie',
+        icon: 'view_timeline',
+        count: 0,
+        visible: true,
+        type: 'timeline',
+        hasError: false,
+        errorCount: 0
       }
     ]
   }
   getDate(start: number) {
     return new Date(start);
+  }
+
+  onTabSelect(index: number) {
+    this.selectedTabIndex = index;
   }
 
   createTimeline() {

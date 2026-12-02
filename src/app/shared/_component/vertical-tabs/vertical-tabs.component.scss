@@ -64,7 +64,6 @@
 .vertical-tabs {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   flex: 1;
   padding: 2px 12px 0 0;
   transition: padding var(--tab-motion) var(--tab-ease);
@@ -95,6 +94,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
+  margin: 1px 0;
   padding: 6px 10px;
   border: none;
   border-radius: var(--tab-radius);
@@ -106,7 +106,9 @@
   text-align: left;
   cursor: pointer;
   transition: background-color var(--tab-motion-fast) var(--tab-ease), color var(--tab-motion-fast) var(--tab-ease),
-    gap var(--tab-motion) var(--tab-ease), padding var(--tab-motion) var(--tab-ease);
+    gap var(--tab-motion) var(--tab-ease), padding var(--tab-motion) var(--tab-ease),
+    margin var(--tab-motion) var(--tab-ease), max-height var(--tab-motion) var(--tab-ease),
+    opacity var(--tab-motion-fast) var(--tab-ease), visibility var(--tab-motion) var(--tab-ease);
 
   mat-icon {
     flex-shrink: 0;
@@ -115,6 +117,15 @@
     height: 18px;
     color: #94a3b8;
     transition: color 0.15s;
+  }
+
+  .tab-icon-img {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    filter: grayscale(1) opacity(0.5);
+    transition: filter 0.15s;
   }
 
   &:hover:not(.active) {
@@ -135,6 +146,10 @@
       color: #4f46e5;
     }
 
+    .tab-icon-img {
+      filter: none;
+    }
+
     .tab-count {
       background: #4f46e5;
       color: #fff;
@@ -143,6 +158,24 @@
 
   &.has-error > mat-icon {
     color: #db2828;
+  }
+
+  &.sub {
+    max-height: 40px;
+    overflow: hidden;
+    padding-left: 26px;
+  }
+
+  &.branch-active:not(.active) {
+    color: #4338ca;
+
+    mat-icon {
+      color: #4f46e5;
+    }
+
+    .tab-icon-img {
+      filter: none;
+    }
   }
 
   &.hidden {
@@ -190,6 +223,36 @@
   max-width: 0;
   padding: 0;
   opacity: 0;
+}
+
+
+.tab-button.has-children::after {
+  content: '';
+  display: none;
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  width: 3px;
+  height: 3px;
+  border-top: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  opacity: 0.6;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.vertical-tabs-shell.collapsed .tab-button.has-children::after {
+  display: block;
+}
+
+.vertical-tabs-shell .tab-button.sub-closed {
+  max-height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .tab-label-container {

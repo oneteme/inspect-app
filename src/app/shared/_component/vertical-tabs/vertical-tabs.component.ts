@@ -4,11 +4,14 @@ export interface TabData {
   label: string;
   icon: string;
   svgIcon?: string;
+  imgIcon?: string;
   count: number;
   visible: boolean;
   type: string;
   hasError: boolean;
   errorCount: number;
+  /** `type` de l'entrée parente, pour une sous-entrée affichée sous elle. */
+  parent?: string;
 }
 
 @Component({
@@ -30,6 +33,38 @@ export class VerticalTabsComponent {
     this.selectedIndexChange.emit(index);
   }
 
+  onTabClick(index: number) {
+    const tab = this.tabs[index];
+    if (!this.isGroup(tab)) {
+      this.select(index);
+      return;
+    }
+    this.collapsed = false;
+    if (this.hasSelectedChild(tab.type)) {
+      return;
+    }
+    const firstChild = this.tabs.findIndex(t => t.parent === tab.type && t.visible);
+    if (firstChild >= 0) {
+      this.select(firstChild);
+    }
+  }
+
+  isGroup(tab: TabData): boolean {
+    return this.tabs.some(t => t.parent === tab.type);
+  }
+
+  hasSelectedChild(parentType: string): boolean {
+    return this.tabs[this.selectedIndex]?.parent === parentType;
+  }
+
+  isGroupOpen(parentType: string): boolean {
+    return this.hasSelectedChild(parentType);
+  }
+
+  isShown(tab: TabData): boolean {
+    return tab.visible && (!tab.parent || (!this.collapsed && this.isGroupOpen(tab.parent)));
+  }
+
   errorText(tab: TabData): string {
     return tab.errorCount + (tab.errorCount > 1 ? ' erreurs' : ' erreur');
   }
@@ -40,7 +75,7 @@ export class VerticalTabsComponent {
 
   onKeydown(event: KeyboardEvent) {
     const visibleIndexes = this.tabs
-      .map((tab, index) => (tab.visible ? index : -1))
+      .map((tab, index) => (this.isShown(tab) && !this.isGroup(tab) ? index : -1))
       .filter(index => index >= 0);
     if (visibleIndexes.length === 0) {
       return;

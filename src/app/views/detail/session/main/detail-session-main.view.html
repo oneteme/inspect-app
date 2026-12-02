@@ -71,7 +71,8 @@
   </div>
 
   <detail-session [session]="session" [completedSession]="completedSession"
-                  [instance]="instance" [isLoading]="isLoading">
+                  [instance]="instance" [isLoading]="isLoading"
+                  (lazyColumnsRequested)="onLazyColumnsRequested($event)">
   </detail-session>
 </ng-container>
 

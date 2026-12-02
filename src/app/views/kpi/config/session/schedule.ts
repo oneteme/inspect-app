@@ -1,7 +1,7 @@
 import {STATUS_STACKS, STATUS_FILTER_ITEMS} from "../common";
 import {SESSION_SCHEDULE_ICONS, withMenuIcons} from "../icons";
 import {dateDimension} from "../items";
-import {PERFORMANCE_INDICATORS} from "../performance-indicators";
+import {SESSION_PERFORMANCE_INDICATORS} from "../performance-indicators";
 import {ChartConfig, ChartSection} from "../types";
 
 export const SCHEDULE_SESSION_STATUS_CHART_CONFIG = (groupedBy: string, filterGroupedBy: string = groupedBy): ChartConfig => ({
@@ -57,7 +57,7 @@ export const SCHEDULE_SESSION_PERFORMANCE_CHART_CONFIG = (groupedBy: string, fil
       }
     }]
   },
-  indicators: PERFORMANCE_INDICATORS(),
+  indicators: SESSION_PERFORMANCE_INDICATORS(),
   groups: SCHEDULE_SESSION_GROUPS_CONFIG(groupedBy),
   filters: SCHEDULE_SESSION_FILTERS_CONFIG(filterGroupedBy)
 });

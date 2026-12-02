@@ -50,7 +50,7 @@ export class RequestKpiView implements OnInit, OnDestroy {
   serverNameIsLoading: boolean;
   nameDataList: any[] = [];
   filterForm = new FormGroup({
-    host: new FormControl([""]),
+    host: new FormControl<string[]>([]),
     instanceType: new FormControl<string[]>([]),
     dateRange: new FormGroup({
       start: new FormControl<Date | null>(null, [Validators.required]),
@@ -62,6 +62,7 @@ export class RequestKpiView implements OnInit, OnDestroy {
     { value: 'SERVER', label: 'Backend to backend' },
     { value: 'CLIENT', label: 'Frontend to backend' }
   ];
+  readonly DEFAULT_INSTANCE_TYPE = 'SERVER';
   hostSubscription: Subscription;
   params: Partial<{type: 'jdbc' | 'ftp' | 'smtp' | 'ldap' | 'rest', queryParams: QueryParams}> = {};
   serviceType: { [key: string]: {service : RestRequestService | DatabaseRequestService | FtpRequestService | SmtpRequestService | LdapRequestService }  } =
@@ -103,12 +104,9 @@ export class RequestKpiView implements OnInit, OnDestroy {
           }
         }
         this.params.queryParams = new QueryParams(period, v.queryParams.namespace || app.defaultNamespace, undefined, hosts)
-        if (v.queryParams.instanceType) {
-          this.params.queryParams.optional = { instanceType: v.queryParams.instanceType };
-          this.filterForm.controls.instanceType.setValue([v.queryParams.instanceType], { emitEvent: false });
-        } else {
-          this.filterForm.controls.instanceType.setValue([], { emitEvent: false });
-        }
+        const instanceType = v.queryParams.instanceType || this.DEFAULT_INSTANCE_TYPE;
+        this.params.queryParams.optional = { instanceType };
+        this.filterForm.controls.instanceType.setValue([instanceType], { emitEvent: false });
         this.patchDateValue(this.params.queryParams.period.start, toDisplayedPeriodEnd(this.params.queryParams.period.end));
         this.getHosts();
         if(type) {
@@ -186,14 +184,16 @@ export class RequestKpiView implements OnInit, OnDestroy {
     if (!event.isUserInput) return;
 
     const value = event.source.value as string;
-    this.filterForm.controls.instanceType.setValue(event.source.selected ? [value] : [], { emitEvent: false });
+    const selectedValue = event.source.selected ? value : this.DEFAULT_INSTANCE_TYPE;
+    this.filterForm.controls.instanceType.setValue([selectedValue], { emitEvent: false });
     this.onChangeInstanceType();
+    this.search();
   }
 
   onChangeInstanceType() {
     if (!this.params.queryParams) return;
-    const instanceType = this.filterForm.controls.instanceType.value?.[0] ?? null;
-    this.params.queryParams.optional = instanceType ? { instanceType } : {};
+    const instanceType = this.filterForm.controls.instanceType.value?.[0] || this.DEFAULT_INSTANCE_TYPE;
+    this.params.queryParams.optional = { instanceType };
   }
 
   onChangeHost() {
@@ -206,16 +206,20 @@ export class RequestKpiView implements OnInit, OnDestroy {
       // Sinon, utiliser les valeurs sélectionnées
       this.params.queryParams.hosts = [...hosts];
     }
+    this.search();
   }
 
-  onHostopenedChange() {
+  onHostopenedChange(opened?: boolean) {
     if (!this.params.queryParams) return;
-    this.params.queryParams.hosts = [...(this.filterForm.controls.host.value || [])];
+    if (opened === false) {
+      this.onChangeHost();
+    }
   }
 
   applyQuickRange(range: KpiPeriodQuickRange): void {
     const {start, end} = getKpiQuickRangeDates(range);
     this.patchDateValue(start, toDisplayedPeriodEnd(end));
+    this.search();
   }
 
   isDefaultPeriod(): boolean {
@@ -228,6 +232,7 @@ export class RequestKpiView implements OnInit, OnDestroy {
   resetPeriod(): void {
     const period = getDefaultTodayPeriod();
     this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
+    this.search();
   }
 }
 

@@ -28,7 +28,7 @@
                 class="period-action-btn">
           <mat-icon class="material-symbols-outlined">restart_alt</mat-icon>
         </button>
-        <mat-date-range-picker #picker></mat-date-range-picker>
+        <mat-date-range-picker #picker (closed)="search()"></mat-date-range-picker>
       </mat-form-field>
       <mat-menu #quickRangesMenu="matMenu" class="period-quick-ranges-menu">
         <button *ngFor="let quickRange of periodQuickRanges" mat-menu-item (click)="applyQuickRange(quickRange.value)">

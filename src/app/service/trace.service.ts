@@ -1,32 +1,12 @@
 import {HttpClient} from "@angular/common/http";
 import {Injectable} from "@angular/core";
 import {Observable} from "rxjs";
+import {RestSessionDto} from "../model/request.model";
 import {
-  DatabaseRequestDto,
-  DirectoryRequestDto,
-  FtpRequestDto,
-  MailRequestDto,
-  RestRequestDto,
-  RestSessionDto
-} from "../model/request.model";
-import {
-  DatabaseRequest,
-  DatabaseRequestStage,
-  DirectoryRequest,
-  DirectoryRequestStage,
   ExceptionInfo,
-  FtpRequest,
-  FtpRequestStage,
-  HttpRequestStage,
-  HttpSessionStage,
   InstanceEnvironment,
-  LocalRequest,
   LogEntry,
-  Mail,
-  MailRequest,
-  MailRequestStage,
   MainSession,
-  RestRequest,
   RestSession
 } from "../model/trace.model";
 
@@ -60,14 +40,6 @@ export class TraceService {
     return this.http.get<MainSession[]>(`${this.server}/instance/${id}/session/main`, {params: params});
   }
 
-  getRestSession(id: string): Observable<RestSession> {
-    return this.http.get<RestSession>(`${this.server}/session/rest/${id}`);
-  }
-
-  getMainSession(id: string): Observable<MainSession> {
-    return this.http.get<MainSession>(`${this.server}/session/main/${id}`);
-  }
-
   getSessionExceptions(sessionId: string): Observable<ExceptionInfo[]> {
     return this.http.get<ExceptionInfo[]>(`${this.server}/session/${sessionId}/exception`);
   }
@@ -79,82 +51,6 @@ export class TraceService {
 
   getCompare(id: string ){
     return this.http.get(`${this.server}/request/rest/${id}/compare`);
-  }
-
-  getSessionParent(type: string, id: string): Observable<{ id: string, type: string }> {
-    return this.http.get<{ id: string, type: string }>(`${this.server}/${type}/${id}/parent`);
-  }
-
-  getRestRequests(idSession: string): Observable<RestRequestDto[]> {
-    return this.http.get<RestRequestDto[]>(`${this.server}/session/${idSession}/request/rest`);
-  }
-
-  getRestRequest(idRest: string): Observable<RestRequest> {
-    return this.http.get<RestRequest>(`${this.server}/request/rest/${idRest}`);
-  }
-
-  getRestSessionStages(idSession: string): Observable<HttpSessionStage[]> {
-    return this.http.get<HttpSessionStage[]>(`${this.server}/session/rest/${idSession}/stage`);
-  }
-
-  getRestRequestStages(idRest: string): Observable<HttpRequestStage[]> {
-    return this.http.get<HttpRequestStage[]>(`${this.server}/request/rest/${idRest}/stage`);
-  }
-
-  getDatabaseRequests(idSession: string): Observable<DatabaseRequestDto[]> {
-    return this.http.get<DatabaseRequestDto[]>(`${this.server}/session/${idSession}/request/database`);
-  }
-
-  getDatabaseRequest(idDatabase: string): Observable<DatabaseRequest> {
-    return this.http.get<DatabaseRequest>(`${this.server}/request/database/${idDatabase}`);
-  }
-
-  getDatabaseRequestStages(idDatabase: string): Observable<DatabaseRequestStage[]> {
-    return this.http.get<DatabaseRequestStage[]>(`${this.server}/request/database/${idDatabase}/stage`);
-  };
-
-  getFtpRequests(idSession: string): Observable<FtpRequestDto[]> {
-    return this.http.get<FtpRequestDto[]>(`${this.server}/session/${idSession}/request/ftp`);
-  }
-
-  getFtpRequest(idFtp: string): Observable<FtpRequest> {
-    return this.http.get<FtpRequest>(`${this.server}/request/ftp/${idFtp}`);
-  }
-
-  getFtpRequestStages(idFtp: string): Observable<FtpRequestStage[]> {
-    return this.http.get<Array<FtpRequestStage>>(`${this.server}/request/ftp/${idFtp}/stage`);
-  };
-
-  getSmtpRequests(idSession: string): Observable<MailRequestDto[]> {
-    return this.http.get<MailRequestDto[]>(`${this.server}/session/${idSession}/request/smtp`);
-  }
-
-  getSmtpRequest(idSmtp: string): Observable<MailRequest> {
-    return this.http.get<MailRequest>(`${this.server}/request/smtp/${idSmtp}`);
-  }
-
-  getSmtpRequestStages(idSmtp: string): Observable<MailRequestStage[]> {
-    return this.http.get<MailRequestStage[]>(`${this.server}/request/smtp/${idSmtp}/stage`);
-  };
-
-  getSmtpRequestMails(idSmtp: string): Observable<Mail[]> {
-    return this.http.get<Mail[]>(`${this.server}/request/smtp/${idSmtp}/mail`);
-  };
-
-  getLdapRequests(idSession: string): Observable<DirectoryRequestDto[]> {
-    return this.http.get<DirectoryRequestDto[]>(`${this.server}/session/${idSession}/request/ldap`);
-  }
-
-  getLdapRequest(idLdap: string): Observable<DirectoryRequest> {
-    return this.http.get<DirectoryRequest>(`${this.server}/request/ldap/${idLdap}`);
-  }
-
-  getLdapRequestStages(idLdap: string): Observable<DirectoryRequestStage[]> {
-    return this.http.get<DirectoryRequestStage[]>(`${this.server}/request/ldap/${idLdap}/stage`);
-  };
-
-  getLocalRequests(id: string): Observable<Array<LocalRequest>> {
-    return this.http.get<Array<LocalRequest>>(`${this.server}/session/${id}/request/local`);
   }
 
   getInstance(id: string): Observable<InstanceEnvironment> {
