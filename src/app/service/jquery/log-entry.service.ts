@@ -46,7 +46,7 @@ export class LogEntryService {
     const args: any = {
       'select': 'instance_env,start:instant,log_message,thread,action,has_stack:hasStack',
       'join': 'left_instance',
-      'instance.app_name.isNull': '',
+      'instance.app_name': 'inspect-server',
       'start.ge': filters.start.toISOString(),
       'start.lt': filters.end.toISOString(),
       'order': 'instant.asc',
@@ -54,7 +54,7 @@ export class LogEntryService {
     if (!filters.app_name?.length) {
       return this.getLogEntry<any[]>(args).pipe(map(rows => rows.map(row => ({
         instant: row.instant / 1000,
-        appName: '',
+        appName: 'inspect-server',
         message: row.logMessage ?? '',
         level: row.level ?? '',
         action: row.action ?? '',
