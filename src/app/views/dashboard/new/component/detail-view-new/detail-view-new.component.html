@@ -13,7 +13,7 @@
 <div class="db-detail-view" *ngIf="isLoading || _selectedSummary.data?.length">
   <div class="db-proto-wrap">
     <div class="db-insights-hdr">
-      <span class="dih-title">Nombre d'incidents sur la période</span>
+      <span class="dih-title">Nombre d'{{_selectedSummary.category == 'event' ? 'événements' : 'appels'}} sur la période</span>
       <span class="dih-sub"></span>
     </div>
     <div class="pr-chart">
@@ -23,7 +23,7 @@
     </div>
   </div>
   <div class="db-clt-block">
-    <span class="sb-block-head">Nombre d'incidents par type d'exception</span>
+    <span class="sb-block-head">Nombre d'{{_selectedSummary.category == 'event' ? 'événements' : 'appels'}} par type</span>
     <div class="clt-body">
       <div class="clt-loading" *ngIf="isLoading">Chargement des données...</div>
       <div class="db-insights" *ngIf="!isLoading">

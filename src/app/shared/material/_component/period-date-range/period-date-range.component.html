@@ -6,12 +6,13 @@
     <input matStartDate formControlName="start" placeholder="Start date">
     <input matEndDate formControlName="end" placeholder="End date">
   </mat-date-range-input>
-  <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+  <mat-datepicker-toggle matIconSuffix [for]="picker" aria-label="Ouvrir le calendrier"></mat-datepicker-toggle>
   <span matSuffix class="period-inline-separator" aria-hidden="true"></span>
   <button mat-icon-button
           matSuffix
           [matMenuTriggerFor]="quickRangesMenu"
           matTooltip="Plages de temps rapides"
+          aria-label="Plages de temps rapides"
           class="period-action-btn-test">
     <mat-icon class="material-symbols-outlined">schedule</mat-icon>
   </button>
@@ -20,6 +21,7 @@
           mat-icon-button
           matSuffix
           matTooltip="Réinitialiser à la date du jour"
+          aria-label="Réinitialiser à la date du jour"
           (click)="resetPeriod()"
           class="period-action-btn-test">
     <mat-icon class="material-symbols-outlined">restart_alt</mat-icon>

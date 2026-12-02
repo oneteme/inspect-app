@@ -5,7 +5,7 @@ import {IPeriod, IStep, IStepFrom} from "../../../model/conf.model";
 import {formatters, groupByColor, periodManagement} from "../../../shared/util";
 import {ActivatedRoute, Params} from "@angular/router";
 import {EnvRouter} from "../../../service/router.service";
-import {finalize, map, Observable, shareReplay, Subject, Subscription, takeUntil, tap} from "rxjs";
+import {catchError, defer, EMPTY, finalize, map, merge, Observable, shareReplay, Subject, Subscription, switchMap, takeUntil, tap} from "rxjs";
 import {app} from "../../../../environments/environment";
 import {RestSessionService} from "../../../service/jquery/rest-session.service";
 import {MainSessionService} from "../../../service/jquery/main-session.service";
@@ -71,6 +71,15 @@ export const INIT_SUMMARIES: Summary[] = [
       {type: 'ldap', label: Constants.REQUEST_MAPPING_TYPE['ldap'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false}
     ],
     hasNoData: false
+  },
+  {
+    category: 'event',
+    label: Constants.MAPPING_TYPE['event'].title,
+    subSummaries: [
+      {type: 'log', label: Constants.MAPPING_TYPE['log'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false},
+      {type: 'user', label: Constants.MAPPING_TYPE['user'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false}
+    ],
+    hasNoData: false
   }
 ]
 
@@ -98,7 +107,6 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   private summarySubscription?: Subscription;
 
   MAPPING_TYPE = Constants.MAPPING_TYPE;
-  REQUEST_MAPPING_TYPE = Constants.REQUEST_MAPPING_TYPE;
 
   params: Partial<{ namespace: string, period: IPeriod }> = {};
 
@@ -120,14 +128,26 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.initTitlePage();
-    this._activatedRoute.queryParams.pipe(takeUntil(this.$destroy)).subscribe({
-      next: (queryParams) => {
-        this.params = this.buildParams(queryParams);
-        this.patchDateValue(this.params.period.start, toDisplayedPeriodEnd(this.params.period.end));
-        this.initSidebar();
-        this.reloadSelectedSummary();
-      }
-    });
+    this._activatedRoute.queryParams.pipe(
+        tap(queryParams => {
+          this.params = this.buildParams(queryParams);
+          this.patchDateValue(this.params.period.start, toDisplayedPeriodEnd(this.params.period.end));
+          this.resetSidebar();
+          this.reloadSelectedSummary();
+        }),
+        switchMap(() => merge(
+            this.lastInstances$(),
+            this.mainSessionCount$(),
+            this.restSessionCount$(),
+            this.restRequestCount$(),
+            this.databaseRequestCount$(),
+            this.ldapRequestCount$(),
+            this.ftpRequestCount$(),
+            this.smtpRequestCount$(),
+            this.eventCount$()
+        )),
+        takeUntil(this.$destroy)
+    ).subscribe();
   }
 
   ngOnDestroy(): void {
@@ -163,18 +183,27 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   }
 
   private buildParams(queryParams: Params): Partial<{ namespace: string, period: IPeriod }> {
-    let params: Partial<{ namespace: string, period: IPeriod | IStep | IStepFrom }> = {};
-    params.namespace = queryParams.namespace || app.defaultNamespace;
-    if (queryParams.start && queryParams.end) {
-      params.period = new IPeriod(new Date(queryParams.start), new Date(queryParams.end));
-    } else if (queryParams.step && queryParams.from) {
-      params.period = new IStepFrom(Number(queryParams.step), Number(queryParams.from));
-    } else if (queryParams.step) {
-      params.period = new IStep(Number(queryParams.step));
+    const toDate = (value: string) => {
+      const date = new Date(value);
+      return isNaN(date.getTime()) ? null : date;
+    };
+    const namespace = queryParams.namespace || app.defaultNamespace;
+    const start = toDate(queryParams.start);
+    const end = toDate(queryParams.end);
+    const step = Number(queryParams.step);
+    const from = Number(queryParams.from);
+
+    let period: IPeriod | IStep | IStepFrom;
+    if (queryParams.start && queryParams.end && start && end) {
+      period = new IPeriod(start, end);
+    } else if (step > 0 && from > 0) {
+      period = new IStepFrom(step, from);
+    } else if (step > 0) {
+      period = new IStep(step);
     } else {
-      params.period = getDefaultTodayPeriod();
+      period = getDefaultTodayPeriod();
     }
-    return {namespace: params.namespace, period: new IPeriod(params.period.start, params.period.end)};
+    return {namespace, period: new IPeriod(period.start, period.end)};
   }
 
   private buildQueryParams(params: Partial<{ namespace: string, period: IPeriod }>): Params {
@@ -184,50 +213,69 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
     };
   }
 
-  private initSidebar() {
+  private resetSidebar() {
     this.summaries = INIT_SUMMARIES;
+    this.summaries.forEach(s => s.hasNoData = false);
     this.summaryCache.clear();
-    this.getLastInstances();
-    this.getRestSessionCountExceptions();
-    this.getMainSessionCountExceptions();
-    this.getRestRequestCountExceptions();
-    this.getDatabaseRequestCountExceptions();
-    this.getFtpRequestCountExceptions();
-    this.getSmtpRequestCountExceptions();
-    this.getLdapRequestCountExceptions();
-    //this.getEventSessionCountExceptions();
   }
 
-  get sessionSummary() {
-    return this.summaries.find(s => s.category === 'session');
+  private countSummary$(
+      category: 'session' | 'request' | 'event',
+      match: (s: SubSummary) => boolean,
+      request: () => Observable<{type: string, countError: number, countWarn?: number, countTotal: number}[]>
+  ): Observable<unknown> {
+    const subs = () => this.summaries.find(s => s.category === category).subSummaries.filter(match);
+    return defer(() => {
+      subs().forEach(s => s.isLoading = true);
+      return request();
+    }).pipe(
+        tap(res => subs().forEach(s => {
+          const found = res.find(r => r.type === s.type);
+          s.countError = found?.countError || 0;
+          s.countWarn = found?.countWarn || 0;
+          s.countTotal = found?.countTotal || 0;
+        })),
+        catchError(() => {
+          subs().forEach(s => {
+            s.countError = 0;
+            s.countWarn = 0;
+            s.countTotal = 0;
+          });
+          return EMPTY;
+        }),
+        finalize(() => {
+          subs().forEach(s => s.isLoading = false);
+          const summary = this.summaries.find(s => s.category === category);
+          summary.hasNoData = summary.subSummaries.every(s => !s.isLoading && s.countTotal === 0);
+        })
+    );
   }
 
-  get requestSummary() {
-    return this.summaries.find(s => s.category === 'request');
-  }
-
-  get eventSummary() {
-    return this.summaries.find(s => s.category === 'event');
+  private get countArgs() {
+    return {namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end};
   }
 
   getSubSummary(category: string, type: string) {
     return this.summaries.find(s => s.category === category)?.subSummaries.find(sub => sub.type === type);
   }
 
-  getLastInstances() {
-    this.instanceRows = [];
-    this.isInstanceLoading = true;
-    this._instanceService.getLastServerStartNew(this.params.namespace)
-        .pipe(
-            takeUntil(this.$destroy),
-            finalize(() => this.isInstanceLoading = false)
-        )
-        .subscribe({
-          next: res => {
-            this.instanceRows = res;
-           this.instancePods = this.mockPods(res);
-         }
-       });
+  private lastInstances$(): Observable<unknown> {
+    return defer(() => {
+      this.instanceRows = [];
+      this.isInstanceLoading = true;
+      return this._instanceService.getLastServerStartNew(this.params.namespace);
+    }).pipe(
+        tap(res => {
+          this.instanceRows = res;
+          this.instancePods = this.mockPods(res);
+        }),
+        catchError(() => {
+          this.instanceRows = [];
+          this.instancePods = [];
+          return EMPTY;
+        }),
+        finalize(() => this.isInstanceLoading = false)
+    );
   }
 
   // Données statiques temporaires en attendant la source réelle des pods
@@ -246,208 +294,37 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
     }));
   }
 
-  getMainSessionCountExceptions() {
-    this.sessionSummary.subSummaries.filter(summary => summary.type != 'rest').forEach(summary => {
-      summary.isLoading = true
-    });
-    this._mainSessionService.getCountExceptionByType({
-      namespace: this.params.namespace,
-      start: this.params.period.start,
-      end: this.params.period.end
-    })
-        .pipe(
-            takeUntil(this.$destroy),
-            finalize(() => this.sessionSummary.subSummaries.filter(summary => summary.type != 'rest').forEach(summary => {
-              summary.isLoading = false
-            }))
-        )
-        .subscribe({
-          next: res => {
-            this.sessionSummary.subSummaries.filter(summary => summary.type != 'rest').forEach(summary => {
-              const found = res.find(r => r.type === summary.type);
-              summary.countError = found?.countError || 0;
-              summary.countTotal = found?.countTotal || 0;
-            });
-          }
-        });
+  private mainSessionCount$() {
+    return this.countSummary$('session', s => s.type !== 'rest', () => this._mainSessionService.getCountExceptionByType(this.countArgs));
   }
 
-  getRestSessionCountExceptions() {
-    this.sessionSummary.subSummaries.filter(summary => summary.type === 'rest').forEach(summary => {
-      summary.isLoading = true
-    });
-    this._restSessionService.getCountException({
-      namespace: this.params.namespace,
-      start: this.params.period.start,
-      end: this.params.period.end
-    })
-        .pipe(
-            takeUntil(this.$destroy),
-            finalize(() => this.sessionSummary.subSummaries.filter(summary => summary.type === 'rest').forEach(summary => {
-              summary.isLoading = false
-            }))
-        )
-        .subscribe({
-          next: res => {
-            this.sessionSummary.subSummaries.filter(summary => summary.type === 'rest').forEach(summary => {
-              const found = res.find(r => r.type === summary.type);
-              summary.countError = found?.countError || 0;
-              summary.countTotal = found?.countTotal || 0;
-            });
-          }
-        });
+  private restSessionCount$() {
+    return this.countSummary$('session', s => s.type === 'rest', () => this._restSessionService.getCountException(this.countArgs));
   }
 
-  getRestRequestCountExceptions() {
-    this.requestSummary.subSummaries.filter(summary => summary.type === 'rest').forEach(summary => {
-      summary.isLoading = true
-    });
-    this._restRequestService.getCountException({
-      namespace: this.params.namespace,
-      start: this.params.period.start,
-      end: this.params.period.end
-    })
-        .pipe(
-            takeUntil(this.$destroy),
-            finalize(() => this.requestSummary.subSummaries.filter(summary => summary.type === 'rest').forEach(summary => {
-              summary.isLoading = false
-            }))
-        )
-        .subscribe({
-          next: res => {
-            this.requestSummary.subSummaries.filter(summary => summary.type === 'rest').forEach(summary => {
-              const found = res.find(r => r.type === summary.type);
-              summary.countError = found?.countError || 0;
-              summary.countTotal = found?.countTotal || 0;
-            });
-          }
-        });
+  private restRequestCount$() {
+    return this.countSummary$('request', s => s.type === 'rest', () => this._restRequestService.getCountException(this.countArgs));
   }
 
-  getDatabaseRequestCountExceptions() {
-    this.requestSummary.subSummaries.filter(summary => summary.type === 'jdbc').forEach(summary => {
-      summary.isLoading = true
-    });
-    this._databaseRequestService.getCountException({
-      namespace: this.params.namespace,
-      start: this.params.period.start,
-      end: this.params.period.end
-    })
-        .pipe(
-            takeUntil(this.$destroy),
-            finalize(() => this.requestSummary.subSummaries.filter(summary => summary.type === 'jdbc').forEach(summary => {
-              summary.isLoading = false
-            }))
-        )
-        .subscribe({
-          next: res => {
-            this.requestSummary.subSummaries.filter(summary => summary.type === 'jdbc').forEach(summary => {
-              const found = res.find(r => r.type === summary.type);
-              summary.countError = found?.countError || 0;
-              summary.countTotal = found?.countTotal || 0;
-            });
-          }
-        });
+  private databaseRequestCount$() {
+    return this.countSummary$('request', s => s.type === 'jdbc', () => this._databaseRequestService.getCountException(this.countArgs));
   }
 
-  getLdapRequestCountExceptions() {
-    this.requestSummary.subSummaries.filter(summary => summary.type === 'ldap').forEach(summary => {
-      summary.isLoading = true
-    });
-    this._ldapRequestService.getCountException({
-      namespace: this.params.namespace,
-      start: this.params.period.start,
-      end: this.params.period.end
-    })
-        .pipe(
-            takeUntil(this.$destroy),
-            finalize(() => this.requestSummary.subSummaries.filter(summary => summary.type === 'ldap').forEach(summary => {
-              summary.isLoading = false
-            }))
-        )
-        .subscribe({
-          next: res => {
-            this.requestSummary.subSummaries.filter(summary => summary.type === 'ldap').forEach(summary => {
-              const found = res.find(r => r.type === summary.type);
-              summary.countError = found?.countError || 0;
-              summary.countTotal = found?.countTotal || 0;
-            });
-          }
-        });
+  private ldapRequestCount$() {
+    return this.countSummary$('request', s => s.type === 'ldap', () => this._ldapRequestService.getCountException(this.countArgs));
   }
 
-  getFtpRequestCountExceptions() {
-    this.requestSummary.subSummaries.filter(summary => summary.type === 'ftp').forEach(summary => {
-      summary.isLoading = true
-    });
-    this._ftpRequestService.getCountException({
-      namespace: this.params.namespace,
-      start: this.params.period.start,
-      end: this.params.period.end
-    })
-        .pipe(
-            takeUntil(this.$destroy),
-            finalize(() => this.requestSummary.subSummaries.filter(summary => summary.type === 'ftp').forEach(summary => {
-              summary.isLoading = false
-            }))
-        )
-        .subscribe({
-          next: res => {
-            this.requestSummary.subSummaries.filter(summary => summary.type === 'ftp').forEach(summary => {
-              const found = res.find(r => r.type === summary.type);
-              summary.countError = found?.countError || 0;
-              summary.countTotal = found?.countTotal || 0;
-            });
-          }
-        });
+  private ftpRequestCount$() {
+    return this.countSummary$('request', s => s.type === 'ftp', () => this._ftpRequestService.getCountException(this.countArgs));
   }
 
-  getSmtpRequestCountExceptions() {
-    this.requestSummary.subSummaries.filter(summary => summary.type === 'smtp').forEach(summary => {
-      summary.isLoading = true
-    });
-    this._smtpRequestService.getCountException({
-      namespace: this.params.namespace,
-      start: this.params.period.start,
-      end: this.params.period.end
-    })
-        .pipe(
-            takeUntil(this.$destroy),
-            finalize(() => this.requestSummary.subSummaries.filter(summary => summary.type === 'smtp').forEach(summary => {
-              summary.isLoading = false
-            }))
-        )
-        .subscribe({
-          next: res => {
-            this.requestSummary.subSummaries.filter(summary => summary.type === 'smtp').forEach(summary => {
-              const found = res.find(r => r.type === summary.type);
-              summary.countError = found?.countError || 0;
-              summary.countTotal = found?.countTotal || 0;
-            });
-          }
-        });
+  private smtpRequestCount$() {
+    return this.countSummary$('request', s => s.type === 'smtp', () => this._smtpRequestService.getCountException(this.countArgs));
   }
 
-  /*getEventSessionCountExceptions() {
-    this.isEventSessionLoading = true;
-    this._eventSessionService.getCountByCategory({ namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end })
-        .pipe(
-            takeUntil(this.$destroy),
-            finalize(() => this.isEventSessionLoading = false)
-        )
-        .subscribe({
-          next: res => {
-            let countLog = res.countWarn + res.countError + res.countInfo;
-            let countAction = res.countAction;
-            if(countLog > 0) {
-              this.eventSummaries.push({ type: 'log', countWarn: res.countWarn, countError: res.countError, countTotal: countLog });
-            }
-            if(countAction > 0) {
-              this.eventSummaries.push({ type: 'user', countWarn: 0, countError: 0, countTotal: countAction });
-            }
-          }
-        });
-  }*/
+  private eventCount$() {
+    return this.countSummary$('event', () => true, () => this._eventSessionService.getCountByType(this.countArgs));
+  }
 
   onClickInstance(status: string) {
     this.summarySubscription?.unsubscribe();
@@ -470,7 +347,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
 
   private loadSelectedSummary(summary: Partial<SubSummary>) {
     this.summarySubscription?.unsubscribe();
-    if(summary.type !== 'user' && (summary.countError > 0 || summary.countWarn > 0)) {
+    if(summary.type == 'user' || (summary.type !== 'user' && (summary.countError > 0 || summary.countWarn > 0))) {
       const {category, type} = this.selectedSummary;
       const groupedBy = periodManagement(this.params.period.start, this.params.period.end);
       const cacheKey = `${category}|${type}`;
@@ -498,22 +375,18 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           .subscribe({
             next: res => {
               this.selectedSummary = {...this.selectedSummary, data: res};
+            },
+            error: () => {
+              this.selectedSummary = {...this.selectedSummary, data: []};
             }
           });
     }
   }
 
   onNavigateSearch(event: MouseEvent, row: {category: string, type: string, label: string}) {
-    console.log(row)
-    let queryParams = row.category == 'event' ? {
-      ...this.buildQueryParams(this.params),
-      type: [row.label]
-    } : {
-      ...this.buildQueryParams(this.params),
-      rangestatus: [row.label]
-    };
+    const filterKey = row.category === 'event' ? 'type' : 'rangestatus';
     this._router.navigateOnClick(event, [row.category, row.type], {
-      queryParams
+      queryParams: {...this.buildQueryParams(this.params), [filterKey]: [row.label]}
     });
   }
 

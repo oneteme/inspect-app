@@ -57,23 +57,15 @@ export class EventSessionService {
         return this.http.get<MainSessionType>(`${this.server}/session/main/${idSession}`);
     }
 
-    getCountByCategory(filters: { namespace: string, start: Date, end: Date }): Observable<{
-        countWarn: number,
-        countError: number,
-        countInfo: number,
-        countAction: number
-    }> {
+    getCountByType(filters: { namespace: string, start: Date, end: Date }): Observable<{countError: number, countWarn: number; countTotal: number, type: string}[]> {
         let args = {
-            'select': `count_warn:countWarn,count_error:countError,count_info:countInfo,count_action:countAction`,
+            'select': `count_warn:countWarn,count_error:countError,count:countTotal,fnc_type:type`,
             'join': 'instance',
             'instance.namespace': filters.namespace,
             'start.ge': filters.start.toISOString(),
             'start.lt': filters.end.toISOString()
         }
-        return this.http.get<{countWarn: number, countError: number, countInfo: number, countAction: number}>(`${localStorage.getItem('server')}/jquery/session/event`, {params: args})
-            .pipe(map(data => {
-                return data[0];
-            }));
+        return this.http.get<{countError: number, countWarn: number; countTotal: number, type: string}[]>(`${localStorage.getItem('server')}/jquery/session/event`, {params: args});
     }
 
     getUserEventByDate(namespace: string, start: Date, end: Date, groupedBy: string): Observable<{date: string, year: number, label: string, count: number, countTotal: number}[]> {
