@@ -17,6 +17,8 @@ export class ParameterTableComponent {
   readonly tableConfig: TableProvider<{ key: string; value: any }> = {
     ...DEFAULT_TABLE_CONFIG,
     view: { enabled: false },
+    export: { enabled: false },
+    preferences: { enabled: false },
     columns: [
       { key: 'key', header: 'Paramètre', icon: 'vpn_key' },
       { key: 'value',  header: 'Valeur', icon: 'input',

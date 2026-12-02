@@ -1,7 +1,7 @@
 import {STATUS_STACKS, STATUS_FILTER_ITEMS} from "../common";
 import {SESSION_STARTUP_ICONS, withMenuIcons} from "../icons";
 import {dateDimension} from "../items";
-import {PERFORMANCE_INDICATORS} from "../performance-indicators";
+import {SESSION_PERFORMANCE_INDICATORS} from "../performance-indicators";
 import {ChartConfig, ChartSection} from "../types";
 
 export const STARTUP_SESSION_STATUS_CHART_CONFIG = (groupedBy: string, filterGroupedBy: string = groupedBy): ChartConfig => ({
@@ -57,7 +57,7 @@ export const STARTUP_SESSION_PERFORMANCE_CHART_CONFIG = (groupedBy: string, filt
       }
     }]
   },
-  indicators: PERFORMANCE_INDICATORS(),
+  indicators: SESSION_PERFORMANCE_INDICATORS(),
   groups: STARTUP_SESSION_GROUPS_CONFIG(groupedBy),
   filters: STARTUP_SESSION_FILTERS_CONFIG(filterGroupedBy)
 });

@@ -1,7 +1,9 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from '../../../../service/page-title.service';
 import {ActivatedRoute} from "@angular/router";
-import {TraceService} from "../../../../service/trace.service";
+import {SessionParentService} from "../../../../service/jquery/session-parent.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
+import {LdapRequestService} from "../../../../service/jquery/ldap-request.service";
 import {DataGroup, DataItem, Timeline, TimelineOptions} from "vis-timeline";
 import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {DatePipe} from "@angular/common";
@@ -27,7 +29,9 @@ import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/p
 })
 export class DetailLdapView implements OnInit, OnDestroy {
     private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-    private readonly _traceService: TraceService = inject(TraceService);
+    private readonly _sessionParentService = inject(SessionParentService);
+    private readonly _instanceService = inject(InstanceService);
+    private readonly _ldapRequestService: LdapRequestService = inject(LdapRequestService);
     private readonly _router: EnvRouter = inject(EnvRouter);
     private readonly pipe = new DatePipe('fr-FR');
     private readonly durationPipe = new DurationPipe();
@@ -111,17 +115,17 @@ export class DetailLdapView implements OnInit, OnDestroy {
         this.isLoading = true;
         this.parentLoading = true;
         this.sessionParent = null;
-        this._traceService.getSessionParent(RequestType.LDAP, this.params.idLdap).pipe(takeUntil(this.$destroy), catchError(() => of(null)),finalize(()=>(this.parentLoading = false))).subscribe(d=>this.sessionParent = d);
+        this._sessionParentService.getSessionParent(RequestType.LDAP, this.params.idLdap).pipe(takeUntil(this.$destroy), catchError(() => of(null)),finalize(()=>(this.parentLoading = false))).subscribe(d=>this.sessionParent = d);
         forkJoin([
-            this._traceService.getLdapRequest(this.params.idLdap),
-            this._traceService.getLdapRequestStages(this.params.idLdap)
+            this._ldapRequestService.getRequestDetail(this.params.idLdap),
+            this._ldapRequestService.getStages(this.params.idLdap)
         ]).pipe(
           takeUntil(this.$destroy),
           switchMap(s => {
               return forkJoin({
                   request: of(s[0]),
                   stages: of(s[1]),
-                  instance: this._traceService.getInstance(s[0].instanceId)
+                  instance: this._instanceService.getInstanceDetail(s[0].instanceId)
               })
           }),
           finalize(() => this.isLoading = false)

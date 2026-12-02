@@ -1,7 +1,7 @@
 import {STATUS_STACKS, USER_AGENT_ITEMS, STATUS_FILTER_ITEMS} from "../common";
 import {SESSION_REST_ICONS, withMenuIcons} from "../icons";
 import {dateDimension} from "../items";
-import {PERFORMANCE_INDICATORS} from "../performance-indicators";
+import {SESSION_PERFORMANCE_INDICATORS} from "../performance-indicators";
 import {VOLUMETRY_INDICATORS} from "../volumetry-indicators";
 import {ChartConfig, ChartSection} from "../types";
 
@@ -20,7 +20,7 @@ export const REST_SESSION_PERFORMANCE_CHART_CONFIG = (groupedBy: string, filterG
       }
     }]
   },
-  indicators: PERFORMANCE_INDICATORS(),
+  indicators: SESSION_PERFORMANCE_INDICATORS(),
   groups: REST_SESSION_GROUPS_CONFIG(groupedBy),
   filters: REST_SESSION_FILTERS_CONFIG(filterGroupedBy)
 });

@@ -8,7 +8,7 @@
 
   <div class="tabs-container">
     <!-- Navigation verticale des onglets -->
-    <app-vertical-tabs [tabs]="tabs" [(selectedIndex)]="selectedTabIndex"></app-vertical-tabs>
+    <app-vertical-tabs [tabs]="tabs" [selectedIndex]="selectedTabIndex" (selectedIndexChange)="onTabSelect($event)"></app-vertical-tabs>
     <div class="tab-content">
       <div *ngIf="tabs[selectedTabIndex]?.type === 'instances'" class="tab-panel">
         <instance-table [requests]="allInstance">
@@ -20,15 +20,11 @@
                       [items]="dataItems">
         </app-timeline>
       </div>
-      <div *ngIf="tabs[selectedTabIndex]?.type === 'technical'" class="tab-panel technical-panel">
-        <mat-tab-group animationDuration="0ms" class="technical-tabs">
-          <mat-tab *ngIf="instance.resource" label="Configuration">
-            <parameter-table class="technical-table" [data]="resourceData"></parameter-table>
-          </mat-tab>
-          <mat-tab *ngIf="instance.additionalProperties" label="Environnement">
-            <parameter-table class="technical-table" [data]="additionalPropertiesData"></parameter-table>
-          </mat-tab>
-        </mat-tab-group>
+      <div *ngIf="tabs[selectedTabIndex]?.type === 'configuration'" class="tab-panel technical-panel">
+        <parameter-table class="technical-table" [data]="resourceData"></parameter-table>
+      </div>
+      <div *ngIf="tabs[selectedTabIndex]?.type === 'environment'" class="tab-panel technical-panel">
+        <parameter-table class="technical-table" [data]="additionalPropertiesData"></parameter-table>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'property'" class="tab-panel">
         <parameter-table [data]="propertiesData"></parameter-table>

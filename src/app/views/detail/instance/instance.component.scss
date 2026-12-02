@@ -19,38 +19,28 @@
 .tab-panel {
   display: flex;
   flex-direction: column;
+  animation: tab-panel-in 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes tab-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-panel {
+    animation: none;
+  }
 }
 
 .technical-panel {
   overflow: hidden;
-}
-
-.technical-tabs {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-
-  ::ng-deep .mat-mdc-tab-header {
-    flex-shrink: 0;
-  }
-
-  ::ng-deep .mat-mdc-tab-body-wrapper {
-    flex: 1;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  ::ng-deep .mat-mdc-tab-body {
-    flex: 1;
-    overflow: hidden;
-    display: flex;
-  }
-
-  ::ng-deep .mat-mdc-tab-body-content {
-    flex: 1;
-    overflow: hidden;
-  }
 }
 
 .technical-table {

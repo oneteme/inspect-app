@@ -55,4 +55,5 @@ export interface JQueryConfig {
   buildColor?: (value?: string | number) => string;
   order?: string;
   buildCriteria?: (values: string[]) => Record<string, string>;  // critères serveur d'une sélection, à la place de `<value>.in`
+  serverCriteria?: Record<string, string>;  // critères serveur fixes ajoutés à la requête quand l'indicateur est sélectionné
 }
