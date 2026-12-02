@@ -1,10 +1,10 @@
 name: CI/CD
 on:
   pull_request:
-    branches: main
+    branches: ['**']
     types: [opened, synchronize, reopened]
   push:
-    branches: main
+    branches: ['**']
 jobs:
   build:
     runs-on: ubuntu-latest
