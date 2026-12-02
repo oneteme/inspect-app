@@ -19,15 +19,6 @@ import {IPeriod, IStep, IStepFrom, QueryParams} from '../../../../model/conf.mod
 import {RestSessionDto} from '../../../../model/request.model';
 import {TableProvider} from '@oneteme/jquery-table';
 import {REST_SESSION_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
-import {
-  getDefaultRelativePeriod,
-  getQuickRangeDates,
-  getQuickRangeStep,
-  isDefaultRelativePeriod,
-  PERIOD_QUICK_RANGES,
-  PeriodQuickRange,
-  toDisplayedPeriodEnd
-} from '../../../../shared/period-filter';
 import {HttpErrorResponse} from "@angular/common/http";
 
 @Component({
@@ -69,7 +60,6 @@ export class SearchRestView implements OnInit, OnDestroy {
     { icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value: '0xx' },
     { icon: 'pending', label: 'En cours', color: '', value: 'pending' }
   ];
-  readonly periodQuickRanges = PERIOD_QUICK_RANGES;
   queryParams: Partial<QueryParams> = {};
 
   tableConfig: TableProvider<RestSessionDto> = {
@@ -136,20 +126,6 @@ export class SearchRestView implements OnInit, OnDestroy {
     this.$destroy.next();
     this.$destroy.complete();
     this._pageTitleService.clear();
-  }
-
-  onChangeStart(event: any): void {
-    this.serverFilterForm.controls.dateRangePicker.controls.end.updateValueAndValidity({ onlySelf: true });
-    const start = this.serverFilterForm.controls.dateRangePicker.controls.start.value;
-    const end = this.serverFilterForm.controls.dateRangePicker.controls.end.value || null;
-    this.queryParams.period = new IPeriod(start, end);
-  }
-
-  onChangeEnd(event: any): void {
-    this.serverFilterForm.controls.dateRangePicker.controls.start.updateValueAndValidity({ onlySelf: true });
-    const start = this.serverFilterForm.controls.dateRangePicker.controls.start.value || null;
-    const end = this.serverFilterForm.controls.dateRangePicker.controls.end.value;
-    this.queryParams.period = new IPeriod(start, end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null);
   }
 
   onChangeServer($event: any): void {
@@ -233,27 +209,6 @@ export class SearchRestView implements OnInit, OnDestroy {
     }
   }
 
-  isDefaultPeriod(): boolean {
-    return isDefaultRelativePeriod(this.queryParams?.period);
-  }
-
-  resetPeriod(): void {
-    const defaultPeriod = getDefaultRelativePeriod();
-    this.queryParams.period = defaultPeriod;
-    this.patchDateValue(defaultPeriod.start, toDisplayedPeriodEnd(defaultPeriod.end));
-  }
-
-  applyQuickRange(range: PeriodQuickRange): void {
-    let period;
-    if (range === 'yesterday') {
-      const dates = getQuickRangeDates(range);
-      period = new IPeriod(dates.start, dates.end);
-    } else {
-      period = getQuickRangeStep(range);
-    }
-    this.queryParams.period = period;
-    this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
-  }
 }
 
 export function shallowEqual(

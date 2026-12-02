@@ -23,6 +23,7 @@ import {EmptyStateComponent} from "./_component/empty-state/empty-state.componen
 import {ExceptionsTableComponent} from "./_component/table/exceptions-table/exceptions-table.component";
 import {ConfigDialogComponent} from './_component/config-dialog/config-dialog.component';
 import {PagePanelComponent} from './_component/page-panel/page-panel.component';
+import {PeriodFilterComponent} from './_component/period-filter/period-filter.component';
 
 import {SessionTimelineComponent} from './_component/session-timeline/session-timeline.component';
 import {VerticalTabsComponent} from './_component/vertical-tabs/vertical-tabs.component';
@@ -73,6 +74,7 @@ export const MY_DATE_FORMATS = {
     ExceptionsTableComponent,
     ConfigDialogComponent,
     PagePanelComponent,
+    PeriodFilterComponent,
     SessionTimelineComponent,
     VerticalTabsComponent
   ],
@@ -98,6 +100,7 @@ export const MY_DATE_FORMATS = {
     ExceptionsTableComponent,
     ConfigDialogComponent,
     PagePanelComponent,
+    PeriodFilterComponent,
     SessionTimelineComponent,
     VerticalTabsComponent
   ]

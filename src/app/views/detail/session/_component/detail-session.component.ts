@@ -10,7 +10,6 @@ import {DatabaseRequestService} from "../../../../service/jquery/database-reques
 import {FtpRequestService} from "../../../../service/jquery/ftp-request.service";
 import {SmtpRequestService} from "../../../../service/jquery/smtp-request.service";
 import {LdapRequestService} from "../../../../service/jquery/ldap-request.service";
-import {LocalRequestService} from "../../../../service/jquery/local-request.service";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 
 export type SessionRequestType = 'rest' | 'database' | 'ftp' | 'smtp' | 'ldap' | 'local';
@@ -27,7 +26,6 @@ export class DetailSessionComponent implements OnChanges {
   private readonly _ftpRequestService = inject(FtpRequestService);
   private readonly _smtpRequestService = inject(SmtpRequestService);
   private readonly _ldapRequestService = inject(LdapRequestService);
-  private readonly _localRequestService = inject(LocalRequestService);
 
   constructor() {
     inject(MatIconRegistry).addSvgIcon('local-code', inject(DomSanitizer).bypassSecurityTrustResourceUrl('./assets/local-code.svg'));
@@ -56,11 +54,6 @@ export class DetailSessionComponent implements OnChanges {
     this.lazyColumnsRequested.emit({ type: 'ldap', columns });
     return this._ldapRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
   };
-  readonly localLazyLoader = (columns: string[]) => {
-    this.lazyColumnsRequested.emit({ type: 'local', columns });
-    return this._localRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
-  };
-
   @Input() session: MainSessionView | RestSessionView;
   @Input() completedSession: MainSessionView | RestSessionView;
   @Input() instance: InstanceEnvironment;

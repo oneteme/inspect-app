@@ -6,7 +6,7 @@ import {MailRequestDto} from "../../model/request.model";
 import {Mail, MailRequest, MailRequestStage} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
-import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
+import {withLazyColumns} from "./request-detail";
 
 /** Colonnes de base de la liste SMTP ; l'alias (`colonne:alias`) donne la clé de la réponse. */
 const SMTP_REQUEST_LIST_COLUMNS = 'id,host,command,status,start,end,user';
@@ -18,18 +18,6 @@ const LAZY_SMTP_REQUEST_COLUMNS: Record<string, string> = {
     appVersion: 'instance.version:appVersion'
 };
 
-
-/** Colonnes de la page de détail SMTP ; les alias donnent les clés du modèle `MailRequest`. */
-const SMTP_REQUEST_DETAIL_COLUMNS = 'id,host,port,start,end,user,thread:threadName,command,instance_env:instanceId,parent:sessionId,status';
-
-/** Colonnes des stages SMTP de la page de détail. */
-const SMTP_STAGE_COLUMNS = `name,order,start,command,end,parent:requestId,${STAGE_EXCEPTION_COLUMNS}`;
-
-/** Colonnes des mails d'une requête SMTP ; `media` est le type de contenu, `reply_to` la liste de réponse. */
-const SMTP_MAIL_COLUMNS = 'subject,from,recipients,media:contentType,reply_to:replyTo,size';
-
-/** Listes stockées en texte séparé par des virgules. */
-const splitList = (value: string | null): string[] => value ? value.split(',') : [];
 
 @Injectable({ providedIn: 'root' })
 export class SmtpRequestService {
@@ -55,34 +43,27 @@ export class SmtpRequestService {
         );
     }
 
+    getRequestsBySession(id: string, lazyColumns: readonly string[] = []): Observable<MailRequestDto[]> {
+        return withLazyColumns(
+            this.http.get<MailRequestDto[]>(`${this.server}/session/${id}/request/smtp`),
+            lazyColumns,
+            columns => this.getRequestList({'join': 'instance', 'parent.eq': id}, columns)
+        );
+    }
+
     /** Requête SMTP par identifiant pour la page de détail. */
     getRequestDetail(id: string): Observable<MailRequest> {
-        return this.getSmtp<any[]>({ 'id.eq': id, select: SMTP_REQUEST_DETAIL_COLUMNS }).pipe(
-            map(rows => msToSeconds(firstOrThrow(rows)))
-        );
+        return this.http.get<MailRequest>(`${this.server}/request/smtp/${id}`);
     }
 
     /** Stages d'une requête SMTP, dans l'ordre d'exécution. */
     getStages(id: string): Observable<MailRequestStage[]> {
-        return this.getSmtpStage<any[]>({ 'parent.eq': id, join: 'exception', select: SMTP_STAGE_COLUMNS }).pipe(
-            map(toStages)
-        );
+        return this.http.get<MailRequestStage[]>(`${this.server}/request/smtp/${id}/stage`);
     }
 
-    /** Mails d'une requête SMTP ; les listes d'adresses sont découpées par virgule. */
+    /** Mails d'une requête SMTP. */
     getMails(id: string): Observable<Mail[]> {
-        return this.http.get<any[]>(`${localStorage.getItem('server')}/jquery/request/smtp/mail`, { params: { 'parent.eq': id, select: SMTP_MAIL_COLUMNS } }).pipe(
-            map(rows => rows.map(row => ({
-                ...row,
-                from: splitList(row.from),
-                recipients: splitList(row.recipients),
-                replyTo: splitList(row.replyTo)
-            })))
-        );
-    }
-
-    private getSmtpStage<T>(params: any): Observable<T> {
-        return this.http.get<T>(`${localStorage.getItem('server')}/jquery/request/smtp/stage`, { params: params });
+        return this.http.get<Mail[]>(`${this.server}/request/smtp/${id}/mail`);
     }
 
     getHost(type: string, filters: any): Observable<{ host: string }[]> {
