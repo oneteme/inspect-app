@@ -329,7 +329,7 @@ export class CompareView implements OnInit, AfterViewChecked, OnDestroy {
       // Labels côté caller
       addEdgeLabel(resHalf2, req.inDataSize != null ? `${Math.max(req.inDataSize, 0)}o`: null, 0.9, 10, 'left', 'fontSize=7;', NODE_W);
       lat = req.end - remote.end
-      const endLatLabel = req.end && remote.end != null ? (lat >= 0.010 ? '~' + formatDuration(lat, 2) : '') : '';
+      const endLatLabel = req.end && remote.end != null && lat >= 0.010 ? '~' + formatDuration(lat, 2) : '';
       addEdgeLabel(resHalf2, req.end != null ? `${new Date(req.end * 1000).toISOString()}  ${endLatLabel}` : null, 0.9, -10, 'left', 'fontSize=7;', NODE_W);
     } finally {
       graph.getModel().endUpdate();
