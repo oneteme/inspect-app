@@ -102,7 +102,6 @@ export class DependentChartComponent {
         backgroundColor: 'rgba(15,23,42,0.85)',
         textStyle: { color: '#f1f5f9', fontSize: 12 },
         formatter: (params: any) => {
-          const row = this._data?.[params.dataIndex];
           return `<div style="line-height:1.6">` +
             `<span style="color:#94a3b8;font-size:11px">Cible</span><br/>` +
             `<b style="color:#f8fafc">${params.name}</b><br/>` +
