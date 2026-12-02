@@ -61,8 +61,6 @@ export class DashboardDetailViewNewComponent {
     this._selectedSummaryGrouped = this.groupByType(value.data);
     this.CHART_CONFIG.series = this._buildSeries(value.data);
     this._chartData = this._pivot(value.data);
-
-    console.log(this._chartData, this.CHART_CONFIG.series, value)
   };
   @Output() onNavigateSearch = new EventEmitter<{event: MouseEvent; row: {category: string, type: string, label: string} }>();
 

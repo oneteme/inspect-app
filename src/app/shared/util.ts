@@ -245,16 +245,16 @@ export const formatters: any = {
         });
     },
 
-    month: function byMonth(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
+    yearMonth: function byMonth(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
             var date = new Date(e['year'], e['date'] - 1, 1);
             e[nameOutput] = _datePipe.transform(date, 'MMM yy');
         });
     },
 
-    week: function byWeek(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
+    yearWeek: function byWeek(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
-            e[nameOutput] = `sem. ${e['date']}, ${e['year']}`
+            e[nameOutput] = `${e['date']}`
         });
     },
 

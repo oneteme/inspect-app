@@ -2,7 +2,28 @@
   <jquery-table class="dov-table" [config]="tableConfig" [data]="_rows" [isLoading]="isLoading">
 
     <ng-template jqtCellDef="appName" let-row>
-      {{ row.appName || 'N/A' }}
+      <div class="dov-app" [matMenuTriggerFor]="podMenu">
+        <div class="dov-app-head">
+          <span class="dov-app-name">{{ row.appName || 'N/A' }}</span>
+        </div>
+        <div class="dov-progress" *ngIf="podsOf(row.appName).length">
+          <div class="dov-bar">
+            <ng-container *ngFor="let s of stats(row.appName); trackBy: trackByStatus">
+              <span *ngIf="s.count" class="dov-seg dov-{{ s.status }}" [style.flex-grow]="s.count"
+                    [matTooltip]="s.label + ' : ' + s.count + ' (' + s.pct + '%)'"></span>
+            </ng-container>
+          </div>
+          <span class="dov-app-count" matTooltip="Instances actives / total">{{ activeCount(row.appName) }}/{{ podsOf(row.appName).length }}</span>
+        </div>
+      </div>
+      <mat-menu #podMenu="matMenu" class="dov-pod-menu">
+        <div class="dov-menu-title" (click)="$event.stopPropagation()">{{ podsOf(row.appName).length }} instance(s)</div>
+        <div class="dov-menu-item" *ngFor="let p of podsOf(row.appName)" (click)="$event.stopPropagation()">
+          <i class="dov-dot dov-{{ p.status }}"></i>
+          <span class="dov-menu-id">{{ p.id }}</span>
+          <span class="dov-menu-addr" *ngIf="p.address">{{ p.address }}</span>
+        </div>
+      </mat-menu>
     </ng-template>
 
     <ng-template jqtCellDef="duration" let-row>

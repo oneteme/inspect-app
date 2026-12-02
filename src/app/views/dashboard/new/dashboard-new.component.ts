@@ -5,7 +5,7 @@ import {IPeriod, IStep, IStepFrom} from "../../../model/conf.model";
 import {formatters, groupByColor, periodManagement} from "../../../shared/util";
 import {ActivatedRoute, Params} from "@angular/router";
 import {EnvRouter} from "../../../service/router.service";
-import {finalize, map, Observable, Subject, takeUntil} from "rxjs";
+import {finalize, map, Observable, shareReplay, Subject, Subscription, takeUntil, tap} from "rxjs";
 import {app} from "../../../../environments/environment";
 import {RestSessionService} from "../../../service/jquery/rest-session.service";
 import {MainSessionService} from "../../../service/jquery/main-session.service";
@@ -94,6 +94,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   private readonly _ldapRequestService = inject(LdapRequestService);
   private readonly _eventSessionService = inject(EventSessionService);
   private readonly $destroy = new Subject<void>();
+  private readonly summaryCache = new Map<string, Observable<SummaryOverview['data']>>();
+  private summarySubscription?: Subscription;
 
   MAPPING_TYPE = Constants.MAPPING_TYPE;
   REQUEST_MAPPING_TYPE = Constants.REQUEST_MAPPING_TYPE;
@@ -111,6 +113,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
 
   summaries = INIT_SUMMARIES;
 
+  instancePods: {id: string, appName: string, address: string, start: number, end: number}[] = [];
+
   isInstanceLoading = false;
   isSummaryLoading = false;
 
@@ -121,6 +125,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
         this.params = this.buildParams(queryParams);
         this.patchDateValue(this.params.period.start, toDisplayedPeriodEnd(this.params.period.end));
         this.initSidebar();
+        this.reloadSelectedSummary();
       }
     });
   }
@@ -181,6 +186,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
 
   private initSidebar() {
     this.summaries = INIT_SUMMARIES;
+    this.summaryCache.clear();
     this.getLastInstances();
     this.getRestSessionCountExceptions();
     this.getMainSessionCountExceptions();
@@ -204,6 +210,10 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
     return this.summaries.find(s => s.category === 'event');
   }
 
+  getSubSummary(category: string, type: string) {
+    return this.summaries.find(s => s.category === category)?.subSummaries.find(sub => sub.type === type);
+  }
+
   getLastInstances() {
     this.instanceRows = [];
     this.isInstanceLoading = true;
@@ -215,8 +225,25 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
         .subscribe({
           next: res => {
             this.instanceRows = res;
-          }
-        })
+           this.instancePods = this.mockPods(res);
+         }
+       });
+  }
+
+  // Données statiques temporaires en attendant la source réelle des pods
+  private mockPods(rows: {appName: string}[]) {
+    const statuses = [0, 0, 0, 1, 2];
+    const now = Date.now();
+    return rows.flatMap((r, i) => Array.from({length: 2 + (i % 4)}, (_, j) => {
+      const s = statuses[(i + j) % statuses.length];
+      return {
+        id: `${r.appName}-${(i * 7 + j * 3).toString(16).padStart(4, '0')}`,
+        appName: r.appName,
+        address: `10.0.${i}.${j + 10}`,
+        start: s === 1 ? now - 30_000 : now - 3_600_000 * (j + 1),
+        end: s === 2 ? now - 600_000 : null as any
+      };
+    }));
   }
 
   getMainSessionCountExceptions() {
@@ -238,10 +265,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           next: res => {
             this.sessionSummary.subSummaries.filter(summary => summary.type != 'rest').forEach(summary => {
               const found = res.find(r => r.type === summary.type);
-              if (found) {
-                summary.countError = found.countError;
-                summary.countTotal = found.countTotal;
-              }
+              summary.countError = found?.countError || 0;
+              summary.countTotal = found?.countTotal || 0;
             });
           }
         });
@@ -266,10 +291,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           next: res => {
             this.sessionSummary.subSummaries.filter(summary => summary.type === 'rest').forEach(summary => {
               const found = res.find(r => r.type === summary.type);
-              if (found) {
-                summary.countError = found.countError;
-                summary.countTotal = found.countTotal;
-              }
+              summary.countError = found?.countError || 0;
+              summary.countTotal = found?.countTotal || 0;
             });
           }
         });
@@ -294,10 +317,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           next: res => {
             this.requestSummary.subSummaries.filter(summary => summary.type === 'rest').forEach(summary => {
               const found = res.find(r => r.type === summary.type);
-              if (found) {
-                summary.countError = found.countError;
-                summary.countTotal = found.countTotal;
-              }
+              summary.countError = found?.countError || 0;
+              summary.countTotal = found?.countTotal || 0;
             });
           }
         });
@@ -322,10 +343,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           next: res => {
             this.requestSummary.subSummaries.filter(summary => summary.type === 'jdbc').forEach(summary => {
               const found = res.find(r => r.type === summary.type);
-              if (found) {
-                summary.countError = found.countError;
-                summary.countTotal = found.countTotal;
-              }
+              summary.countError = found?.countError || 0;
+              summary.countTotal = found?.countTotal || 0;
             });
           }
         });
@@ -350,10 +369,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           next: res => {
             this.requestSummary.subSummaries.filter(summary => summary.type === 'ldap').forEach(summary => {
               const found = res.find(r => r.type === summary.type);
-              if (found) {
-                summary.countError = found.countError;
-                summary.countTotal = found.countTotal;
-              }
+              summary.countError = found?.countError || 0;
+              summary.countTotal = found?.countTotal || 0;
             });
           }
         });
@@ -378,10 +395,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           next: res => {
             this.requestSummary.subSummaries.filter(summary => summary.type === 'ftp').forEach(summary => {
               const found = res.find(r => r.type === summary.type);
-              if (found) {
-                summary.countError = found.countError;
-                summary.countTotal = found.countTotal;
-              }
+              summary.countError = found?.countError || 0;
+              summary.countTotal = found?.countTotal || 0;
             });
           }
         });
@@ -406,10 +421,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           next: res => {
             this.requestSummary.subSummaries.filter(summary => summary.type === 'smtp').forEach(summary => {
               const found = res.find(r => r.type === summary.type);
-              if (found) {
-                summary.countError = found.countError;
-                summary.countTotal = found.countTotal;
-              }
+              summary.countError = found?.countError || 0;
+              summary.countTotal = found?.countTotal || 0;
             });
           }
         });
@@ -437,25 +450,53 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   }*/
 
   onClickInstance(status: string) {
+    this.summarySubscription?.unsubscribe();
     this.selectedSummary = {category: 'instance', type: status, data: []};
   }
 
   onClickSummary(category: string, summary: Partial<SubSummary>) {
-    let groupedBy = periodManagement(this.params.period.start, this.params.period.end);
     this.selectedSummary = {category: category, type: summary.type, data: []};
+    this.loadSelectedSummary(summary);
+  }
+
+  private reloadSelectedSummary() {
+    const {category, type} = this.selectedSummary;
+    if (!['session', 'request', 'event'].includes(category)) {
+      return;
+    }
+    this.selectedSummary = {category, type, data: []};
+    this.loadSelectedSummary(this.getSubSummary(category, type));
+  }
+
+  private loadSelectedSummary(summary: Partial<SubSummary>) {
+    this.summarySubscription?.unsubscribe();
     if(summary.type !== 'user' && (summary.countError > 0 || summary.countWarn > 0)) {
+      const {category, type} = this.selectedSummary;
+      const groupedBy = periodManagement(this.params.period.start, this.params.period.end);
+      const cacheKey = `${category}|${type}`;
+
+      let request$ = this.summaryCache.get(cacheKey);
+      if (!request$) {
+        request$ = this.CATEGORY(this.params.namespace, this.params.period.start, this.params.period.end, groupedBy)[category][type]
+            .pipe(
+                map(r => {
+                  formatters[groupedBy](r, this._datePipe);
+                  return r;
+                }),
+                tap({error: () => this.summaryCache.delete(cacheKey)}),
+                shareReplay(1)
+            );
+        this.summaryCache.set(cacheKey, request$);
+      }
+
       this.isSummaryLoading = true;
-      this.CATEGORY(this.params.namespace, this.params.period.start, this.params.period.end, groupedBy)[category][summary.type]
+      this.summarySubscription = request$
           .pipe(
-              finalize(() => this.isSummaryLoading = false),
-              map(r => {
-                formatters[groupedBy](r, this._datePipe);
-                return r;
-              })
+              takeUntil(this.$destroy),
+              finalize(() => this.isSummaryLoading = false)
           )
           .subscribe({
             next: res => {
-              console.log(res)
               this.selectedSummary = {...this.selectedSummary, data: res};
             }
           });

@@ -98,6 +98,6 @@
         [isLoading]="isSummaryLoading"
         [selectedSummary]="selectedSummary"
         (onNavigateSearch)="onNavigateSearch($event.event, $event.row)"></dashboard-detail-view-new>
-    <dashboard-instances-table-new *ngIf="selectedSummary.category == 'instance'" [rows]="instanceRows" [isLoading]="isInstanceLoading"></dashboard-instances-table-new>
+    <dashboard-instances-table-new *ngIf="selectedSummary.category == 'instance'" [rows]="instanceRows" [pods]="instancePods" [isLoading]="isInstanceLoading"></dashboard-instances-table-new>
   </section>
 </div>
