@@ -312,7 +312,7 @@
       </button>
 
       <mat-menu #userMenu="matMenu" class="user-menu-panel" xPosition="before">
-        <div class="user-menu-header" role="presentation" (click)="$event.stopPropagation()">
+        <div class="user-menu-header" role="presentation" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" (keyup)="$event.stopPropagation()">
           <div class="user-menu-avatar">{{ getUserInitials() }}</div>
           <div class="user-menu-info">
             <span class="user-menu-name">{{ getUserDisplayName() }}</span>
