@@ -18,10 +18,6 @@ const REQUEST_TABLE_CONFIGS: Record<SessionRequestType, TableProvider<any>> = {
     local: LOCAL_REQUEST_TABLE_CONFIG
 };
 
-export function childRequestCriteria(sessionId: string): Record<string, any> {
-    return {'join': 'instance', 'parent.eq': sessionId};
-}
-
 export function storeLazyColumns(state: Partial<Record<SessionRequestType, string[]>>, event: { type: SessionRequestType, columns: string[] }): void {
     state[event.type] = [...event.columns];
 }

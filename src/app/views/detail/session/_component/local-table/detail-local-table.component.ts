@@ -16,8 +16,4 @@ export class DetailLocalTableComponent {
   @Input() set requests(requests: LocalRequest[]) {
     this._requests = requests;
   }
-
-  @Input() set lazyLoader(loader: TableProvider<LocalRequest>['lazyLoader']) {
-    this.tableConfig = {...this.tableConfig, lazyLoader: loader};
-  }
 }
