@@ -8,7 +8,6 @@ import {DurationPipe} from "../../../shared/pipe/duration.pipe";
 import {InstanceService} from "../../../service/jquery/instance.service";
 import {groupByColor} from "../../../shared/util";
 import {TabData} from "../../../shared/_component/vertical-tabs/vertical-tabs.component";
-import {TraceService} from "../../../service/trace.service";
 import {PageTitleService} from "../../../service/page-title.service";
 
 @Component({
