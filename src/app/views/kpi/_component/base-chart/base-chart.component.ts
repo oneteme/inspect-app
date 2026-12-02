@@ -94,9 +94,9 @@ export abstract class BaseChartComponent {
   @Input() set chartConfig(value: ChartConfig) {
     if(value) {
       this.jqueryConfig = value;
-      this.onChartChange.emit({eventType: 'default', chartConfig: this.jqueryConfig});
+      this.chartChange.emit({eventType: 'default', chartConfig: this.jqueryConfig});
       if(this.actualFilter) {
-        this.onChartChange.emit({eventType: 'filter', chartConfig: this.jqueryConfig});
+        this.chartChange.emit({eventType: 'filter', chartConfig: this.jqueryConfig});
       }
     }
   };
@@ -125,16 +125,16 @@ export abstract class BaseChartComponent {
 
   @Input() loading: boolean;
 
-  @Output() onChartChange: EventEmitter<{eventType: 'default' | 'filter', chartConfig: ChartConfig, filteredTasks?: any[]}> = new EventEmitter();
+  @Output() chartChange: EventEmitter<{eventType: 'default' | 'filter', chartConfig: ChartConfig, filteredTasks?: any[]}> = new EventEmitter();
 
   onMenuChange(event: 'default' | 'filter') {
     this.filteredTasks = event == 'default' ? this.filteredTasks : [];
-    this.onChartChange.emit({eventType: event, chartConfig: this.jqueryConfig, filteredTasks: this.filteredTasks});
+    this.chartChange.emit({eventType: event, chartConfig: this.jqueryConfig, filteredTasks: this.filteredTasks});
   }
 
   onFilterChange(filterFn: (row: any) => boolean): void {
     this.filteredTasks = this.tasks.filter(filterFn).map(task => task[this.actualFilter.jquery.buildAlias()]);
-    this.onChartChange.emit({eventType: 'default', chartConfig: this.jqueryConfig, filteredTasks: this.filteredTasks});
+    this.chartChange.emit({eventType: 'default', chartConfig: this.jqueryConfig, filteredTasks: this.filteredTasks});
   }
 
   get actualIndicator() {
