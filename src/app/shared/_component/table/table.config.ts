@@ -578,7 +578,7 @@ export const DEPLOIEMENT_TABLE_CONFIG: TableProvider<LastServerStart & { lastTra
 export const INSTANCE_TABLE_CONFIG: TableProvider<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', width: '25%', minWidth: 180 },
+    { key: 'appName', header: 'Application', icon: 'widgets', width: '20%', minWidth: 180 },
     { key: 'duration', header: 'Depuis', icon: 'schedule', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
     { key: 'version', header: 'Version', icon: 'label', width: '20%', minWidth: 130 },
     { key: 'branch', header: 'Branche', icon: 'fork_right', width: '25%', minWidth: 180 },

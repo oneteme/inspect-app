@@ -82,7 +82,7 @@ export class MainSessionService {
         return this.getMainSession(args);
     }
 
-    getCountExceptionByType(filters: { namespace: string, start: Date, end: Date }): Observable<{countError: number, countTotal: number, type: string}[]> {
+    getCountException(filters: { namespace: string, start: Date, end: Date }): Observable<{countError: number, countTotal: number, type: string}[]> {
         let args = {
             'select': `count_error:countError,count:countTotal,main_session.type.lower:type`,
             'join': 'instance',

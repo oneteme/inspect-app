@@ -42,9 +42,9 @@ jquery-table.dov-table {
 .dov-app {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   padding: 0;
   width: 100%;
+  cursor: pointer;
 }
 .dov-app-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
 .dov-app-count {
@@ -69,7 +69,6 @@ jquery-table.dov-table {
   width: 100%;
   min-width: 120px;
   padding: 2px 0;
-  cursor: pointer;
 }
 .dov-bar {
   display: flex;
@@ -88,6 +87,7 @@ jquery-table.dov-table {
 .dov-legend { display: flex; gap: 8px; flex-shrink: 0; font-size: .72em; color: #475569; font-variant-numeric: tabular-nums; }
 .dov-legend-item { display: inline-flex; align-items: center; gap: 3px; &.dov-zero { opacity: .4; } }
 .dov-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dov-dot-hit { display: inline-flex; padding: 6px; margin: -6px; cursor: pointer; }
 
 .dov-pod-menu .mat-mdc-menu-content { padding: 6px 0; }
 .dov-menu-title { padding: 4px 16px 6px; font-size: .75em; font-weight: 600; text-transform: uppercase; color: #64748b; }
@@ -97,10 +97,9 @@ jquery-table.dov-table {
   gap: 8px;
   padding: 5px 16px;
   font-size: .85em;
-  &:hover { background: #f1f5f9; }
 }
 .dov-menu-id { font-family: monospace; }
-.dov-menu-addr { color: #94a3b8; font-size: .9em; }
+.dov-menu-id-link { cursor: pointer; &:hover { text-decoration: underline; color: #1464dc; } }
 
 .dov-restart-cell {
   display: flex;

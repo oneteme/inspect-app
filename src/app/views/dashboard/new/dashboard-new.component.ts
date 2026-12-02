@@ -90,7 +90,6 @@ export const INIT_SUMMARIES: Summary[] = [
 export class DashboardNewComponent implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
   private readonly _router: EnvRouter = inject(EnvRouter);
-  private readonly _decimalPipe = inject(DecimalPipe);
   private readonly _datePipe = inject(DatePipe);
   private readonly _pageTitleService = inject(PageTitleService);
   private readonly _instanceService = inject(InstanceService);
@@ -99,7 +98,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   private readonly _restRequestService = inject(RestRequestService);
   private readonly _databaseRequestService = inject(DatabaseRequestService);
   private readonly _ftpRequestService = inject(FtpRequestService);
-  private readonly _smtpRequestService = inject(SmtpRequestService)
+  private readonly _smtpRequestService = inject(SmtpRequestService);
   private readonly _ldapRequestService = inject(LdapRequestService);
   private readonly _eventSessionService = inject(EventSessionService);
   private readonly $destroy = new Subject<void>();
@@ -133,7 +132,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           this.params = this.buildParams(queryParams);
           this.patchDateValue(this.params.period.start, toDisplayedPeriodEnd(this.params.period.end));
           this.resetSidebar();
-          this.reloadSelectedSummary();
+          this.resetSelectedSummary();
         }),
         switchMap(() => merge(
             this.lastInstances$(),
@@ -214,8 +213,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   }
 
   private resetSidebar() {
-    this.summaries = INIT_SUMMARIES;
-    this.summaries.forEach(s => s.hasNoData = false);
+    this.summaries = INIT_SUMMARIES.map(s => ({...s, hasNoData: false, subSummaries: s.subSummaries.map(sub => ({...sub}))}));
     this.summaryCache.clear();
   }
 
@@ -235,6 +233,13 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
           s.countWarn = found?.countWarn || 0;
           s.countTotal = found?.countTotal || 0;
         })),
+        tap(() => {
+          const selected = this.selectedSummary;
+          const sub = selected.category === category ? subs().find(s => s.type === selected.type) : null;
+          if (sub) {
+            this.loadSelectedSummary(sub);
+          }
+        }),
         catchError(() => {
           subs().forEach(s => {
             s.countError = 0;
@@ -251,12 +256,8 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
     );
   }
 
-  private get countArgs() {
+  private get args() {
     return {namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end};
-  }
-
-  getSubSummary(category: string, type: string) {
-    return this.summaries.find(s => s.category === category)?.subSummaries.find(sub => sub.type === type);
   }
 
   private lastInstances$(): Observable<unknown> {
@@ -295,35 +296,35 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
   }
 
   private mainSessionCount$() {
-    return this.countSummary$('session', s => s.type !== 'rest', () => this._mainSessionService.getCountExceptionByType(this.countArgs));
+    return this.countSummary$('session', s => s.type !== 'rest', () => this._mainSessionService.getCountException(this.args));
   }
 
   private restSessionCount$() {
-    return this.countSummary$('session', s => s.type === 'rest', () => this._restSessionService.getCountException(this.countArgs));
+    return this.countSummary$('session', s => s.type === 'rest', () => this._restSessionService.getCountException(this.args));
   }
 
   private restRequestCount$() {
-    return this.countSummary$('request', s => s.type === 'rest', () => this._restRequestService.getCountException(this.countArgs));
+    return this.countSummary$('request', s => s.type === 'rest', () => this._restRequestService.getCountException(this.args));
   }
 
   private databaseRequestCount$() {
-    return this.countSummary$('request', s => s.type === 'jdbc', () => this._databaseRequestService.getCountException(this.countArgs));
+    return this.countSummary$('request', s => s.type === 'jdbc', () => this._databaseRequestService.getCountException(this.args));
   }
 
   private ldapRequestCount$() {
-    return this.countSummary$('request', s => s.type === 'ldap', () => this._ldapRequestService.getCountException(this.countArgs));
+    return this.countSummary$('request', s => s.type === 'ldap', () => this._ldapRequestService.getCountException(this.args));
   }
 
   private ftpRequestCount$() {
-    return this.countSummary$('request', s => s.type === 'ftp', () => this._ftpRequestService.getCountException(this.countArgs));
+    return this.countSummary$('request', s => s.type === 'ftp', () => this._ftpRequestService.getCountException(this.args));
   }
 
   private smtpRequestCount$() {
-    return this.countSummary$('request', s => s.type === 'smtp', () => this._smtpRequestService.getCountException(this.countArgs));
+    return this.countSummary$('request', s => s.type === 'smtp', () => this._smtpRequestService.getCountException(this.args));
   }
 
   private eventCount$() {
-    return this.countSummary$('event', () => true, () => this._eventSessionService.getCountByType(this.countArgs));
+    return this.countSummary$('event', () => true, () => this._eventSessionService.getCountByType(this.args));
   }
 
   onClickInstance(status: string) {
@@ -336,16 +337,17 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
     this.loadSelectedSummary(summary);
   }
 
-  private reloadSelectedSummary() {
+  // Les données du détail sont rechargées une fois les compteurs de la nouvelle période/namespace reçus
+  private resetSelectedSummary() {
+    this.summarySubscription?.unsubscribe();
     const {category, type} = this.selectedSummary;
-    if (!['session', 'request', 'event'].includes(category)) {
-      return;
+    if (['session', 'request', 'event'].includes(category)) {
+      this.selectedSummary = {category, type, data: []};
     }
-    this.selectedSummary = {category, type, data: []};
-    this.loadSelectedSummary(this.getSubSummary(category, type));
   }
 
   private loadSelectedSummary(summary: Partial<SubSummary>) {
+    console.log('loadSelectedSummary', summary);
     this.summarySubscription?.unsubscribe();
     if(summary.type == 'user' || (summary.type !== 'user' && (summary.countError > 0 || summary.countWarn > 0))) {
       const {category, type} = this.selectedSummary;
@@ -381,6 +383,18 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
             }
           });
     }
+  }
+
+  onNavigateSupervision(event: MouseEvent, instanceId: string) {
+    this._router.navigateOnClick(event, ['/supervision/server', instanceId], {
+      queryParams: this.buildQueryParams(this.params)
+    });
+  }
+
+  onNavigateDetail(event: MouseEvent, instanceId: string) {
+    this._router.navigateOnClick(event, ['/instance/detail', instanceId], {
+      queryParams: {namespace: this.params.namespace}
+    });
   }
 
   onNavigateSearch(event: MouseEvent, row: {category: string, type: string, label: string}) {

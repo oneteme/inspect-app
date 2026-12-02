@@ -19,9 +19,12 @@
       <mat-menu #podMenu="matMenu" class="dov-pod-menu">
         <div class="dov-menu-title" (click)="$event.stopPropagation()">{{ podsOf(row.appName).length }} instance(s)</div>
         <div class="dov-menu-item" *ngFor="let p of podsOf(row.appName)" (click)="$event.stopPropagation()">
-          <i class="dov-dot dov-{{ p.status }}"></i>
-          <span class="dov-menu-id">{{ p.id }}</span>
-          <span class="dov-menu-addr" *ngIf="p.address">{{ p.address }}</span>
+          <span class="dov-dot-hit" matTooltip="Ouvrir la supervision" matTooltipPosition="left"
+                (click)="$event.stopPropagation(); onNavigateSupervision.emit({event: $event, instanceId: p.id})">
+            <i class="dov-dot dov-{{ p.status }}"></i>
+          </span>
+          <span class="dov-menu-id dov-menu-id-link" matTooltip="Ouvrir le détail de l'instance" matTooltipPosition="right"
+                (click)="$event.stopPropagation(); onNavigateDetail.emit({event: $event, instanceId: p.id})">{{ p.id }}</span>
         </div>
       </mat-menu>
     </ng-template>
@@ -38,6 +41,7 @@
         [configuration]="row.configuration"
         [collector]="row.collector"
         [name]="row.appName"
+        [configLoader]="loadConfiguration"
         [version]="row.version" />
     </ng-template>
     <ng-template jqtCellDef="branch" let-row>

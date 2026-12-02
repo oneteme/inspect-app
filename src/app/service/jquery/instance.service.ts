@@ -65,6 +65,14 @@ export class InstanceService {
   }
 
 
+  getLastServerConfiguration(namespace: string, appName: string): Observable<InspectCollectorConfiguration | null> {
+    return this.getInstance<any[]>({
+      'select': `view1.configuration`,
+      'cte': `select(configuration,rank.over(partition(namespace,app_name).order(end.coalesce(9999-12-31T00:00:00.000Z).desc,start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace})).and(app_name.eq(${appName}))):view1`,
+      'view1.rk': '1'
+    }).pipe(map(res => res[0]?.configuration?.value ? JSON.parse(res[0].configuration.value) : null));
+  }
+
   getMainSessionApplication(start: Date, end: Date, namespace: string): Observable<{ appName: string, type: string }[]> {
     let args = {
       'select': 'app_name:appName,main_session.type',

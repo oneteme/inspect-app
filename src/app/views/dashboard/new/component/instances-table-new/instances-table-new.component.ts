@@ -1,4 +1,5 @@
-import {Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation} from '@angular/core';
+import {Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation} from '@angular/core';
+import {InstanceService} from "../../../../../service/jquery/instance.service";
 import {TableProvider} from '@oneteme/jquery-table';
 import {formatDuration} from 'src/app/shared/pipe/duration.pipe';
 import {INSTANCE_TABLE_CONFIG} from 'src/app/shared/_component/table/table.config';
@@ -11,6 +12,7 @@ import {groupByColor} from "../../../../../shared/util";
     encapsulation: ViewEncapsulation.None
 })
 export class DashboardInstancesTableNewComponent {
+    private readonly _instanceService = inject(InstanceService);
 
     tableConfig: TableProvider<any> = {
         ...INSTANCE_TABLE_CONFIG
@@ -22,6 +24,7 @@ export class DashboardInstancesTableNewComponent {
 
     pods: {id: string, appName: string, address: string, start: number, end: number}[] = [];
     private podsByApp: {[app: string]: {id: string, address: string, status: PodStatus}[]} = {};
+    loadConfiguration = (appName: string) => this._instanceService.getLastServerConfiguration(this.namespace, appName);
 
     @Input() set rows(value: any[]) {
         this._rows = value;
@@ -29,6 +32,7 @@ export class DashboardInstancesTableNewComponent {
     };
 
     @Input() isLoading = true;
+    @Input() namespace: string;
 
     @Input('pods') set podsInput(value: {id: string, appName: string, address: string, start: number, end: number}[]) {
         this.pods = value || [];
@@ -39,6 +43,9 @@ export class DashboardInstancesTableNewComponent {
             (this.podsByApp[p.appName] ??= []).push({id: p.id, address: p.address, status});
         });
     }
+
+    @Output() onNavigateSupervision = new EventEmitter<{event: MouseEvent, instanceId: string}>();
+    @Output() onNavigateDetail = new EventEmitter<{event: MouseEvent, instanceId: string}>();
 
     podsOf(app: string) {
         return this.podsByApp[app] || [];
