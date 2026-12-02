@@ -64,7 +64,6 @@
 .vertical-tabs {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   flex: 1;
   padding: 2px 12px 0 0;
   transition: padding var(--tab-motion) var(--tab-ease);
@@ -95,6 +94,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
+  margin: 1px 0;
   padding: 6px 10px;
   border: none;
   border-radius: var(--tab-radius);
@@ -106,7 +106,9 @@
   text-align: left;
   cursor: pointer;
   transition: background-color var(--tab-motion-fast) var(--tab-ease), color var(--tab-motion-fast) var(--tab-ease),
-    gap var(--tab-motion) var(--tab-ease), padding var(--tab-motion) var(--tab-ease);
+    gap var(--tab-motion) var(--tab-ease), padding var(--tab-motion) var(--tab-ease),
+    margin var(--tab-motion) var(--tab-ease), max-height var(--tab-motion) var(--tab-ease),
+    opacity var(--tab-motion-fast) var(--tab-ease), visibility var(--tab-motion) var(--tab-ease);
 
   mat-icon {
     flex-shrink: 0;
@@ -159,6 +161,8 @@
   }
 
   &.sub {
+    max-height: 40px;
+    overflow: hidden;
     padding-left: 26px;
   }
 
@@ -238,6 +242,17 @@
 
 .vertical-tabs-shell.collapsed .tab-button.has-children::after {
   display: block;
+}
+
+.vertical-tabs-shell .tab-button.sub-closed {
+  max-height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .tab-label-container {
