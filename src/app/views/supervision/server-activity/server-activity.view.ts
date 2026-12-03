@@ -19,7 +19,7 @@ import {LOG_TABLE_CONFIG, LOG_SYSTEM_TABLE_CONFIG} from '../../../shared/_compon
 import {TabData} from '../../../shared/_component/vertical-tabs/vertical-tabs.component';
 import {app} from '../../../../environments/environment';
 import {getDefaultRelativePeriod} from '../../../shared/period-filter';
-import {IPeriod} from '../../../model/conf.model';
+import {IPeriod, QueryParams} from '../../../model/conf.model';
 import {CustomDateAdapter} from '../../../shared/material/custom-date-adapter';
 import {CustomDateRangeSelectionStrategy} from '../../../shared/material/custom-date-range-selection-strategy';
 import {MY_DATE_FORMATS} from '../../../shared/shared.module';
@@ -107,6 +107,15 @@ export class ServerActivityView implements OnDestroy {
   databaseSizeMb = '';
   databaseRatio = '...';
   selectedTabIndex: number = 0;
+  queryParams: Partial<QueryParams> = {};
+
+  serverFilterForm = new FormGroup({
+    appname: new FormControl([]),
+    dateRangePicker: new FormGroup({
+      start: new FormControl<Date | null>(null, [Validators.required]),
+      end: new FormControl<Date | null>(null, [Validators.required])
+    })
+  });
 
   readonly USAGE_INSTANCE_TRACE_BY_PERIOD_LINE: ChartProvider<string, number> = {
     height: 335,
@@ -210,6 +219,11 @@ export class ServerActivityView implements OnDestroy {
             range: {start, end},
             appName: this.params.app_name || []
           }, {emitEvent: false});
+          this.queryParams.period = period;
+          this.serverFilterForm.controls.dateRangePicker.patchValue({
+            start: this.params.start,
+            end: this.params.end
+          }, {emitEvent: false});
           this.isLoadingApps = true;
           this.resetActivityData();
           this.syncActivityChartCategories([]);
@@ -273,23 +287,20 @@ export class ServerActivityView implements OnDestroy {
   }
 
   search(): void {
-    const start = this.formGroup.controls.range.controls.start.value;
-    const end = this.formGroup.controls.range.controls.end.value;
-    if (!start || !end || start >= end || !this.formGroup.controls.range.valid) {
-      return;
+    if (this.serverFilterForm.valid) {
+      this._router.navigate([], {
+        relativeTo: this._route,
+        queryParams: {
+          start: this.queryParams.period.start.toISOString(),
+          end: this.queryParams.period.end.toISOString(),
+          step: null,
+          from: null,
+          app_name: this.appNameControl.value.length ? this.appNameControl.value : null
+        },
+        queryParamsHandling: 'merge',
+        replaceUrl: false
+      });
     }
-    void this._router.navigate([], {
-      relativeTo: this._route,
-      queryParams: {
-        start: start.toISOString(),
-        end: end.toISOString(),
-        step: null,
-        from: null,
-        app_name: this.appNameControl.value.length ? this.appNameControl.value : null
-      },
-      queryParamsHandling: 'merge',
-      replaceUrl: false
-    });
   }
 
   openLogStacktrace(row: LogEntry): void {
