@@ -62,7 +62,7 @@ export class DashboardDetailViewNewComponent {
     this.CHART_CONFIG.series = this._buildSeries(value.data);
     this._chartData = this._pivot(value.data);
   };
-  @Output() onNavigateSearch = new EventEmitter<{event: MouseEvent; row: {category: string, type: string, label: string} }>();
+  @Output() onNavigateSearch = new EventEmitter<{event: MouseEvent; row: {category: string, type: string, label?: string} }>();
 
   private groupByType(value: {date: string, year: number, label: string, count: number}[]): {label: string, count: number, totalCount: number}[] {
     if (!value.length) return [];

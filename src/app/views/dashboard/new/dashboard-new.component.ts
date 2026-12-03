@@ -397,10 +397,11 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
     });
   }
 
-  onNavigateSearch(event: MouseEvent, row: {category: string, type: string, label: string}) {
+  onNavigateSearch(event: MouseEvent, row: {category: string, type: string, label?: string}) {
     const filterKey = row.category === 'event' ? 'type' : 'rangestatus';
+    const filter = row.label ? {[filterKey]: [row.label]} : {};
     this._router.navigateOnClick(event, [row.category, row.type], {
-      queryParams: {...this.buildQueryParams(this.params), [filterKey]: [row.label]}
+      queryParams: {...this.buildQueryParams(this.params), ...filter}
     });
   }
 

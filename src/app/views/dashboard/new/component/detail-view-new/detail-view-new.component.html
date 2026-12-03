@@ -4,7 +4,7 @@
   </div>
   <span class="db-clear-title">Aucun incident sur la période</span>
   <span class="db-clear-label">{{LABELS_SUMMARY[_selectedSummary.category][_selectedSummary.type].title}}</span>
-  <button type="button" class="db-clear-action">
+  <button type="button" class="db-clear-action"  (click)="onNavigateSearch.emit({ event: $event, row: {category: _selectedSummary.category, type: _selectedSummary.type} })">
     Voir tout
     <mat-icon class="material-symbols-outlined">arrow_forward</mat-icon>
   </button>
