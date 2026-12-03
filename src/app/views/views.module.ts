@@ -151,11 +151,6 @@ import {
     MediaTypeChartComponent,
     CompareView,
     AnalyticsView
-  ],
-  providers: [
-    { provide: DateAdapter, useClass: CustomDateAdapter },
-    { provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS },
-    { provide: MAT_DATE_RANGE_SELECTION_STRATEGY, useClass: CustomDateRangeSelectionStrategy }
   ]
 })
 export class ViewsModule { }

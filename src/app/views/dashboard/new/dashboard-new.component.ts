@@ -165,7 +165,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
     if (this.periodFilterForm.valid) {
       const start = this.periodFilterForm.getRawValue().start;
       const end = this.periodFilterForm.getRawValue().end;
-      this.params.period = new IPeriod(start, end);
+      this.params.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
       this._router.navigateOnClick(event, [], {
         relativeTo: this._activatedRoute,
         queryParams: this.buildQueryParams(this.params)
@@ -393,7 +393,7 @@ export class DashboardNewComponent implements OnInit, OnDestroy {
 
   onNavigateDetail(event: MouseEvent, instanceId: string) {
     this._router.navigateOnClick(event, ['/instance/detail', instanceId], {
-      queryParams: {namespace: this.params.namespace}
+      queryParams: this.buildQueryParams(this.params)
     });
   }
 
