@@ -1,33 +1,21 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {ActivatedRoute} from "@angular/router";
 import {DecimalPipe} from "@angular/common";
-import {combineLatest, debounceTime, EMPTY, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
+import {combineLatest, debounceTime, EMPTY, finalize, Subject, switchMap, takeUntil} from "rxjs";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {TraceService} from "../../service/trace.service";
 import {InstanceEnvironment} from "../../model/trace.model";
 import {MachineUsageService} from "../../service/jquery/resource-usage.service";
 import {ChartProvider, field} from "@oneteme/jquery-core";
-import {InstanceTraceService} from "../../service/jquery/instance-trace.service";
 import {MatDialog} from "@angular/material/dialog";
 import {EnvRouter} from "../../service/router.service";
 import {InstanceService} from "../../service/jquery/instance.service";
-import {
-  InstanceSelectorDialogComponent
-} from "./component/instance-selector-dialog/instance-selector-dialog.component";
+import {InstanceSelectorDialogComponent} from "./component/instance-selector-dialog/instance-selector-dialog.component";
 import {MatSnackBar} from "@angular/material/snack-bar";
-import {PulseDialogComponent} from "../../shared/_component/pulse/dialog/pulse-dialog.component";
 import {PageTitleService} from '../../service/page-title.service';
-import {
-  DEFAULT_PERIOD_QUICK_RANGES,
-  getDefaultRelativePeriod,
-  getQuickRangeDates,
-  getQuickRangeStep,
-  isDefaultRelativePeriod,
-  PeriodQuickRange,
-  toDisplayedPeriodEnd
-} from '../../shared/period-filter';
+import {getDefaultRelativePeriod, toDisplayedPeriodEnd} from '../../shared/period-filter';
 import {IPeriod, IStep, IStepFrom} from '../../model/conf.model';
-import {shallowEqual} from '../search/session/rest/search-rest.view';
+import {shallowEqual} from "../../shared/util";
 
 @Component({
   templateUrl: './supervision.view.html',
@@ -175,7 +163,6 @@ export class SupervisionView implements OnInit, OnDestroy {
       takeUntil(this.$destroy)
     ).subscribe({
       next: ([params, queryParams]: any) => {
-        console.log(params, queryParams)
         this.params.instance = params.instance;
         this.params.namespace = queryParams.namespace;
         

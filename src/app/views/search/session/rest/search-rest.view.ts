@@ -14,15 +14,7 @@ import {IPeriod, IStep, IStepFrom, QueryParams} from '../../../../model/conf.mod
 import {RestSessionDto} from '../../../../model/request.model';
 import {TableProvider} from '@oneteme/jquery-table';
 import {REST_SESSION_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
-import {
-  DEFAULT_PERIOD_QUICK_RANGES,
-  getDefaultRelativePeriod,
-  getQuickRangeDates,
-  getQuickRangeStep,
-  isDefaultRelativePeriod,
-  PeriodQuickRange,
-  toDisplayedPeriodEnd
-} from '../../../../shared/period-filter';
+import {DEFAULT_PERIOD_QUICK_RANGES} from '../../../../shared/period-filter';
 import {HttpErrorResponse} from "@angular/common/http";
 
 @Component({
@@ -98,7 +90,7 @@ export class SearchRestView implements OnInit, OnDestroy {
         this.patchServerValue(this.queryParams.appname);
         this.patchDateValue(this.queryParams.period.start, new Date(this.queryParams.period.end.getFullYear(), this.queryParams.period.end.getMonth(), this.queryParams.period.end.getDate(), this.queryParams.period.end.getHours(), this.queryParams.period.end.getMinutes(), this.queryParams.period.end.getSeconds(), this.queryParams.period.end.getMilliseconds() - 1));
 
-        this._instanceService.getApplications('SERVER', this.queryParams.namespace)
+        this._instanceService.getApplications(['SERVER'], this.queryParams.namespace)
             .pipe(finalize(()=> this.serverNameIsLoading = false))
           .subscribe({
             next: res => {
@@ -128,41 +120,17 @@ export class SearchRestView implements OnInit, OnDestroy {
     this._pageTitleService.clear();
   }
 
-  onChangeStart(event: any): void {
-    this.serverFilterForm.controls.dateRangePicker.controls.end.updateValueAndValidity({ onlySelf: true });
-    const start = this.serverFilterForm.controls.dateRangePicker.controls.start.value;
-    const end = this.serverFilterForm.controls.dateRangePicker.controls.end.value || null;
-    this.queryParams.period = new IPeriod(start, end);
-  }
-
-  onChangeEnd(event: any): void {
-    this.serverFilterForm.controls.dateRangePicker.controls.start.updateValueAndValidity({ onlySelf: true });
-    const start = this.serverFilterForm.controls.dateRangePicker.controls.start.value || null;
-    const end = this.serverFilterForm.controls.dateRangePicker.controls.end.value;
-    this.queryParams.period = new IPeriod(start, end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null);
-  }
-
-  onChangeServer($event: any): void {
-    this.queryParams.appname = this.serverFilterForm.controls.appname.value;
-  }
-
-  onChangeStatus($event: any): void {
-    this.queryParams.rangestatus = this.serverFilterForm.controls.rangestatus.value?.map((f: { value: any }) => f.value);
-  }
-
-  search(): void {
+  search(event: MouseEvent): void {
     if (this.serverFilterForm.valid) {
-      if (!shallowEqual(this._activatedRoute.snapshot.queryParams, this.queryParams.buildParams())) {
-        this._router.navigate([], {
-          relativeTo: this._activatedRoute,
-          queryParams: this.queryParams.buildParams()
-        });
-      } else {
-        if (this.queryParams.period instanceof IStep) {
-          this.patchDateValue(this.queryParams.period.start, new Date(this.queryParams.period.end.getFullYear(), this.queryParams.period.end.getMonth(), this.queryParams.period.end.getDate(), this.queryParams.period.end.getHours(), this.queryParams.period.end.getMinutes(), this.queryParams.period.end.getSeconds(), this.queryParams.period.end.getMilliseconds() - 1));
-        }
-        this.getIncomingRequest();
-      }
+      const start = this.serverFilterForm.controls.dateRangePicker.getRawValue().start;
+      const end = this.serverFilterForm.controls.dateRangePicker.getRawValue().end;
+      this.queryParams.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
+      this.queryParams.appname = this.serverFilterForm.controls.appname.value;
+      this.queryParams.rangestatus = this.serverFilterForm.controls.rangestatus.value?.map((f: { value: any }) => f.value);
+      this._router.navigateOnClick(event, [], {
+        relativeTo: this._activatedRoute,
+        queryParams: this.queryParams.buildParams()
+      });
     }
   }
 
@@ -221,69 +189,5 @@ export class SearchRestView implements OnInit, OnDestroy {
         queryParams: { ...this.queryParams.period.buildParams(), namespace: this.queryParams.namespace }
       });
     }
-  }
-
-  isDefaultPeriod(): boolean {
-    return isDefaultRelativePeriod(this.queryParams?.period);
-  }
-
-  resetPeriod(): void {
-    const defaultPeriod = getDefaultRelativePeriod();
-    this.queryParams.period = defaultPeriod;
-    this.patchDateValue(defaultPeriod.start, toDisplayedPeriodEnd(defaultPeriod.end));
-  }
-
-  applyQuickRange(range: PeriodQuickRange): void {
-    let period;
-    if (range === 'yesterday') {
-      const dates = getQuickRangeDates(range);
-      period = new IPeriod(dates.start, dates.end);
-    } else {
-      period = getQuickRangeStep(range);
-    }
-    this.queryParams.period = period;
-    this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
-  }
-}
-
-export function shallowEqual(
-    a: {[key: string | symbol]: any},
-    b: {[key: string | symbol]: any},
-): boolean {
-  // While `undefined` should never be possible, it would sometimes be the case in IE 11
-  // and pre-chromium Edge. The check below accounts for this edge case.
-  const k1 = a ? getDataKeys(a) : undefined;
-  const k2 = b ? getDataKeys(b) : undefined;
-  if (!k1 || !k2 || k1.length != k2.length) {
-    return false;
-  }
-  let key: string | symbol;
-  for (let i = 0; i < k1.length; i++) {
-    key = k1[i];
-    if (!equalArraysOrString(a[key], b[key])) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/**
- * Gets the keys of an object, including `symbol` keys.
- */
-export function getDataKeys(obj: Object): Array<string | symbol> {
-  return [...Object.keys(obj), ...Object.getOwnPropertySymbols(obj)];
-}
-
-/**
- * Test equality for arrays of strings or a string.
- */
-export function equalArraysOrString(a: string | string[], b: string | string[]) {
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false;
-    const aSorted = [...a].sort();
-    const bSorted = [...b].sort();
-    return aSorted.every((val, index) => bSorted[index] === val);
-  } else {
-    return a === b;
   }
 }

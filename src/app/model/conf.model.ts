@@ -19,6 +19,10 @@ export class QueryParams {
         return this._period;
     }
 
+    set namespace(namespace: string) {
+        this._namespace = namespace;
+    }
+
     get namespace(): string {
         return this._namespace;
     }

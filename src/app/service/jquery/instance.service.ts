@@ -45,24 +45,13 @@ export class InstanceService {
     return this.getInstance(args);
   }
 
-  getApplications(type: string, namespace: string): Observable<{ appName: string }[]> {
+  getApplications(type: string[], namespace: string): Observable<{ appName: string }[]> {
     let args = {
       'select': 'app_name:appName',
       'distinct': true,
       'app_name.notNull': '',
       'namespace': namespace,
-      'type': type,
-      'order': 'app_name.asc'
-    }
-    return this.getInstance(args);
-  }
-
-  getAllApplications(namespace: string): Observable<{ appName: string }[]> {
-    let args = {
-      'select': 'app_name:appName',
-      'distinct': true,
-      'app_name.notNull': '',
-      'namespace': namespace,
+      'type.in': type,
       'order': 'app_name.asc'
     }
     return this.getInstance(args);

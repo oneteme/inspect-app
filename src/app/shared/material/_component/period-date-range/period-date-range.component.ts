@@ -4,7 +4,7 @@ import {
   getDefaultTodayPeriod,
   getQuickRangeDates,
   getQuickRangeStep,
-  isDefaultTodayPeriod,
+  isDefaultTodayPeriod, KpiPeriodQuickRange,
   PeriodQuickRange,
   toDisplayedPeriodEnd
 } from "../../../period-filter";
@@ -17,9 +17,9 @@ import {FormControl, FormGroup} from "@angular/forms";
   styleUrls: ['./period-date-range.component.scss']
 })
 export class PeriodDateRangeComponent {
-  protected readonly periodQuickRanges = DEFAULT_PERIOD_QUICK_RANGES;
 
   @Input({required: true}) formGroup: FormGroup<{start: FormControl<Date | null>, end: FormControl<Date | null>}>;
+  @Input() periodQuickRanges: ReadonlyArray<{ value: string; label: string }> = DEFAULT_PERIOD_QUICK_RANGES;
 
   private lastCheck?: {start: number, end: number, day: number, result: boolean};
 
