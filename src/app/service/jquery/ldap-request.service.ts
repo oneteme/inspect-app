@@ -9,12 +9,11 @@ import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, gro
 import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
 
 /** Colonnes de base de la liste LDAP ; l'alias (`colonne:alias`) donne la clé de la réponse. */
-const LDAP_REQUEST_LIST_COLUMNS = 'id,host,command,status,start,end,user';
+const LDAP_REQUEST_LIST_COLUMNS = 'id,host,command,status,start,end,user,thread:threadName';
 
 /** Colonnes lazy : clé de table vers expression jquery (`colonne:alias`, l'alias est la clé de la réponse). */
 const LAZY_LDAP_REQUEST_COLUMNS: Record<string, string> = {
     protocol: 'protocol',
-    threadName: 'thread:threadName',
     appName: 'instance.app_name:appName',
     appVersion: 'instance.version:appVersion'
 };
