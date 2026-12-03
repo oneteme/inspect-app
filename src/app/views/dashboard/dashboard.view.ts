@@ -1,24 +1,24 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
-import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../../shared/period-filter";
+import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {IPeriod, IStep, IStepFrom} from "../../../model/conf.model";
-import {formatters, groupByColor, periodManagement} from "../../../shared/util";
+import {IPeriod, IStep, IStepFrom} from "../../model/conf.model";
+import {formatters, groupByColor, periodManagement} from "../../shared/util";
 import {ActivatedRoute, Params} from "@angular/router";
-import {EnvRouter} from "../../../service/router.service";
+import {EnvRouter} from "../../service/router.service";
 import {catchError, defer, EMPTY, finalize, map, merge, Observable, shareReplay, Subject, Subscription, switchMap, takeUntil, tap} from "rxjs";
-import {app} from "../../../../environments/environment";
-import {RestSessionService} from "../../../service/jquery/rest-session.service";
-import {MainSessionService} from "../../../service/jquery/main-session.service";
+import {app} from "../../../environments/environment";
+import {RestSessionService} from "../../service/jquery/rest-session.service";
+import {MainSessionService} from "../../service/jquery/main-session.service";
 import {DatePipe, DecimalPipe} from "@angular/common";
-import {Constants} from "../../constants";
-import {PageTitleService} from "../../../service/page-title.service";
-import {RestRequestService} from "../../../service/jquery/rest-request.service";
-import {DatabaseRequestService} from "../../../service/jquery/database-request.service";
-import {FtpRequestService} from "../../../service/jquery/ftp-request.service";
-import {SmtpRequestService} from "../../../service/jquery/smtp-request.service";
-import {LdapRequestService} from "../../../service/jquery/ldap-request.service";
-import {EventSessionService} from "../../../service/event-session.service";
-import {InstanceService} from "../../../service/jquery/instance.service";
+import {Constants} from "../constants";
+import {PageTitleService} from "../../service/page-title.service";
+import {RestRequestService} from "../../service/jquery/rest-request.service";
+import {DatabaseRequestService} from "../../service/jquery/database-request.service";
+import {FtpRequestService} from "../../service/jquery/ftp-request.service";
+import {SmtpRequestService} from "../../service/jquery/smtp-request.service";
+import {LdapRequestService} from "../../service/jquery/ldap-request.service";
+import {EventSessionService} from "../../service/event-session.service";
+import {InstanceService} from "../../service/jquery/instance.service";
 
 export interface SummaryOverview {
   category: string;
@@ -84,10 +84,10 @@ export const INIT_SUMMARIES: Summary[] = [
 ]
 
 @Component({
-  templateUrl: './dashboard-new.component.html',
-  styleUrls: ['./dashboard-new.component.scss']
+  templateUrl: './dashboard.view.html',
+  styleUrls: ['./dashboard.view.scss']
 })
-export class DashboardNewComponent implements OnInit, OnDestroy {
+export class DashboardView implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly _datePipe = inject(DatePipe);

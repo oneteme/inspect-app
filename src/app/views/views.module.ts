@@ -4,7 +4,7 @@ import {RouterModule} from '@angular/router';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {BrowserModule} from '@angular/platform-browser';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
-import {MY_DATE_FORMATS, SharedModule} from '../shared/shared.module';
+import {SharedModule} from '../shared/shared.module';
 import {ChartComponent} from "@oneteme/jquery-echarts";
 import {OrganizerButtonModule, SlicePanelComponent} from "@oneteme/jquery-organizer";
 import {SearchRestView} from "./search/session/rest/search-rest.view";
@@ -22,7 +22,7 @@ import {DetailSmtpTableComponent} from "./detail/session/_component/smtp-table/d
 import {DetailLdapTableComponent} from "./detail/session/_component/ldap-table/detail-ldap-table.component";
 import {DetailSessionComponent} from "./detail/session/_component/detail-session.component";
 import {TreeView} from "./tree/tree.view";
-import {DashboardComponent} from "./dashboard/dashboard.component";
+import {DashboardView} from "./dashboard/dashboard.view";
 import {ArchitectureView} from "./architecture/architecture.view";
 import {DetailLocalTableComponent} from "./detail/session/_component/local-table/detail-local-table.component";
 import {CompactNumberPipe} from '../shared/pipe/number.pipe';
@@ -38,10 +38,9 @@ import {SupervisionView} from "./supervision/supervision.view";
 import {DiagnosticView} from "./diagnostic/diagnostic.view";
 import {DatabaseInfoDialogComponent} from "./diagnostic/component/database-info-dialog/database-info-dialog.component";
 import {InstanceComponent} from './detail/instance/instance.component';
-import {InstanceTableComponent} from './detail/instance/_component/instance-table/instance-table.component';
 import {ParameterTableComponent} from "./detail/instance/_component/parameter-table/parameter-table.component";
-import {DashboardInstancesTableComponent} from './dashboard/components/instances-table/instances-table.component';
-import {DashboardDetailViewComponent} from './dashboard/components/detail-view/detail-view.component';
+import {InstanceTableComponent} from './dashboard/component/instance-table/instance-table.component';
+import {DetailViewComponent} from './dashboard/component/detail-view/detail-view.component';
 import {RequestKpiView} from "./kpi/request/request-kpi.view";
 import {RestComponent as RequestRestComponent} from "./kpi/request/rest/rest.component";
 import {RestComponent as SessionRestComponent} from "./kpi/session/rest/rest.component";
@@ -66,15 +65,6 @@ import {CompareView} from "./compare/compare.view";
 import {AnalyticsView} from "./analytics/analytics.view";
 import {SearchMainEventView} from "./search/event/main/search-main-event.view";
 import {BrowserConfigModalComponent} from "../shared/_component/session-info-modal/browser-config-modal.component";
-import {DashboardNewComponent} from "./dashboard/new/dashboard-new.component";
-import {DateAdapter, MAT_DATE_FORMATS} from "@angular/material/core";
-import {CustomDateAdapter} from "../shared/material/custom-date-adapter";
-import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
-import {CustomDateRangeSelectionStrategy} from "../shared/material/custom-date-range-selection-strategy";
-import {DashboardDetailViewNewComponent} from "./dashboard/new/component/detail-view-new/detail-view-new.component";
-import {
-  DashboardInstancesTableNewComponent
-} from "./dashboard/new/component/instances-table-new/instances-table-new.component";
 
 @NgModule({
   imports: [
@@ -110,7 +100,6 @@ import {
     DetailLocalTableComponent,
     DetailTimelineComponent,
     DetailSessionComponent,
-    DashboardComponent,
     ArchitectureView,
     TreeView,
     CompactNumberPipe,
@@ -122,13 +111,10 @@ import {
     InstanceComponent,
     InstanceTableComponent,
     ParameterTableComponent,
-    DashboardInstancesTableComponent,
-    DashboardDetailViewComponent,
     DatabaseInfoDialogComponent,
     BrowserConfigModalComponent,
-    DashboardNewComponent,
-    DashboardDetailViewNewComponent,
-    DashboardInstancesTableNewComponent,
+    DashboardView,
+    DetailViewComponent,
     // New
     RequestKpiView,
     RequestRestComponent,

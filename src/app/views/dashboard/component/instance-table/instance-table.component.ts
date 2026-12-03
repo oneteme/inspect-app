@@ -1,17 +1,17 @@
 import {Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation} from '@angular/core';
-import {InstanceService} from "../../../../../service/jquery/instance.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
 import {TableProvider} from '@oneteme/jquery-table';
-import {formatDuration} from 'src/app/shared/pipe/duration.pipe';
-import {INSTANCE_TABLE_CONFIG} from 'src/app/shared/_component/table/table.config';
-import {groupByColor} from "../../../../../shared/util";
+import {formatDuration} from '../../../../shared/pipe/duration.pipe';
+import {INSTANCE_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
+import {groupByColor} from "../../../../shared/util";
 
 @Component({
-    selector: 'dashboard-instances-table-new',
-  templateUrl: './instances-table-new.component.html',
-  styleUrls: ['./instances-table-new.component.scss'],
+    selector: 'dashboard-instance-table',
+  templateUrl: './instance-table.component.html',
+  styleUrls: ['./instance-table.component.scss'],
     encapsulation: ViewEncapsulation.None
 })
-export class DashboardInstancesTableNewComponent {
+export class InstanceTableComponent {
     private readonly _instanceService = inject(InstanceService);
 
     tableConfig: TableProvider<any> = {

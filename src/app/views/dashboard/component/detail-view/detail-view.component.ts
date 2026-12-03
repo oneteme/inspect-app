@@ -1,16 +1,16 @@
 import {Component, EventEmitter, Input, Output, ViewEncapsulation} from "@angular/core";
 import {ChartProvider, field} from "@oneteme/jquery-core";
-import {Constants, EVENT_LOG, EVENT_USER, STATUS} from "../../../../constants";
-import {SummaryOverview} from "../../dashboard-new.component";
+import {Constants, EVENT_LOG, EVENT_USER, STATUS} from "../../../constants";
+import {SummaryOverview} from "../../dashboard.view";
 import {Observable} from "rxjs";
 import {SerieProvider} from "@oneteme/jquery-core/lib/jquery-core.model";
 
 @Component({
-  selector: 'dashboard-detail-view-new',
-  templateUrl: './detail-view-new.component.html',
-  styleUrls: ['./detail-view-new.component.scss'],
+  selector: 'dashboard-detail-view',
+  templateUrl: './detail-view.component.html',
+  styleUrls: ['./detail-view.component.scss'],
 })
-export class DashboardDetailViewNewComponent {
+export class DetailViewComponent {
 
   protected readonly LABELS_CHART = {
     ...STATUS,

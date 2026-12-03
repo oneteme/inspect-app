@@ -93,11 +93,11 @@
     </ng-container>
   </aside>
   <section class="db-main">
-    <dashboard-detail-view-new
+    <dashboard-detail-view
         *ngIf = "selectedSummary.category != 'instance'"
         [isLoading]="isSummaryLoading"
         [selectedSummary]="selectedSummary"
-        (onNavigateSearch)="onNavigateSearch($event.event, $event.row)"></dashboard-detail-view-new>
-    <dashboard-instances-table-new *ngIf="selectedSummary.category == 'instance'" [rows]="instanceRows" [pods]="instancePods" [isLoading]="isInstanceLoading" [namespace]="params.namespace" (onNavigateSupervision)="onNavigateSupervision($event.event, $event.instanceId)" (onNavigateDetail)="onNavigateDetail($event.event, $event.instanceId)"></dashboard-instances-table-new>
+        (onNavigateSearch)="onNavigateSearch($event.event, $event.row)"></dashboard-detail-view>
+    <dashboard-instance-table *ngIf="selectedSummary.category == 'instance'" [rows]="instanceRows" [pods]="instancePods" [isLoading]="isInstanceLoading" [namespace]="params.namespace" (onNavigateSupervision)="onNavigateSupervision($event.event, $event.instanceId)" (onNavigateDetail)="onNavigateDetail($event.event, $event.instanceId)"></dashboard-instance-table>
   </section>
 </div>
