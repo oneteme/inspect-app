@@ -3,7 +3,7 @@ mat-form-field {
   max-width: 240px;
   pointer-events: auto;
 
-  &.period-wide-test {
+  &.period-wide {
     flex: 0 0 var(--period-field-width, 372px);
     flex-basis: var(--period-field-width, 372px);
     max-width: var(--period-field-width, 372px);
@@ -24,7 +24,7 @@ mat-form-field {
         background: rgba(0, 0, 0, 0.12);
       }
 
-      .period-action-btn-test {
+      .period-action-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;

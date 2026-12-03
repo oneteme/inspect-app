@@ -1,4 +1,4 @@
-<mat-form-field class="period-wide-test no-subscript "
+<mat-form-field class="period-wide no-subscript "
                 [style.--period-field-width]="isDefaultPeriod() ? '372px' : '408px'"
                 appearance="outline">
   <mat-label>Période</mat-label>
@@ -13,7 +13,7 @@
           [matMenuTriggerFor]="quickRangesMenu"
           matTooltip="Plages de temps rapides"
           aria-label="Plages de temps rapides"
-          class="period-action-btn-test">
+          class="period-action-btn">
     <mat-icon class="material-symbols-outlined">schedule</mat-icon>
   </button>
 
@@ -23,7 +23,7 @@
           matTooltip="Réinitialiser à la date du jour"
           aria-label="Réinitialiser à la date du jour"
           (click)="resetPeriod()"
-          class="period-action-btn-test">
+          class="period-action-btn">
     <mat-icon class="material-symbols-outlined">restart_alt</mat-icon>
   </button>
   <mat-date-range-picker #picker></mat-date-range-picker>
