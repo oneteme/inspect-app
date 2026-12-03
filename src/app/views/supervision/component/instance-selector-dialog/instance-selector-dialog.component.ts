@@ -28,10 +28,6 @@ export class InstanceSelectorDialogComponent {
     return this.data.instances.filter(s => s.appName == this.selectedServer);
   }
 
-  onServerChange() {
-    this.selectedInstance = null;
-  }
-
   confirm() {
     if (this.selectedInstance) {
       this.dialogRef.close({

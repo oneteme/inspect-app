@@ -1,7 +1,7 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {ActivatedRoute} from "@angular/router";
 import {DecimalPipe} from "@angular/common";
-import {combineLatest, EMPTY, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
+import {combineLatest, debounceTime, EMPTY, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {TraceService} from "../../service/trace.service";
 import {InstanceEnvironment} from "../../model/trace.model";
@@ -38,7 +38,6 @@ export class SupervisionView implements OnInit, OnDestroy {
   private readonly _activatedRoute = inject(ActivatedRoute);
   private readonly _traceService = inject(TraceService);
   private readonly _machineUsageService = inject(MachineUsageService);
-  private readonly _instanceTraceService = inject(InstanceTraceService);
   private readonly _instanceService = inject(InstanceService);
   private readonly _dialog = inject(MatDialog);
   private readonly _decimalPipe = inject(DecimalPipe);
@@ -157,21 +156,16 @@ export class SupervisionView implements OnInit, OnDestroy {
       legend: {show: true}
     }
   };
-  date = new Date();
   servers: string[] = [];
   instance: Partial<InstanceEnvironment> = {};
   instances: {id: string, appName: string, start: number, end: number}[] = [];
   usageResourceByPeriod: any[] = [];
-  lastTrace: number;
   params: Partial<{instance: string, namespace: string, start: Date, end: Date}> = {};
 
   isLoading = false;
   isLoadingInstances = false;
   reloadInstances = true;
-  selectedPeriod: Partial<{start: Date, end: Date}>;
-  readonly periodQuickRanges = DEFAULT_PERIOD_QUICK_RANGES;
   period: IPeriod | IStep | IStepFrom;
-  currentQueryParams: {[key: string]: any} = {};
 
   constructor() {
     combineLatest([
@@ -181,6 +175,7 @@ export class SupervisionView implements OnInit, OnDestroy {
       takeUntil(this.$destroy)
     ).subscribe({
       next: ([params, queryParams]: any) => {
+        console.log(params, queryParams)
         this.params.instance = params.instance;
         this.params.namespace = queryParams.namespace;
         
@@ -196,7 +191,6 @@ export class SupervisionView implements OnInit, OnDestroy {
         
         this.params.start = this.period.start;
         this.params.end = this.period.end;
-        // this.syncChartPeriodBounds();
         
         this.patchDateValue(this.params.start, toDisplayedPeriodEnd(this.params.end));
         
@@ -207,6 +201,17 @@ export class SupervisionView implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    this.formGroup.controls.range.valueChanges.pipe(
+      debounceTime(300),
+      takeUntil(this.$destroy)
+    ).subscribe(() => {
+      const range = this.formGroup.controls.range;
+      const start = range.controls.start.value;
+      const end = range.controls.end.value;
+      if (range.valid && start && end && start <= end) {
+        this.getInstances(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
+      }
+    });
     this._pageTitleService.set({ icon: 'browse_activity', iconOutlined: true, title: 'Supervision', subtitle: 'Serveur' });
   }
 
@@ -216,31 +221,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     this.$destroy.next();
     this.$destroy.complete();
     this._pageTitleService.clear();
-  }
-
-  ngAfterViewInit() {
-
-  }
-
-  onChangeStart(event: any) {
-    this.formGroup.controls.range.controls.end.updateValueAndValidity({onlySelf: true});
-    const start = this.formGroup.controls.range.controls.start.value;
-    const end = this.formGroup.controls.range.controls.end.value || null;
-    this.period = new IPeriod(start, end);
-    if(this.formGroup.controls.range.valid) {
-      this.getInstances(start, end);
-    }
-  }
-
-  onChangeEnd(event: any) {
-    this.formGroup.controls.range.controls.start.updateValueAndValidity({onlySelf: true});
-    this.formGroup.controls.range.updateValueAndValidity({onlySelf: true});
-    const start = this.formGroup.controls.range.controls.start.value || null;
-    const end = this.formGroup.controls.range.controls.end.value;
-    this.period = new IPeriod(start, end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null);
-    if(this.formGroup.controls.range.valid) {
-      this.getInstances(start, end);
-    }
   }
 
   getInstances(start: Date, end: Date,) {
@@ -269,8 +249,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     this.isLoading = true;
     this.instance = null;
     this.usageResourceByPeriod = [];
-    this.lastTrace = null;
-    // this.syncChartPeriodBounds();
     this._traceService.getInstance(this.params.instance)
     .pipe(switchMap(res => {
       if(res?.namespace !== this.params.namespace) {
@@ -295,16 +273,11 @@ export class SupervisionView implements OnInit, OnDestroy {
         this.patchServerValue(res.name);
         this.patchInstanceValue(instanceAsRow);
       }
-      return forkJoin([
-        this.instance.end ? of([]) : this._instanceTraceService.getLastInstanceTrace({instance: [this.params.instance]}),
-        this._machineUsageService.getResourceMachineByPeriod({instance: this.params.instance, start: this.params.start, end: this.params.end})
-      ]);
+      return this._machineUsageService.getResourceMachineByPeriod({instance: this.params.instance, start: this.params.start, end: this.params.end});
     }), finalize(() => (this.isLoading = false)), takeUntil(this.$requestCancel), takeUntil(this.$destroy)).subscribe({
-      next: ([last, usage]) => {
+      next: (usage) => {
         this.usageResourceByPeriod = usage?.length ? usage.map(r => ({...r, date: new Date(r.date), maxHeap: this.instance.resource.maxHeap, diskTotalSpace: this.instance.resource.diskTotalSpace})) : [];
-        this.lastTrace = last[0]?.date;
         this.updatePageTitle();
-        this.selectedPeriod = this.defaultSelectedPeriod();
       }
     });
   }
@@ -317,10 +290,6 @@ export class SupervisionView implements OnInit, OnDestroy {
       title: this.instance.name,
       subtitle: 'Supervision • Serveur'
     });
-  }
-
-  private defaultSelectedPeriod(): {start: Date, end: Date} {
-    return {start: this.getMaxDate(new Date(this.instance.instant * 1000), this.params.start), end: this.getMinDate(this.instance.end ? new Date(this.instance.end * 1000) : new Date(), this.params.end)};
   }
 
   search() {
@@ -400,60 +369,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     });
   }
 
-  onClickPulse() {
-    this._dialog.open(PulseDialogComponent, {
-      width: '1000px',
-      height: '65vh',
-      data: {
-        name: this.instance.name,
-        instance: this.instance.id,
-        instanceStart: new Date(this.instance.instant * 1000),
-        start: this.selectedPeriod.start,
-        end: this.selectedPeriod.end
-      }
-    });
-  }
-
-  /**
-   * Retourne la date maximale entre deux dates
-   * @param date1 Première date
-   * @param date2 Deuxième date
-   * @returns La date la plus récente
-   */
-  getMaxDate(date1: Date, date2: Date): Date {
-    return date1.getTime() > date2.getTime() ? date1 : date2;
-  }
-
-  getMinDate(date1: Date, date2: Date): Date {
-    return date1.getTime() < date2.getTime() ? date1 : date2;
-  }
-
-  private syncChartPeriodBounds(): void {
-    const min = this.params.start?.getTime();
-    const currentMinute = new Date();
-    currentMinute.setSeconds(59, 999);
-    const requestedMax = this.params.end ? this.params.end.getTime() - 1 : undefined;
-    const max = requestedMax != null ? Math.min(requestedMax, currentMinute.getTime()) : undefined;
-
-    [
-      this.USAGE_RESOURCE_BY_PERIOD_LINE,
-      this.USAGE_DISK_BY_PERIOD_LINE,
-    ].forEach((chartConfig) => {
-      chartConfig.options = {
-        ...chartConfig.options,
-        xAxis: {
-          ...(chartConfig.options?.xAxis || {}),
-          min,
-          max,
-          axisLabel: {
-            ...(chartConfig.options?.xAxis as any)?.axisLabel
-          }
-        }
-      };
-    });
-  }
-
-
   onServerChange(){
     if(this.filtredInstances.length > 0) {
       const lastInstance = this.filtredInstances.reduce((a, b) => (a.start > b.start ? a : b), this.filtredInstances[0]);
@@ -463,27 +378,5 @@ export class SupervisionView implements OnInit, OnDestroy {
 
   get filtredInstances(){
     return this.instances.filter(s => s.appName == this.formGroup.controls.server?.value);
-  }
-
-  isDefaultPeriod(): boolean {
-    return isDefaultRelativePeriod(this.period);
-  }
-
-  resetPeriod(): void {
-    const defaultPeriod = getDefaultRelativePeriod();
-    this.period = defaultPeriod;
-    this.patchDateValue(defaultPeriod.start, toDisplayedPeriodEnd(defaultPeriod.end));
-  }
-
-  applyQuickRange(range: PeriodQuickRange): void {
-    let period;
-    if (range === 'yesterday') {
-      const dates = getQuickRangeDates(range);
-      period = new IPeriod(dates.start, dates.end);
-    } else {
-      period = getQuickRangeStep(range);
-    }
-    this.period = period;
-    this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
   }
 }
