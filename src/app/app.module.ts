@@ -32,8 +32,8 @@ import { InstanceComponent } from './views/detail/instance/instance.component';
 import { NavbarComponent } from './components/navbar/navbar.component';
 import { AboutDialogComponent } from './components/about/about-dialog.component';
 import { AddEnvironmentDialogComponent } from './components/environment/add-environment-dialog.component';
-import { ServerSupervisionView } from "./views/supervision/server-supervision/server-supervision.view";
-import { ServerActivityView } from "./views/supervision/server-activity/server-activity.view";
+import { SupervisionView } from "./views/supervision/supervision.view";
+import { DiagnosticView } from "./views/diagnostic/diagnostic.view";
 import { RequestKpiView } from "./views/kpi/request/request-kpi.view";
 import { SessionKpiView } from "./views/kpi/session/session-kpi.view";
 import { CompareView } from "./views/compare/compare.view";
@@ -216,12 +216,12 @@ const routes: Route[] = [
       },
       {
         path: 'diagnostic',
-        component: ServerActivityView,
+        component: DiagnosticView,
         title: 'Diagnostic'
       },
       {
         path: 'supervision/server/:instance',
-        component: ServerSupervisionView,
+        component: SupervisionView,
         title: 'Supervision • Application'
       },
       {

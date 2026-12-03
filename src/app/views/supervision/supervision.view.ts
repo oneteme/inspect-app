@@ -3,20 +3,20 @@ import {ActivatedRoute} from "@angular/router";
 import {DecimalPipe} from "@angular/common";
 import {combineLatest, EMPTY, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {TraceService} from "../../../service/trace.service";
-import {InstanceEnvironment} from "../../../model/trace.model";
-import {MachineUsageService} from "../../../service/jquery/resource-usage.service";
+import {TraceService} from "../../service/trace.service";
+import {InstanceEnvironment} from "../../model/trace.model";
+import {MachineUsageService} from "../../service/jquery/resource-usage.service";
 import {ChartProvider, field} from "@oneteme/jquery-core";
-import {InstanceTraceService} from "../../../service/jquery/instance-trace.service";
+import {InstanceTraceService} from "../../service/jquery/instance-trace.service";
 import {MatDialog} from "@angular/material/dialog";
-import {EnvRouter} from "../../../service/router.service";
-import {InstanceService} from "../../../service/jquery/instance.service";
+import {EnvRouter} from "../../service/router.service";
+import {InstanceService} from "../../service/jquery/instance.service";
 import {
-  ServerInstanceSelectorDialogComponent
-} from "../_component/server-instance-selector-dialog/server-instance-selector-dialog.component";
+  InstanceSelectorDialogComponent
+} from "./component/instance-selector-dialog/instance-selector-dialog.component";
 import {MatSnackBar} from "@angular/material/snack-bar";
-import {PulseDialogComponent} from "../../../shared/_component/pulse/dialog/pulse-dialog.component";
-import {PageTitleService} from '../../../service/page-title.service';
+import {PulseDialogComponent} from "../../shared/_component/pulse/dialog/pulse-dialog.component";
+import {PageTitleService} from '../../service/page-title.service';
 import {
   DEFAULT_PERIOD_QUICK_RANGES,
   getDefaultRelativePeriod,
@@ -25,15 +25,15 @@ import {
   isDefaultRelativePeriod,
   PeriodQuickRange,
   toDisplayedPeriodEnd
-} from '../../../shared/period-filter';
-import {IPeriod, IStep, IStepFrom} from '../../../model/conf.model';
-import {shallowEqual} from '../../search/session/rest/search-rest.view';
+} from '../../shared/period-filter';
+import {IPeriod, IStep, IStepFrom} from '../../model/conf.model';
+import {shallowEqual} from '../search/session/rest/search-rest.view';
 
 @Component({
-  templateUrl: './server-supervision.view.html',
-  styleUrls: ['./server-supervision.view.scss']
+  templateUrl: './supervision.view.html',
+  styleUrls: ['./supervision.view.scss']
 })
-export class ServerSupervisionView implements OnInit, OnDestroy {
+export class SupervisionView implements OnInit, OnDestroy {
   private readonly _router = inject(EnvRouter);
   private readonly _activatedRoute = inject(ActivatedRoute);
   private readonly _traceService = inject(TraceService);
@@ -380,7 +380,7 @@ export class ServerSupervisionView implements OnInit, OnDestroy {
   }
 
   openInstanceSelector() {
-    const dialogRef = this._dialog.open(ServerInstanceSelectorDialogComponent, {
+    const dialogRef = this._dialog.open(InstanceSelectorDialogComponent, {
       width: '500px',
       data: {
         servers: this.servers,

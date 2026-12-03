@@ -32,11 +32,11 @@ import {DetailRequestView} from "./detail/request/detail-request.view";
 import {DetailRestView} from "./detail/request/rest/detail-rest.view";
 import {MailTableComponent} from "./detail/request/smtp/_component/mail-table/mail-table.component";
 import {
-  ServerInstanceSelectorDialogComponent
-} from "./supervision/_component/server-instance-selector-dialog/server-instance-selector-dialog.component";
-import {ServerSupervisionView} from "./supervision/server-supervision/server-supervision.view";
-import {ServerActivityView} from "./supervision/server-activity/server-activity.view";
-import {DatabaseInfoModalComponent} from "./supervision/_component/database-info-modal/database-info-modal.component";
+  InstanceSelectorDialogComponent
+} from "./supervision/component/instance-selector-dialog/instance-selector-dialog.component";
+import {SupervisionView} from "./supervision/supervision.view";
+import {DiagnosticView} from "./diagnostic/diagnostic.view";
+import {DatabaseInfoDialogComponent} from "./diagnostic/component/database-info-dialog/database-info-dialog.component";
 import {InstanceComponent} from './detail/instance/instance.component';
 import {InstanceTableComponent} from './detail/instance/_component/instance-table/instance-table.component';
 import {ParameterTableComponent} from "./detail/instance/_component/parameter-table/parameter-table.component";
@@ -116,15 +116,15 @@ import {
     CompactNumberPipe,
     SearchRequestView,
     MailTableComponent,
-    ServerInstanceSelectorDialogComponent,
-    ServerSupervisionView,
-    ServerActivityView,
+    InstanceSelectorDialogComponent,
+    SupervisionView,
+    DiagnosticView,
     InstanceComponent,
     InstanceTableComponent,
     ParameterTableComponent,
     DashboardInstancesTableComponent,
     DashboardDetailViewComponent,
-    DatabaseInfoModalComponent,
+    DatabaseInfoDialogComponent,
     BrowserConfigModalComponent,
     DashboardNewComponent,
     DashboardDetailViewNewComponent,

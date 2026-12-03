@@ -6,10 +6,10 @@ import {DatabaseTableInfo} from '../../../../model/request.model';
 import {DATABASE_MODAL_TABLE} from "../../../../shared/_component/table/table.config";
 
 @Component({
-  templateUrl: './database-info-modal.component.html',
-  styleUrls: ['./database-info-modal.component.scss']
+  templateUrl: './database-info-dialog.component.html',
+  styleUrls: ['./database-info-dialog.component.scss']
 })
-export class DatabaseInfoModalComponent implements OnInit, OnDestroy {
+export class DatabaseInfoDialogComponent implements OnInit, OnDestroy {
   private readonly _databaseRequestService = inject(DatabaseRequestService);
   private readonly _destroy$ = new Subject<void>();
 

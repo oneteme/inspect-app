@@ -6,22 +6,22 @@ import {MatDialog} from '@angular/material/dialog';
 import {ChartProvider, field} from '@oneteme/jquery-core';
 import {TableProvider} from '@oneteme/jquery-table';
 import {catchError, EMPTY, finalize, merge, Subject, switchMap, takeUntil, tap} from 'rxjs';
-import {LogEntry} from '../../../model/trace.model';
-import {LogEntryService} from '../../../service/jquery/log-entry.service';
-import {InstanceTraceService, SequenceLossEvent} from '../../../service/jquery/instance-trace.service';
-import {PageTitleService} from '../../../service/page-title.service';
-import {InstanceService} from '../../../service/jquery/instance.service';
+import {LogEntry} from '../../model/trace.model';
+import {LogEntryService} from '../../service/jquery/log-entry.service';
+import {InstanceTraceService, SequenceLossEvent} from '../../service/jquery/instance-trace.service';
+import {PageTitleService} from '../../service/page-title.service';
+import {InstanceService} from '../../service/jquery/instance.service';
 import {
   StacktraceDialogComponent
-} from '../../../shared/_component/exception-display/stacktrace-dialog/stacktrace-dialog.component';
-import {DatabaseInfoModalComponent} from '../_component/database-info-modal/database-info-modal.component';
-import {LOG_TABLE_CONFIG, LOG_SYSTEM_TABLE_CONFIG} from '../../../shared/_component/table/table.config';
-import {app} from '../../../../environments/environment';
-import {getDefaultRelativePeriod} from '../../../shared/period-filter';
-import {IPeriod} from '../../../model/conf.model';
-import {ActivityPeriodGroup, activityPeriodManagement, parseSizeToBytes} from '../../../shared/util';
-import {DatabaseInfo} from "../../../model/request.model";
-import {DatabaseRequestService} from "../../../service/jquery/database-request.service";
+} from '../../shared/_component/exception-display/stacktrace-dialog/stacktrace-dialog.component';
+import {DatabaseInfoDialogComponent} from './component/database-info-dialog/database-info-dialog.component';
+import {LOG_TABLE_CONFIG, LOG_SYSTEM_TABLE_CONFIG} from '../../shared/_component/table/table.config';
+import {app} from '../../../environments/environment';
+import {getDefaultRelativePeriod} from '../../shared/period-filter';
+import {IPeriod} from '../../model/conf.model';
+import {ActivityPeriodGroup, activityPeriodManagement, parseSizeToBytes} from '../../shared/util';
+import {DatabaseInfo} from "../../model/request.model";
+import {DatabaseRequestService} from "../../service/jquery/database-request.service";
 
 interface ActivityFilters {
   namespace: string;
@@ -44,10 +44,10 @@ interface SequenceLossRow {
 }
 
 @Component({
-  templateUrl: './server-activity.view.html',
-  styleUrls: ['./server-activity.view.scss']
+  templateUrl: './diagnostic.view.html',
+  styleUrls: ['./diagnostic.view.scss']
 })
-export class ServerActivityView implements OnDestroy {
+export class DiagnosticView implements OnDestroy {
   private readonly _route = inject(ActivatedRoute);
   private readonly _databaseRequestService = inject(DatabaseRequestService);
   private readonly _router = inject(Router);
@@ -284,7 +284,7 @@ export class ServerActivityView implements OnDestroy {
   }
 
   openDatabaseInfo(): void {
-    this._dialog.open(DatabaseInfoModalComponent, {
+    this._dialog.open(DatabaseInfoDialogComponent, {
       width: '70vw',
       height: '70vh'
     });
