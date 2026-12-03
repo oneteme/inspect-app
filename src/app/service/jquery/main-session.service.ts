@@ -6,10 +6,6 @@ import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
 import {MainSessionDto} from "../../model/request.model";
 import {MainSession} from "../../model/trace.model";
-import {firstOrThrow, msToSeconds} from "./request-detail";
-
-/** Colonnes de la page de détail d'une session principale ; les alias donnent les clés du modèle `MainSession`. */
-const MAIN_SESSION_DETAIL_COLUMNS = 'id,type,start,end,name,user,location,status,instance_env:instanceId,async_duration:asyncDuration,thread:threadName,mask:requestsMask';
 
 /** Colonnes de base de la liste des sessions principales ; l'alias (`colonne:alias`) donne la clé de la réponse. */
 const MAIN_SESSION_LIST_COLUMNS = 'id,location,start,end,user,status,instance.app_name:appName';
@@ -24,7 +20,7 @@ const LAZY_MAIN_SESSION_COLUMNS: Record<string, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class MainSessionService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
@@ -35,9 +31,7 @@ export class MainSessionService {
 
     /** Session principale par identifiant pour la page de détail. */
     getMainSessionDetail(id: string): Observable<MainSession> {
-        return this.getMainSession<any[]>({ 'id.eq': id, select: MAIN_SESSION_DETAIL_COLUMNS }).pipe(
-            map(rows => msToSeconds(firstOrThrow(rows, 'Session introuvable')))
-        );
+        return this.http.get<MainSession>(`${localStorage.getItem('server')}/v3/query/session/main/${id}`);
     }
 
     /** Liste des sessions principales : colonnes de base + colonnes lazy demandées. jquery renvoie start/end en ms, la page les attend en secondes. */
@@ -53,7 +47,7 @@ export class MainSessionService {
     }
 
     getHosts(filters: {start: Date, end: Date, namespace: string, type: string}): Observable<{ host: string }[]> {
-        var args: any = {
+        const args: any = {
             'select': `instance.app_name.distinct:host`,
             'join': 'instance',
             'instance.namespace': filters.namespace,

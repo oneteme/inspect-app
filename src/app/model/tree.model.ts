@@ -96,10 +96,8 @@ export class RestServerNode implements Node<Label>{
   }
 
   formatLink(field: Label): string {
-    switch (field) {
-      case Label.STATUS_EXCEPTION: return (this.nodeObject.status!= null ? this.nodeObject.status.toString():"?")+ (this.nodeObject?.exception ? ': ' + (this.nodeObject?.exception?.type || this.nodeObject?.exception?.message ):'');
-      default: return '';
-    }
+    if (field !== Label.STATUS_EXCEPTION) return '';
+    return (this.nodeObject.status!= null ? this.nodeObject.status.toString():"?")+ (this.nodeObject?.exception ? ': ' + (this.nodeObject?.exception?.type || this.nodeObject?.exception?.message ):'');
   }
 }
 
@@ -131,15 +129,11 @@ export class MainServerNode implements Node<Label> {
   }
 
   formatLink(field: Label): string {
-    switch (field) {
-      case Label.STATUS_EXCEPTION: {
-        if(this.nodeObject.exception != null) {
-          return "KO: " + (this.nodeObject.exception.type || this.nodeObject.exception.message);
-        }
-        return "OK";
-      }
-      default: return '';
+    if (field !== Label.STATUS_EXCEPTION) return '';
+    if(this.nodeObject.exception != null) {
+      return "KO: " + (this.nodeObject.exception.type || this.nodeObject.exception.message);
     }
+    return "OK";
   }
 
 }
@@ -236,7 +230,10 @@ export class JdbcRequestNode implements Node<Label>, Link<Label> {
         return formatDuration(this.nodeObject.end - this.nodeObject.start || null);
       }
       case Label.METHOD_RESOURCE: return `${this.nodeObject?.command || '?'} /${this.nodeObject?.schema || '?'}`;
-      case Label.SIZE_COMPRESSION: return this.nodeObject?.count < 0 ? '0': this.nodeObject?.count!= undefined? this.nodeObject?.count.toString() : '?';
+      case Label.SIZE_COMPRESSION: {
+        if (this.nodeObject?.count < 0) return '0';
+        return this.nodeObject?.count!= undefined ? this.nodeObject?.count.toString() : '?';
+      }
       case Label.PROTOCOL_SCHEME: return "JDBC/Basic"
       case Label.STATUS_EXCEPTION: return getStatusDisplay(this.nodeObject, 'text');
       case Label.USER: return `${this.nodeObject.user || '?'}`;
@@ -350,7 +347,10 @@ export class MailRequestNode implements Node<Label>, Link<Label> {
         return formatDuration(this.nodeObject.end - this.nodeObject.start || null);
       }
       case Label.METHOD_RESOURCE: return this.nodeObject?.command || '?'
-      case Label.SIZE_COMPRESSION: return this.nodeObject?.count < 0 ? '0': this.nodeObject?.count!= undefined? this.nodeObject?.count.toString() : '?';
+      case Label.SIZE_COMPRESSION: {
+        if (this.nodeObject?.count < 0) return '0';
+        return this.nodeObject?.count!= undefined ? this.nodeObject?.count.toString() : '?';
+      }
       case Label.PROTOCOL_SCHEME: return "SMTP/Basic"
       case Label.STATUS_EXCEPTION: return this.nodeObject.exception && 'KO:' + this.nodeObject.exception?.type || 'OK'
       case Label.USER: return `${this.nodeObject.user || '?'}`;
@@ -514,9 +514,9 @@ export class TreeGraph {
 
 
   constructor(
-    private graph: any,
-    private parent: any,
-    private layout: any) { }
+    private readonly graph: any,
+    private readonly parent: any,
+    private readonly layout: any) { }
 
 
   public get _graph() {
@@ -647,7 +647,7 @@ export class TreeGraph {
 
   groupBy<T>(array: T[], fn: (o: T) => any): { [name: string]: T[] } {
     return array.reduce((acc: any, item: any) => {
-      var id = fn(item);
+      const id = fn(item);
       if(id){
         if (!acc[id]) {
           acc[id] = [];

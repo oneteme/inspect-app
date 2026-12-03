@@ -66,13 +66,13 @@
                             </div>
                         </div>
                         <div class="top-right">
-                            <div [matTooltip]="config.deviceConnectivity != 'unknown' ? 'Réseau' : 'Réseau inconnu'"
+                            <div [matTooltip]="config.deviceConnectivity !== 'unknown' ? 'Réseau' : 'Réseau inconnu'"
                                  class="connectivity-badge">
-                                <mat-icon *ngIf="config.deviceConnectivity != 'unknown'"
+                                <mat-icon *ngIf="config.deviceConnectivity !== 'unknown'"
                                           fontSet="material-symbols-outlined">
                                     signal_cellular_{{ config.connectivityQuality }}_bar
                                 </mat-icon>
-                                <mat-icon *ngIf="config.deviceConnectivity == 'unknown'"
+                                <mat-icon *ngIf="config.deviceConnectivity === 'unknown'"
                                           fontSet="material-symbols-outlined">
                                     signal_wifi_statusbar_not_connected
                                 </mat-icon>

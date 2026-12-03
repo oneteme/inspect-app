@@ -9,13 +9,8 @@ import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {IPeriod, IStep, IStepFrom, QueryParams} from "../../../../model/conf.model";
 import {EnvRouter} from "../../../../service/router.service";
 import {ActivatedRoute, Params} from "@angular/router";
-import {
-    getDefaultRelativePeriod, getQuickRangeDates, getQuickRangeStep,
-    isDefaultRelativePeriod, PERIOD_QUICK_RANGES, PeriodQuickRange,
-    toDisplayedPeriodEnd
-} from "../../../../shared/period-filter";
 import {app} from "../../../../../environments/environment";
-import {extractPeriod} from "../../../../shared/util";
+import {extractPeriod, toArrayParam} from "../../../../shared/util";
 import {Constants, EVENT_LOG, EVENT_USER} from "../../../constants";
 import {InstanceService} from "../../../../service/jquery/instance.service";
 import {Location} from "@angular/common";
@@ -46,7 +41,6 @@ export class SearchMainEventView {
     readonly sessionLinkIcon = this._activatedRoute.snapshot.data['isLogRoute']
         ? 'move_up'
         : 'link';
-    readonly periodQuickRanges = PERIOD_QUICK_RANGES;
     serverNameIsLoading = true;
     nameDataList: any[];
     events: SessionEventDto[];
@@ -92,10 +86,10 @@ export class SearchMainEventView {
                     subtitle: this._activatedRoute.snapshot.data['isLogRoute'] ? Constants.MAPPING_TYPE['log'].subtitle : Constants.MAPPING_TYPE['user'].subtitle,
                 });
                 const typeParam = params.type || params.rangestatus;
-                const types = !typeParam ? [] : Array.isArray(typeParam) ? typeParam : [typeParam];
+        const types = toArrayParam(typeParam);
                 const isLogRoute = this._activatedRoute.snapshot.data['isLogRoute'];
                 this.filters = isLogRoute ? [...this._baseFilters] : [...this._userFilters];
-                if (params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace || app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server], null, null, types);
+                if (params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, null, types);
                 if (!params.start && !params.end) {
                     let period;
                     if (params.step && params.from) {
@@ -103,7 +97,7 @@ export class SearchMainEventView {
                     } else if (params.step) {
                         period = new IStep(Number(params.step));
                     }
-                    this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server], null, null, types);
+                    this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, null, types);
                 }
                 if (params.q) {
                     this.queryParams.optional = {q: params.q};
@@ -192,7 +186,7 @@ export class SearchMainEventView {
     search() {
         if (this.serverFilterForm.valid) {
             if (!shallowEqual(this._activatedRoute.snapshot.queryParams, this.queryParams.buildParams())) {
-                this._router.navigate([], {
+                void this._router.navigate([], {
                     relativeTo: this._activatedRoute,
                     queryParams: this.queryParams.buildParams()
                 });
@@ -224,20 +218,6 @@ export class SearchMainEventView {
     }
 
 
-    onChangeStart(event) {
-        this.serverFilterForm.controls.dateRangePicker.controls.end.updateValueAndValidity({onlySelf: true})
-        let start = this.serverFilterForm.controls.dateRangePicker.controls.start.value;
-        let end = this.serverFilterForm.controls.dateRangePicker.controls.end.value || null;
-        this.queryParams.period = new IPeriod(start, end);
-    }
-
-    onChangeEnd(event) {
-        this.serverFilterForm.controls.dateRangePicker.controls.start.updateValueAndValidity({onlySelf: true})
-        let start = this.serverFilterForm.controls.dateRangePicker.controls.start.value || null;
-        let end = this.serverFilterForm.controls.dateRangePicker.controls.end.value;
-        this.queryParams.period = new IPeriod(start, end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null);
-    }
-
     onChangeServer($event) {
         this.queryParams.appname = this.serverFilterForm.controls.appname.value;
     }
@@ -249,28 +229,6 @@ export class SearchMainEventView {
             color: string,
             value: any
         }) => f.value);
-    }
-
-    isDefaultPeriod(): boolean {
-        return isDefaultRelativePeriod(this.queryParams?.period);
-    }
-
-    resetPeriod(): void {
-        const defaultPeriod = getDefaultRelativePeriod();
-        this.queryParams.period = defaultPeriod;
-        this.patchDateValue(defaultPeriod.start, toDisplayedPeriodEnd(defaultPeriod.end));
-    }
-
-    applyQuickRange(range: PeriodQuickRange): void {
-        let period;
-        if (range === 'yesterday') {
-            const dates = getQuickRangeDates(range);
-            period = new IPeriod(dates.start, dates.end);
-        } else {
-            period = getQuickRangeStep(range);
-        }
-        this.queryParams.period = period;
-        this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
     }
 
     patchTypeValue(types: any[]): void {

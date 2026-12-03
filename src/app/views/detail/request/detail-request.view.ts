@@ -1,4 +1,4 @@
-import {Component, ComponentFactoryResolver, OnInit, ViewContainerRef} from "@angular/core";
+import {Component, OnInit, ViewContainerRef} from "@angular/core";
 import {ActivatedRoute} from "@angular/router";
 import {DetailComponentResolverService} from "./detail-component-resolver.service";
 
@@ -7,9 +7,9 @@ import {DetailComponentResolverService} from "./detail-component-resolver.servic
 })
 export class DetailRequestView implements OnInit {
   constructor(
-    private route: ActivatedRoute,
-    private componentResolver: DetailComponentResolverService,
-    private viewContainerRef: ViewContainerRef
+    private readonly route: ActivatedRoute,
+    private readonly componentResolver: DetailComponentResolverService,
+    private readonly viewContainerRef: ViewContainerRef
   ) {}
 
   ngOnInit(): void {

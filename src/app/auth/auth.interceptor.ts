@@ -15,8 +15,8 @@ import { resolvedAuth } from './auth-code-flow.config';
 export class AuthInterceptor implements HttpInterceptor {
 
     constructor(
-        private authService: AuthService,
-        private router: Router
+        private readonly authService: AuthService,
+        private readonly router: Router
     ) {}
 
     intercept(

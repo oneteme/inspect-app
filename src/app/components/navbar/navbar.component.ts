@@ -8,7 +8,7 @@ import { MatMenuTrigger } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
 import { AboutDialogComponent } from '../about/about-dialog.component';
 import { AddEnvironmentDialogComponent } from '../environment/add-environment-dialog.component';
-import {app, auth, environment} from 'src/environments/environment';
+import {app, auth} from 'src/environments/environment';
 import { Constants } from '../../views/constants';
 import { EnvRouter } from '../../service/router.service';
 import { InstanceService } from '../../service/jquery/instance.service';
@@ -132,14 +132,13 @@ export class NavbarComponent implements OnInit, OnDestroy {
         .pipe(distinctUntilChanged((prev, curr) => prev === curr))
         .subscribe({
           next: value => {
-            this._envRouter.navigate([], {
+            void this._envRouter.navigate([], {
               queryParamsHandling: 'merge',
               queryParams: { namespace: value }
             });
           }
         })
-    );
-    this.subscriptions.push(
+    ,
       this._activatedRoute.queryParams.subscribe({
         next: () => {
           const namespaceParam = this._activatedRoute.snapshot.queryParams['namespace'] || app.defaultNamespace;

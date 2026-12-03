@@ -1,12 +1,11 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from "../../../../service/page-title.service";
 import {ActivatedRoute} from "@angular/router";
-import {Location} from "@angular/common";
 import {catchError, combineLatest, defer, finalize, map, merge, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {Utils} from "../../../../shared/util";
 import {EnvRouter} from "../../../../service/router.service";
-import {MainSessionView, RequestType, RestSessionView} from "../../../../model/request.model";
+import {RequestType, RestSessionView} from "../../../../model/request.model";
 import {HttpSessionStage, InstanceEnvironment} from "../../../../model/trace.model";
 import {MatDialog} from "@angular/material/dialog";
 import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/pulse-dialog.component";
@@ -23,7 +22,7 @@ import {RestSessionService} from "../../../../service/jquery/rest-session.servic
 import {InstanceService} from "../../../../service/jquery/instance.service";
 import {SessionParentService} from "../../../../service/jquery/session-parent.service";
 import {SessionRequestType} from "../_component/detail-session.component";
-import {childRequestCriteria, storeLazyColumns} from "../_component/detail-session-requests";
+import {storeLazyColumns} from "../_component/detail-session-requests";
 
 @Component({
     templateUrl: './detail-session-rest.view.html',
@@ -92,12 +91,12 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
                                 this.loadSessionExceptions(this.session),
                                 this._restSessionService.getRestSessionStages(this.session.id).pipe(map(d=>(this.session.httpSessionStages=d))),
                                 this.session.linked ? defer(() => { this.parentLoading = true; return this._sessionParentService.getSessionParent(RequestType.REST, this.session.id).pipe(catchError(() => of(null)), finalize(()=>(this.parentLoading = false)), map(d => this.sessionParent = d))}) : of(),
-                                (this.session.requestsMask & 4) > 0 ? defer(()=> {this.session.restRequests = []; return this._restRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.rest ?? []).pipe(map(d=>(this.session.restRequests=d)))}) : of(),
-                                (this.session.requestsMask & 2) > 0 ? defer(()=> {this.session.databaseRequests = []; return this._databaseRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.database ?? []).pipe(map(d=>(this.session.databaseRequests=d)))}) : of(),
-                                (this.session.requestsMask & 1) > 0 ? defer(()=> {this.session.localRequests = []; return this._localRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.local ?? []).pipe(map(d=>(this.session.localRequests=d)))}) : of(),
-                                (this.session.requestsMask & 8) > 0 ? defer(()=> {this.session.ftpRequests = []; return this._ftpRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.ftp ?? []).pipe(map(d=>(this.session.ftpRequests=d)))}) : of(),
-                                (this.session.requestsMask & 16) > 0 ? defer(()=> {this.session.mailRequests = []; return this._smtpRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.smtp ?? []).pipe(map(d=>(this.session.mailRequests=d)))}) : of(),
-                                (this.session.requestsMask & 32) > 0 ? defer(()=> {this.session.ldapRequests = []; return this._ldapRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.ldap ?? []).pipe(map(d=>(this.session.ldapRequests=d)))}) : of(),
+                                (this.session.requestsMask & 4) > 0 ? defer(()=> {this.session.restRequests = []; return this._restRequestService.getRequestsBySession(this.session.id, this._lazyColumns.rest).pipe(map(d=>(this.session.restRequests=d)))}) : of(),
+                                (this.session.requestsMask & 2) > 0 ? defer(()=> {this.session.databaseRequests = []; return this._databaseRequestService.getRequestsBySession(this.session.id, this._lazyColumns.database).pipe(map(d=>(this.session.databaseRequests=d)))}) : of(),
+                                (this.session.requestsMask & 1) > 0 ? defer(()=> {this.session.localRequests = []; return this._localRequestService.getRequestsBySession(this.session.id).pipe(map(d=>(this.session.localRequests=d)))}) : of(),
+                                (this.session.requestsMask & 8) > 0 ? defer(()=> {this.session.ftpRequests = []; return this._ftpRequestService.getRequestsBySession(this.session.id, this._lazyColumns.ftp).pipe(map(d=>(this.session.ftpRequests=d)))}) : of(),
+                                (this.session.requestsMask & 16) > 0 ? defer(()=> {this.session.mailRequests = []; return this._smtpRequestService.getRequestsBySession(this.session.id, this._lazyColumns.smtp).pipe(map(d=>(this.session.mailRequests=d)))}) : of(),
+                                (this.session.requestsMask & 32) > 0 ? defer(()=> {this.session.ldapRequests = []; return this._ldapRequestService.getRequestsBySession(this.session.id, this._lazyColumns.ldap).pipe(map(d=>(this.session.ldapRequests=d)))}) : of(),
                                 (this.session.requestsMask & 1024) > 0 ? this.loadSessionEvents(this.session) : of()
                             )
                         }))
@@ -161,8 +160,8 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
     }
 
     navigate(event: MouseEvent) {
-        var start = new Date(this.session.start * 1000);
-        var end = this.session.end ? new Date(this.session.end * 1000) : new Date();
+        const start = new Date(this.session.start * 1000);
+        const end =  this.session.end ? new Date(this.session.end * 1000) : new Date();
         this._router.navigateOnClick(event, ['/kpi/session', 'rest'], { queryParams: {host: this.instance?.name, namespace: this.instance?.namespace, start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(), end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()} });
     }
 

@@ -101,9 +101,9 @@ export class Utils {
         const secondString = `${remainingSeconds}s`
 
         if (hours > 0) {
-            return `${hourString}, ${minuteString || '0 min'} ${secondString && `: ${secondString}`}`
+            return `${hourString}, ${minuteString || '0 min'} ${secondString ? ': ' + secondString : ''}`
         } else if (!hours && minutes > 0) {
-            return `${minuteString} ${secondString && `: ${secondString}`}`
+            return `${minuteString} ${secondString ? ': ' + secondString : ''}`
         }
 
         return secondString
@@ -137,7 +137,7 @@ export class Utils {
 
 export function groupingBy(arr: any[], field: string): {[key: string]: any[]} {
     return arr.reduce((acc, o) => {
-        var key = o[field];
+        const key = o[field];
         if (!acc[key]) {
             acc[key] = [];
         }
@@ -149,7 +149,7 @@ export function groupingBy(arr: any[], field: string): {[key: string]: any[]} {
 export function recreateDate(chartGroup: string, row: any, start: Date): {start: Date, end: Date} {
     switch (chartGroup) {
         case "hour": {
-            const hour = parseInt(row['date']);
+            const hour = Number.parseInt(row['date']);
             const startDate = new Date(start);
             const endDate = new Date(startDate);
             startDate.setHours(hour, 0, 0, 0);
@@ -205,7 +205,7 @@ function isSameLocalDay(a: Date, b: Date): boolean {
 }
 
 export function periodManagement(start: Date, end: Date): string {
-    var dayDiff = (end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000);
+    const dayDiff = (end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000);
 
     // Une fenêtre de moins de 24 h à cheval sur deux jours garde les jours : les heures ne doivent pas fusionner.
     if (dayDiff <= 1 && isSameLocalDay(start, new Date(end.getTime() - 1))) { // 24 heures
@@ -240,14 +240,14 @@ export const formatters: any = {
 
     year: function byYear(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
-            var date = new Date(e['date'], 0);
+            const date = new Date(e['date'], 0);
             e[nameOutput] = _datePipe.transform(date, 'y');
         });
     },
 
     month: function byMonth(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
-            var date = new Date(e['year'], e['date'] - 1, 1);
+            const date = new Date(e['year'], e['date'] - 1, 1);
             e[nameOutput] = _datePipe.transform(date, 'MMM yy');
         });
     },
@@ -280,7 +280,7 @@ export const formatters: any = {
 
     hour: function byHour(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
-            var date = new Date(2000, 1, 1, e['date']);
+            const date = new Date(2000, 1, 1, e['date']);
             e[nameOutput] = _datePipe.transform(date, 'shortTime');
         });
     }
@@ -325,9 +325,8 @@ export interface PeriodGranularityState {
 /** Chaque menu garde sa propre variante ; une variante non choisie vaut « Automatique ». */
 export function resolvePeriodGranularities(state: PeriodGranularityState, start: Date, end: Date): PeriodGranularities {
     const axisIsDate = state.selectedX === 'date' || state.selectedGroupBy === 'date';
-    const axisOption = state.selectedX === 'date'
-        ? state.selectedXOption
-        : (state.selectedGroupBy === 'date' ? state.selectedGroupByOption : undefined);
+    const groupByOption = state.selectedGroupBy === 'date' ? state.selectedGroupByOption : undefined;
+    const axisOption = state.selectedX === 'date' ? state.selectedXOption : groupByOption;
     const axis = resolvePeriodGranularity(axisOption, start, end);
     const filter = resolvePeriodGranularity(state.selectedSliceOptions?.['date'], start, end);
     // Le filtre Date→Heure reste en couples jour/heure (cf. dateHourCriteria) ; un axe Date en « Automatique » suit ce bucket composite.
@@ -395,7 +394,7 @@ export function mapParams(filters: Filter[], filter: FilterMap) {
 
 export function extractInfo(filterKey: string) {
     const r = /^(.*?)__(.*)$/;
-    const match = filterKey.match(r);
+    const match = r.exec(filterKey);
     if (match) {
         return {
             controlName: match[1],
@@ -407,6 +406,13 @@ export function extractInfo(filterKey: string) {
 
 export function getElapsedTime(end: number, start: number) {
     return end - start;
+}
+
+export function toArrayParam(value: any): any[] {
+    if (!value) {
+        return [];
+    }
+    return Array.isArray(value) ? value : [value];
 }
 
 export function extractPeriod(regPeriod: string, name: string){
@@ -432,7 +438,8 @@ export function getErrorClassName(o:any): string{
 export function groupByField(arr: any[], field: string): {[key: string]: any[]}{
     return arr.reduce((acc: {[key: string]: any[]}, o)=> {
         let key: string = o[field];
-        (acc[key] = acc[key] || []).push(o);
+        acc[key] = acc[key] || [];
+        acc[key].push(o);
         return acc;
     }, {});
 }
@@ -457,7 +464,7 @@ export function getDataForRange(items: any[], start: number, end: number) {
 
 
 export function groupByColor<T>(array: T[], fn: (o: T) => any): { [name: string]: T[] } { // todo : refacto
-  var colors = ["#4f46e5", "#0891b2", "#059669", "#d97706", "#e11d48"];
+  const colors = ["#4f46e5", "#0891b2", "#059669", "#d97706", "#e11d48"];
   let i = 0;
   return array.reduce((acc: any, item: any) => {
     let id = fn(item);
@@ -474,7 +481,7 @@ export function groupByColor<T>(array: T[], fn: (o: T) => any): { [name: string]
   }, {})
 }
 
-export function   getStringOrCall(o?: any | (() => any)) {
+export function   getStringOrCall(o?: any) {
     return typeof o === "function" ? o() : o;
 }
 

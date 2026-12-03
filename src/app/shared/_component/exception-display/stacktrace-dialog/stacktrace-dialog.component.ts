@@ -60,8 +60,9 @@ export class StacktraceDialogComponent {
       }
     }
 
+    const messageSuffix = exception.message != null ? ': ' + exception.message : '';
     const header = exception.type
-        ? exception.type + (exception.message != null ? ': ' + exception.message : '')
+        ? exception.type + messageSuffix
         : exception.message ?? '';
     const lines: StacktraceLine[] = [
       {text: (parentRows ? 'Caused by: ' : '') + header},
@@ -82,9 +83,10 @@ export class StacktraceDialogComponent {
 
   private formatFrame(row: StackTraceRow): string {
     const fileName = this.getFileName(row);
-    const location = row.lineNumber === -2 ? 'Native Method'
-        : fileName == null ? 'Unknown Source'
-        : fileName + (row.lineNumber >= 0 ? ':' + row.lineNumber : '');
+    let location: string;
+    if (row.lineNumber === -2) location = 'Native Method';
+    else if (fileName == null) location = 'Unknown Source';
+    else location = fileName + (row.lineNumber >= 0 ? ':' + row.lineNumber : '');
     return row.className + '.' + row.methodName + '(' + location + ')';
   }
 

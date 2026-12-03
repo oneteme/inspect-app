@@ -3,14 +3,11 @@ import {HttpClient} from "@angular/common/http";
 import {map, Observable} from "rxjs";
 import {LastServerStart} from "src/app/model/jquery.model";
 import {InspectCollectorConfiguration, InstanceEnvironment} from "../../model/trace.model";
-import {firstOrThrow, msToSeconds, parseJsonField} from "./request-detail";
-
-/** Colonnes de la page de détail d'une instance ; les alias donnent les clés du modèle `InstanceEnvironment`. */
-const INSTANCE_DETAIL_COLUMNS = 'id,type,start,end,app_name:name,version,address,os,re,user,collector,branch,hash,namespace,environement:env,resource,configuration,additionalProperties';
+import {parseJsonField} from "./request-detail";
 
 @Injectable({providedIn: 'root'})
 export class InstanceService {
-  constructor(private http: HttpClient) {
+  constructor(private readonly http: HttpClient) {
 
   }
 
@@ -19,20 +16,9 @@ export class InstanceService {
     return this.http.get<T>(url, {params: params});
   }
 
-  /** Instance par identifiant pour la page de détail ; `instant` reprend le début en secondes, comme dans le modèle. */
+  /** Instance par identifiant pour la page de détail. */
   getInstanceDetail(id: string): Observable<InstanceEnvironment> {
-    return this.getInstance<any[]>({'id.eq': id, select: INSTANCE_DETAIL_COLUMNS}).pipe(
-      map(rows => {
-        const row = msToSeconds(firstOrThrow(rows, 'Instance introuvable'));
-        return {
-          ...row,
-          instant: row.start,
-          resource: parseJsonField(row.resource),
-          configuration: parseJsonField(row.configuration),
-          additionalProperties: parseJsonField(row.additionalProperties)
-        };
-      })
-    );
+    return this.http.get<InstanceEnvironment>(`${localStorage.getItem('server')}/v3/query/instance/${id}`);
   }
 
   getNamespaces(): Observable<{ namespace: string }[]> {

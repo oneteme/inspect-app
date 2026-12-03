@@ -34,19 +34,7 @@
 }
 
 .activity-reports {
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
-  padding-top: 16px;
-
-  .kpi-chart-header {
-    height: auto;
-    padding: 0 0 12px;
-  }
-
-  .tabs-container {
-    width: 100%;
-    min-width: 0;
-    padding: 0;
-  }
+  grid-column: 1 / -1;
 
   jquery-table {
     display: flex;

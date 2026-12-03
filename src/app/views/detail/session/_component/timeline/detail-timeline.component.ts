@@ -142,9 +142,9 @@ export class DetailTimelineComponent implements OnChanges {
     }
 
     private getFilteredArray(): any[] {
-        const alwaysVisible = ['session-stage', 'log'];
+        const alwaysVisible = new Set(['session-stage', 'log']);
         return this.dataArray.filter(c =>
-            (alwaysVisible.includes(c.typeTimeline) || this.activeFilters.has(c.typeTimeline))
+            (alwaysVisible.has(c.typeTimeline) || this.activeFilters.has(c.typeTimeline))
             && this.matchesSearch(c)
         );
     }

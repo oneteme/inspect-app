@@ -16,7 +16,7 @@ const LAZY_SESSION_EVENT_COLUMNS: Record<string, string> = {
 export class SessionEventService {
     server = `${localStorage.getItem('server')}/v3/query`;
 
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
     }
 
     getUserActionsByUser(user: string, date: Date, offset?: number, limit?: number): Observable<AnalyticDto[]> {

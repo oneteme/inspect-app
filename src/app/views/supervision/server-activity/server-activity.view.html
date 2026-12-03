@@ -3,8 +3,8 @@
     <mat-form-field class="no-subscript md-3 period-wide period-field" appearance="outline">
       <mat-label>Période</mat-label>
       <mat-date-range-input [formGroup]="formGroup.controls.range" [rangePicker]="picker">
-        <input matStartDate formControlName="start" placeholder="Date début">
-        <input matEndDate formControlName="end" placeholder="Date fin">
+        <input matStartDate aria-label="Date de début" formControlName="start" placeholder="Date début">
+        <input matEndDate aria-label="Date de fin" formControlName="end" placeholder="Date fin">
       </mat-date-range-input>
       <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
       <mat-date-range-picker #picker></mat-date-range-picker>
@@ -41,7 +41,7 @@
         </div>
         <span class="kpi-chart-badge" *ngIf="isLoadingDatabaseInfo" matTooltip="Chargement...">...</span>
         <div class="kpi-chart-badge database" *ngIf="!isLoadingDatabaseInfo">
-            <span class="kpi-chart-badge database" (click)="openDatabaseInfo()" matTooltip="Nom du schéma : {{ schemaName }}&#10;Volume : {{ schemaSizeMb }}&#10;Volume de la base : {{ databaseSizeMb }}"> Stockage : {{ databaseRatio }}</span>
+            <span class="kpi-chart-badge database" (click)="openDatabaseInfo()" (keydown.enter)="openDatabaseInfo()" tabindex="0" role="button" matTooltip="Nom du schéma : {{ schemaName }}&#10;Volume : {{ schemaSizeMb }}&#10;Volume de la base : {{ databaseSizeMb }}"> Stockage : {{ databaseRatio }}</span>
         </div>
       </div>
       <div class="kpi-chart-body">

@@ -1,11 +1,9 @@
-import {Component, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
-import {MatPaginator} from '@angular/material/paginator';
-import {MatSort} from '@angular/material/sort'
 import {Location} from '@angular/common';
 import {ActivatedRoute, Params} from '@angular/router';
 import {combineLatest, debounceTime, finalize, Observable, Subscription} from 'rxjs';
-import {extractPeriod} from 'src/app/shared/util';
+import {extractPeriod, toArrayParam} from 'src/app/shared/util';
 import {app} from 'src/environments/environment';
 import {Constants, STATUS} from '../../constants';
 import {EnvRouter} from "../../../service/router.service";
@@ -127,7 +125,7 @@ export class SearchRequestView implements OnInit, OnDestroy {
             title: (Constants.REQUEST_MAPPING_TYPE[this.params.type]?.title || this.params.type) + ' • Suivi',
             subtitle: Constants.REQUEST_MAPPING_TYPE[this.params.type]?.subtitle
           });
-          if(queryParams.start && queryParams.end) this.queryParams = new QueryParams(new IPeriod(new Date(queryParams.start), new Date(queryParams.end)), queryParams.namespace ||  app.defaultNamespace,null,!queryParams.host ? [] : Array.isArray(queryParams.host) ? queryParams.host : [queryParams.host],!queryParams.rangestatus ? []: Array.isArray(queryParams.rangestatus) ? queryParams.rangestatus : [queryParams.rangestatus] )
+          if(queryParams.start && queryParams.end) this.queryParams = new QueryParams(new IPeriod(new Date(queryParams.start), new Date(queryParams.end)), queryParams.namespace ||  app.defaultNamespace,null,toArrayParam(queryParams.host),toArrayParam(queryParams.rangestatus) )
           if(!queryParams.start && !queryParams.end){
             let period;
             if(queryParams.step && queryParams.from){
@@ -135,7 +133,7 @@ export class SearchRequestView implements OnInit, OnDestroy {
             } else if(queryParams.step){
               period = new IStep(Number(queryParams.step));
             }
-            this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), queryParams.namespace || app.defaultNamespace, null, !queryParams.host ? [] : Array.isArray(queryParams.host) ? queryParams.host : [queryParams.host],!queryParams.rangestatus ? [/*this.seviceType[this.params.type].filters[0].value*/]: Array.isArray(queryParams.rangestatus) ? queryParams.rangestatus : [queryParams.rangestatus] );
+            this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), queryParams.namespace || app.defaultNamespace, null, toArrayParam(queryParams.host), toArrayParam(queryParams.rangestatus));
           }
           if(queryParams.q){
             this.queryParams.optional = { 'q': queryParams.q };
@@ -165,7 +163,7 @@ export class SearchRequestView implements OnInit, OnDestroy {
     if (this.requestFilterForm.valid) {
       this.queryParams.buildParams()
       if(!shallowEqual(this._activatedRoute.snapshot.queryParams, this.queryParams.buildParams())) {
-        this._router.navigate([], {
+        void this._router.navigate([], {
           relativeTo: this._activatedRoute,
           queryParams: this.queryParams.buildParams()
         });
@@ -334,12 +332,10 @@ export function shallowEqual(
   // and pre-chromium Edge. The check below accounts for this edge case.
   const k1 = a ? getDataKeys(a) : undefined;
   const k2 = b ? getDataKeys(b) : undefined;
-  if (!k1 || !k2 || k1.length != k2.length) {
+  if (k1?.length !== k2?.length || !k1 || !k2) {
     return false;
   }
-  let key: string | symbol;
-  for (let i = 0; i < k1.length; i++) {
-    key = k1[i];
+  for (const key of k1) {
     if (!equalArraysOrString(a[key], b[key])) {
       return false;
     }

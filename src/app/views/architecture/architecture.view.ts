@@ -186,7 +186,7 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
         const { start, end } = this.serverFilterForm.getRawValue().dateRangePicker;
         const excludedEnd = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
         if (start.getTime() !== this.params.start.getTime() || excludedEnd.getTime() !== this.params.end.getTime()) {
-            this._router.navigate([], {
+            void this._router.navigate([], {
                 relativeTo: this._activatedRoute,
                 queryParamsHandling: 'merge',
                 queryParams: { start: start.toISOString(), end: excludedEnd.toISOString() }

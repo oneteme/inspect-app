@@ -8,42 +8,42 @@
     <div class="legend-chips">
       <div *ngIf="request.restRequests?.length" class="chip api"
            [class.inactive]="!isFilterActive('rest')"
-           (click)="toggleFilter('rest')">
+           (click)="toggleFilter('rest')" (keydown.enter)="toggleFilter('rest')" tabindex="0" role="button">
         <span class="chip-dot"></span>HTTP
       </div>
       <div *ngIf="request.ftpRequests?.length" class="chip ftp"
            [class.inactive]="!isFilterActive('ftp')"
-           (click)="toggleFilter('ftp')">
+           (click)="toggleFilter('ftp')" (keydown.enter)="toggleFilter('ftp')" tabindex="0" role="button">
         <span class="chip-dot"></span>FTP
       </div>
       <div *ngIf="request.mailRequests?.length" class="chip smtp"
            [class.inactive]="!isFilterActive('smtp')"
-           (click)="toggleFilter('smtp')">
+           (click)="toggleFilter('smtp')" (keydown.enter)="toggleFilter('smtp')" tabindex="0" role="button">
         <span class="chip-dot"></span>SMTP
       </div>
       <div *ngIf="request.ldapRequests?.length" class="chip ldap"
            [class.inactive]="!isFilterActive('ldap')"
-           (click)="toggleFilter('ldap')">
+           (click)="toggleFilter('ldap')" (keydown.enter)="toggleFilter('ldap')" tabindex="0" role="button">
         <span class="chip-dot"></span>LDAP
       </div>
       <div *ngIf="request.databaseRequests?.length" class="chip bdd"
            [class.inactive]="!isFilterActive('jdbc')"
-           (click)="toggleFilter('jdbc')">
+           (click)="toggleFilter('jdbc')" (keydown.enter)="toggleFilter('jdbc')" tabindex="0" role="button">
         <span class="chip-dot"></span>JDBC
       </div>
       <div *ngIf="request.localRequests?.length" class="chip local"
            [class.inactive]="!isFilterActive('local')"
-           (click)="toggleFilter('local')">
+           (click)="toggleFilter('local')" (keydown.enter)="toggleFilter('local')" tabindex="0" role="button">
         <span class="chip-dot"></span>LOCAL
       </div>
       <div *ngIf="request['userActions']?.length" class="chip action"
            [class.inactive]="!isFilterActive('action')"
-           (click)="toggleFilter('action')">
+           (click)="toggleFilter('action')" (keydown.enter)="toggleFilter('action')" tabindex="0" role="button">
         <span class="chip-dot"></span>Action
       </div>
       <div *ngIf="request['sessionEvents']?.length" class="chip event"
           [class.inactive]="!isFilterActive('event')"
-          (click)="toggleFilter('event')">
+          (click)="toggleFilter('event')" (keydown.enter)="toggleFilter('event')" tabindex="0" role="button">
       <span class="chip-dot"></span>EVENT
     </div>
     </div>

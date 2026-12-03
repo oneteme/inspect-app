@@ -27,7 +27,6 @@ body {
   justify-content: center;
   align-items: center;
   text-align: center;
- // background-color:  white;
   color:gray
 }
 
@@ -282,10 +281,6 @@ mat-form-field.no-subscript {
   overflow: visible !important;
 }
 
-.vis-item {
-  cursor: pointer !important;
-}
-
 .overflow .vis-item-overflow {
     overflow: visible !important;
     color:#000000 !important;
@@ -304,6 +299,7 @@ mat-form-field.no-subscript {
 
 .vis-item {
   color: white !important;
+  cursor: pointer !important;
 
   &.instance {
     background-color: #018790;
@@ -388,11 +384,6 @@ mat-form-field.no-subscript {
 .vis-custom-time { // makes markers not draggable
   pointer-events: none;
 }
-
-/*.vis-item.vis-selected{
-  background-color: orange;
-  border-color: orangered;
-}*/
 
 .mat-mdc-table .mdc-data-table__header-row {
   height: 40px;

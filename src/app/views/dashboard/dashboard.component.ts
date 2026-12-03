@@ -710,7 +710,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
             const queryParams = this.buildQueryParams(appname);
             if (!shallowEqual(this._activatedRoute.snapshot.queryParams, queryParams)) {
-                this._router.navigate([], {
+                void this._router.navigate([], {
                     relativeTo: this._activatedRoute,
                     queryParams
                 });
@@ -1208,7 +1208,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         const target = routes[key];
         if (!target) return;
         const rangestatus = [errorType];
-        this._router.navigate([target], {
+        void this._router.navigate([target], {
             queryParams: this.buildNavigationQueryParams({
                 rangestatus,
             })
@@ -1229,7 +1229,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         };
         const target = routes[sessionType];
         if (!target) return;
-        this._router.navigate([target], {
+        void this._router.navigate([target], {
             queryParams: this.buildNavigationQueryParams({
                 rangestatus: [errorType]
             })
@@ -1244,7 +1244,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         }
         const target = tab === 'rest' ? '/session/rest' : '/session/schedule';
         const rangestatus = [exception.type];
-        this._router.navigate([target], {
+        void this._router.navigate([target], {
             queryParams: this.buildNavigationQueryParams({
                 rangestatus
             })
@@ -1295,15 +1295,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
         const mappedEventKey = eventKeyMap[key];
         if (mappedKey) {
             // Session type
-            this._router.navigate([`/session/${mappedKey}`], { queryParams });
+            void this._router.navigate([`/session/${mappedKey}`], { queryParams });
         }
         else if (mappedEventKey) {
             // Event type
-            this._router.navigate([`/event/${mappedEventKey}`], { queryParams });
+            void this._router.navigate([`/event/${mappedEventKey}`], { queryParams });
         }
         else {
             // Request protocol (rest, jdbc, ftp, smtp, ldap)
-            this._router.navigate(['/request', key], { queryParams });
+            void this._router.navigate(['/request', key], { queryParams });
         }
     }
 
@@ -1690,7 +1690,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     navigateToEvents(event?: { key: string; type?: string }): void {
         const extraParams: Params = event?.type ? { type: event.type } : {};
         const route = event?.key === 'USER' ? '/event/user' : '/event/log';
-        this._router.navigate([route], { queryParams: this.buildNavigationQueryParams(extraParams) });
+        void this._router.navigate([route], { queryParams: this.buildNavigationQueryParams(extraParams) });
     }
 }
 
@@ -1700,12 +1700,10 @@ function shallowEqual(
 ): boolean {
     const k1 = a ? getDataKeys(a) : undefined;
     const k2 = b ? getDataKeys(b) : undefined;
-    if (!k1 || !k2 || k1.length != k2.length) {
-        return false;
+    if (k1?.length !== k2?.length || !k1 || !k2) {
+    return false;
     }
-    let key: string | symbol;
-    for (let i = 0; i < k1.length; i++) {
-        key = k1[i];
+    for (const key of k1) {
         if (!equalArraysOrString(a[key], b[key])) {
             return false;
         }

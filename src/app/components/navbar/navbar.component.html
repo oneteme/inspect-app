@@ -4,7 +4,9 @@
   <div class="navbar-content">
       <div class="nav-brand"
            data-inspect-track="Home"
-           (click)="gotoHome($event)">
+           (click)="gotoHome($event)"
+           (keydown.enter)="gotoHome($event)"
+           tabindex="0" role="button">
 
       <svg xmlns="http://www.w3.org/2000/svg" class="nav-brand-logo" viewBox="55 62 450 108">
         <defs>
@@ -153,8 +155,6 @@
           <text x="338" y="154" text-anchor="middle" class="jarvis-text anim-tagline" filter="url(#jarvisGlow)">JARVIS</text>
         </g>
       </svg>
-
-
     </div>
 
     <div class="nav-main">
@@ -194,6 +194,8 @@
                 data-inspect-scope="Menu principal"
                 [attr.data-inspect-track]="'KPI '+ subItem.label"
                 (click)="$event.stopPropagation(); navigateToKpi($event, subItem.kpiRoute)"
+                (keydown.enter)="$event.stopPropagation(); navigateToKpi($event, subItem.kpiRoute)"
+                tabindex="0" role="button"
                 [matTooltip]="'KPI'"
                 matTooltipPosition="right"
               >
@@ -220,6 +222,8 @@
               data-inspect-scope="Menu principal"
               [attr.data-inspect-track]="'KPI ' + item.label"
               (click)="$event.stopPropagation(); navigateToKpi($event, item.kpiRoute)"
+              (keydown.enter)="$event.stopPropagation(); navigateToKpi($event, item.kpiRoute)"
+              tabindex="0" role="button"
               [matTooltip]="'KPI'"
               matTooltipPosition="right">
                 <mat-icon class="material-symbols-outlined">finance_mode</mat-icon>
@@ -308,7 +312,7 @@
       </button>
 
       <mat-menu #userMenu="matMenu" class="user-menu-panel" xPosition="before">
-        <div class="user-menu-header" (click)="$event.stopPropagation()">
+        <div class="user-menu-header" role="presentation" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" (keyup)="$event.stopPropagation()">
           <div class="user-menu-avatar">{{ getUserInitials() }}</div>
           <div class="user-menu-info">
             <span class="user-menu-name">{{ getUserDisplayName() }}</span>
@@ -334,9 +338,6 @@
       </mat-menu>
 
 
-        <!-- <button class="action-btn about-btn" (click)="openAbout()" matTooltip="À propos" aria-label="À propos">
-          <mat-icon>info_outline</mat-icon>
-        </button> -->
       <a
         class="action-btn github-btn"
         href="https://github.com/orgs/oneteme/projects/45"

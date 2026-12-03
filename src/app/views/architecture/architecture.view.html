@@ -3,8 +3,8 @@
         <mat-form-field appearance="outline" class="no-subscript">
             <mat-label>Période</mat-label>
             <mat-date-range-input [formGroup]="serverFilterForm.controls.dateRangePicker" [rangePicker]="picker">
-                <input matStartDate formControlName="start" placeholder="Start date">
-                <input matEndDate formControlName="end" placeholder="End date">
+                <input matStartDate aria-label="Date de début" formControlName="start" placeholder="Start date">
+                <input matEndDate aria-label="Date de fin" formControlName="end" placeholder="End date">
             </mat-date-range-input>
             <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
             <mat-date-range-picker #picker></mat-date-range-picker>
@@ -71,7 +71,7 @@
             <mat-icon class="search-icon">search</mat-icon>
             <input #searchInput class="search-input"
                    type="text"
-                   placeholder="Rechercher un serveur…"
+                   aria-label="Rechercher un serveur" placeholder="Rechercher un serveur…"
                    [(ngModel)]="searchQuery"
                    (input)="onSearch()"
                    (keydown.enter)="navigateSearch(1)"

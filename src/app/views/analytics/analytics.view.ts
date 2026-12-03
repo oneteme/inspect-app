@@ -271,7 +271,7 @@ export class AnalyticsView implements OnDestroy {
                 );
             })
         ).subscribe(d => {
-            this._router.navigate(['/analytics', d.user], {
+            void this._router.navigate(['/analytics', d.user], {
                 queryParams: {date: d.date.toISOString(), env: this.params.namespace}
             });
         });
@@ -281,7 +281,7 @@ export class AnalyticsView implements OnDestroy {
         if (event.ctrlKey) {
             this._router.open(`#/session/view/` + session.id, '_blank')
         } else {
-            this._router.navigate(['session', 'view', session.id]);
+            void this._router.navigate(['session', 'view', session.id]);
         }
     }
 

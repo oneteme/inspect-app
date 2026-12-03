@@ -4,13 +4,13 @@
   <form class="filter-container" (ngSubmit)="add()">
     <mat-form-field class="md-3" appearance="outline">
       <mat-label>Nom</mat-label>
-      <input matInput [formControl]="namespace" autocomplete="off">
+      <input matInput [formControl]="namespace" aria-label="Namespace" autocomplete="off">
       <mat-error *ngIf="namespace.hasError('required')">Le nom est requis.</mat-error>
       <mat-error *ngIf="namespace.hasError('pattern')">Le nom est invalide.</mat-error>
     </mat-form-field>
     <mat-form-field class="md-3" appearance="outline">
       <mat-label>Mot de passe</mat-label>
-      <input matInput [type]="'text'" [formControl]="password">
+      <input matInput [type]="'text'" aria-label="Mot de passe" [formControl]="password">
       <mat-error *ngIf="password.hasError('required')">Le mot de passe est requis.</mat-error>
       <mat-error *ngIf="password.hasError('pattern')">Le mot de passe doit contenir au moins 6 caractères.</mat-error>
     </mat-form-field>

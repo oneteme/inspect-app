@@ -27,12 +27,12 @@ import {formatDuration} from '../../shared/pipe/duration.pipe';
 })
 export class TreeView implements OnDestroy {
   private _activatedRoute = inject(ActivatedRoute);
-  private _router = inject(EnvRouter);
-  private _traceService = inject(TraceService);
-  private _zone = inject(NgZone);
-  private _location = inject(Location);
-  private _treeService = inject(TreeService);
-  private _cdr = inject(ChangeDetectorRef);
+  private readonly _router = inject(EnvRouter);
+  private readonly _traceService = inject(TraceService);
+  private readonly _zone = inject(NgZone);
+  private readonly _location = inject(Location);
+  private readonly _treeService = inject(TreeService);
+  private readonly _cdr = inject(ChangeDetectorRef);
   private readonly _pageTitleService = inject(PageTitleService);
 
   readonly formatDuration = formatDuration;
@@ -272,7 +272,7 @@ export class TreeView implements OnDestroy {
     if (event.ctrlKey) {
       this._router.open(`${path}?namespace=${this.namespace}`, '_blank',)
     } else {
-      this._router.navigate(['/request', type, item.value], { queryParams: { namespace: this.namespace } });
+      void this._router.navigate(['/request', type, item.value], { queryParams: { namespace: this.namespace } });
     }
   }
   navigateToSession(item: any, event: MouseEvent) {
@@ -282,7 +282,7 @@ export class TreeView implements OnDestroy {
     if (event.ctrlKey) {
       this._router.open(`${path}?namespace=${this.namespace}`, '_blank',)
     } else {
-      this._router.navigate(['/session', type, item.value], { queryParams: { namespace: this.namespace } });
+      void this._router.navigate(['/session', type, item.value], { queryParams: { namespace: this.namespace } });
     }
   }
 
@@ -438,9 +438,9 @@ export class TreeView implements OnDestroy {
     return a;
   }
 
-  groupBy<T, J>(array: T[], fn: (o: T) => any, type?: { new(o): J }): { [name: string]: T[] } {
+  groupBy<T, J>(array: T[], fn: (o: T) => any, type?: new (o: any) => J): { [name: string]: T[] } {
     return array.reduce((acc: any, item: any) => {
-      var id = fn(item);
+      const id = fn(item);
       if (!acc[id]) {
         acc[id] = [];
       }
@@ -759,12 +759,12 @@ export class TreeView implements OnDestroy {
   toggleFullscreen() {
     const el = document.getElementById('fixed-width-container');
     if (!this.isFullscreen) {
-      el?.requestFullscreen().then(() => {
+      void el?.requestFullscreen().then(() => {
         this.isFullscreen = true;
         setTimeout(() => this.tree?.resizeAndCenter(), 200);
       });
     } else {
-      document.exitFullscreen().then(() => {
+      void document.exitFullscreen().then(() => {
         this.isFullscreen = false;
         setTimeout(() => this.tree?.resizeAndCenter(), 200);
       });
@@ -817,7 +817,7 @@ export class TreeView implements OnDestroy {
     let arr: string[] = [];
     this.deepApply(treeObj, (s: RestSessionTree | MainSessionTree) => {
       let res = f(s);
-      if (res && res.length) {
+      if (res?.length) {
         arr = arr.concat(`${res}`);
       }
     });

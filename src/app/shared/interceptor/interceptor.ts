@@ -14,7 +14,7 @@ export class Interceptor implements  HttpInterceptor {
                     }
                     if(!this._snackBar._openedSnackBarRef) {
                         let msg = error.error && error.status ? error.error.message : error.message;
-                        this._snackBar.open(msg ? msg : "Erreur survenue sur le serveur", "Fermer",
+                        this._snackBar.open(msg || "Erreur survenue sur le serveur", "Fermer",
                             {
                                 horizontalPosition: "center",
                                 verticalPosition: "top",

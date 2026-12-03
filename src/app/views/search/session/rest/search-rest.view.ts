@@ -3,7 +3,7 @@ import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Location} from '@angular/common';
 import {ActivatedRoute, Params} from '@angular/router';
 import {finalize, Observable, Subject, takeUntil} from 'rxjs';
-import {extractPeriod} from '../../../../shared/util';
+import {extractPeriod, toArrayParam} from '../../../../shared/util';
 import {RestSessionService} from '../../../../service/jquery/rest-session.service';
 import {app} from '../../../../../environments/environment';
 import {Constants, STATUS} from '../../../constants';
@@ -19,15 +19,6 @@ import {IPeriod, IStep, IStepFrom, QueryParams} from '../../../../model/conf.mod
 import {RestSessionDto} from '../../../../model/request.model';
 import {TableProvider} from '@oneteme/jquery-table';
 import {REST_SESSION_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
-import {
-  getDefaultRelativePeriod,
-  getQuickRangeDates,
-  getQuickRangeStep,
-  isDefaultRelativePeriod,
-  PERIOD_QUICK_RANGES,
-  PeriodQuickRange,
-  toDisplayedPeriodEnd
-} from '../../../../shared/period-filter';
 import {HttpErrorResponse} from "@angular/common/http";
 
 @Component({
@@ -69,7 +60,6 @@ export class SearchRestView implements OnInit, OnDestroy {
     { icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value: '0xx' },
     { icon: 'pending', label: 'En cours', color: '', value: 'pending' }
   ];
-  readonly periodQuickRanges = PERIOD_QUICK_RANGES;
   queryParams: Partial<QueryParams> = {};
 
   tableConfig: TableProvider<RestSessionDto> = {
@@ -87,7 +77,7 @@ export class SearchRestView implements OnInit, OnDestroy {
   constructor() {
     this._activatedRoute.queryParams.subscribe({
       next: (params: Params) => {
-        if(params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace ||  app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server],null,!params.rangestatus ? []: Array.isArray(params.rangestatus) ? params.rangestatus : [params.rangestatus] )
+        if(params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace ||  app.defaultNamespace, toArrayParam(params.server),null,toArrayParam(params.rangestatus) )
         if(!params.start && !params.end)  {
           let period;
           if(params.step && params.from){
@@ -95,7 +85,7 @@ export class SearchRestView implements OnInit, OnDestroy {
           } else if(params.step){
             period = new IStep(Number(params.step));
           }
-          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server], null, !params.rangestatus ? []: Array.isArray(params.rangestatus) ? params.rangestatus : [params.rangestatus]);
+          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, toArrayParam(params.rangestatus));
         }
         if(params.q){
           this.queryParams.optional = {q: params.q};
@@ -138,20 +128,6 @@ export class SearchRestView implements OnInit, OnDestroy {
     this._pageTitleService.clear();
   }
 
-  onChangeStart(event: any): void {
-    this.serverFilterForm.controls.dateRangePicker.controls.end.updateValueAndValidity({ onlySelf: true });
-    const start = this.serverFilterForm.controls.dateRangePicker.controls.start.value;
-    const end = this.serverFilterForm.controls.dateRangePicker.controls.end.value || null;
-    this.queryParams.period = new IPeriod(start, end);
-  }
-
-  onChangeEnd(event: any): void {
-    this.serverFilterForm.controls.dateRangePicker.controls.start.updateValueAndValidity({ onlySelf: true });
-    const start = this.serverFilterForm.controls.dateRangePicker.controls.start.value || null;
-    const end = this.serverFilterForm.controls.dateRangePicker.controls.end.value;
-    this.queryParams.period = new IPeriod(start, end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null);
-  }
-
   onChangeServer($event: any): void {
     this.queryParams.appname = this.serverFilterForm.controls.appname.value;
   }
@@ -163,7 +139,7 @@ export class SearchRestView implements OnInit, OnDestroy {
   search(): void {
     if (this.serverFilterForm.valid) {
       if (!shallowEqual(this._activatedRoute.snapshot.queryParams, this.queryParams.buildParams())) {
-        this._router.navigate([], {
+        void this._router.navigate([], {
           relativeTo: this._activatedRoute,
           queryParams: this.queryParams.buildParams()
         });
@@ -233,27 +209,6 @@ export class SearchRestView implements OnInit, OnDestroy {
     }
   }
 
-  isDefaultPeriod(): boolean {
-    return isDefaultRelativePeriod(this.queryParams?.period);
-  }
-
-  resetPeriod(): void {
-    const defaultPeriod = getDefaultRelativePeriod();
-    this.queryParams.period = defaultPeriod;
-    this.patchDateValue(defaultPeriod.start, toDisplayedPeriodEnd(defaultPeriod.end));
-  }
-
-  applyQuickRange(range: PeriodQuickRange): void {
-    let period;
-    if (range === 'yesterday') {
-      const dates = getQuickRangeDates(range);
-      period = new IPeriod(dates.start, dates.end);
-    } else {
-      period = getQuickRangeStep(range);
-    }
-    this.queryParams.period = period;
-    this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
-  }
 }
 
 export function shallowEqual(
@@ -264,12 +219,10 @@ export function shallowEqual(
   // and pre-chromium Edge. The check below accounts for this edge case.
   const k1 = a ? getDataKeys(a) : undefined;
   const k2 = b ? getDataKeys(b) : undefined;
-  if (!k1 || !k2 || k1.length != k2.length) {
+  if (k1?.length !== k2?.length || !k1 || !k2) {
     return false;
   }
-  let key: string | symbol;
-  for (let i = 0; i < k1.length; i++) {
-    key = k1[i];
+  for (const key of k1) {
     if (!equalArraysOrString(a[key], b[key])) {
       return false;
     }

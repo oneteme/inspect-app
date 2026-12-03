@@ -6,7 +6,7 @@ import {RestRequestDto} from "../../model/request.model";
 import {HttpRequestStage, RestRequest} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
-import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
+import {withLazyColumns} from "./request-detail";
 
 /** Colonnes de base de la liste REST ; l'alias (`colonne:alias`) donne la clé de la réponse. */
 const REST_REQUEST_LIST_COLUMNS = 'id,host,method,protocol,path,status,start,end,user,linked';
@@ -23,18 +23,12 @@ const LAZY_REST_REQUEST_COLUMNS: Record<string, string> = {
     appVersion: 'instance.version:appVersion'
 };
 
-/** Colonnes de la page de détail REST ; les alias donnent les clés du modèle `RestRequest`. */
-const REST_REQUEST_DETAIL_COLUMNS = 'id,protocol,auth:authScheme,host,port,path,query,method,status,media:contentType,size_in:inDataSize,size_out:outDataSize,content_encoding_in:inContentEncoding,content_encoding_out:outContentEncoding,start,end,thread:threadName,user,body_content:bodyContent,linked,instance_env:instanceId,parent:sessionId';
-
-/** Colonnes des stages REST de la page de détail. */
-const REST_STAGE_COLUMNS = `name,order,start,end,parent:requestId,${STAGE_EXCEPTION_COLUMNS}`;
-
 @Injectable({ providedIn: 'root' })
 export class RestRequestService {
 
     server = `${localStorage.getItem('server')}/v3/query`;
 
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
@@ -55,22 +49,22 @@ export class RestRequestService {
         );
     }
 
+    getRequestsBySession(id: string, lazyColumns: readonly string[] = []): Observable<RestRequestDto[]> {
+        return withLazyColumns(
+            this.http.get<RestRequestDto[]>(`${this.server}/session/${id}/request/rest`),
+            lazyColumns,
+            columns => this.getRequestList({'join': 'instance', 'parent.eq': id}, columns)
+        );
+    }
+
     /** Requête REST par identifiant pour la page de détail. */
     getRequestDetail(id: string): Observable<RestRequest> {
-        return this.getRestRequest<any[]>({ 'id.eq': id, select: REST_REQUEST_DETAIL_COLUMNS }).pipe(
-            map(rows => msToSeconds(firstOrThrow(rows)))
-        );
+        return this.http.get<RestRequest>(`${this.server}/request/rest/${id}`);
     }
 
-    /** Stages d'une requête REST, dans l'ordre d'exécution. */
+    /** L'endpoint jquery des stages REST n'est pas disponible ; v3 renvoie deja les dates en secondes. */
     getStages(id: string): Observable<HttpRequestStage[]> {
-        return this.getRestRequestStage<any[]>({ 'parent.eq': id, join: 'exception', select: REST_STAGE_COLUMNS }).pipe(
-            map(toStages)
-        );
-    }
-
-    private getRestRequestStage<T>(params: any): Observable<T> {
-        return this.http.get<T>(`${localStorage.getItem('server')}/jquery/request/rest/stage`, { params: params });
+        return this.http.get<HttpRequestStage[]>(`${this.server}/request/rest/${id}/stage`);
     }
 
     getHost(type: string, filters: any): Observable<{ host: string }[]> {

@@ -7,7 +7,7 @@
       <span style="font-weight: bold;"
             data-inspect-scope="Flux HTTP view"
             data-inspect-track="Flux HTTP • Détails"
-            [ngStyle]="{'color': row.protocol=='https' ? 'green':'gray'}">{{ row.method | typeColumnFormat }} </span>
+            [ngStyle]="{'color': row.protocol==='https' ? 'green':'gray'}">{{ row.method | typeColumnFormat }} </span>
       <br>
       <span data-inspect-scope="Flux HTTP view"
             data-inspect-track="Flux HTTP • Détails">{{ row.path }}</span>

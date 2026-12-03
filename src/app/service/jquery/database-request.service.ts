@@ -6,7 +6,7 @@ import {DatabaseInfo, DatabaseRequestDto, DatabaseTableInfo} from "../../model/r
 import {DatabaseRequest, DatabaseRequestStage} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
-import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
+import {withLazyColumns} from "./request-detail";
 
 /** Colonnes de base de la liste JDBC ; l'alias (`colonne:alias`) donne la clé de la réponse. */
 const DATABASE_REQUEST_LIST_COLUMNS = 'id,host,db:name,command,schema,status,start,end,user';
@@ -20,15 +20,9 @@ const LAZY_DATABASE_REQUEST_COLUMNS: Record<string, string> = {
     appVersion: 'instance.version:appVersion'
 };
 
-/** Colonnes de la page de détail JDBC ; les alias donnent les clés du modèle `DatabaseRequest`. */
-const DATABASE_REQUEST_DETAIL_COLUMNS = 'id,host,port,db:name,db_name:productName,db_version:productVersion,driver:driverVersion,start,end,user,thread:threadName,command,schema,instance_env:instanceId,parent:sessionId,status';
-
-/** Colonnes des stages JDBC de la page de détail. */
-const DATABASE_STAGE_COLUMNS = `name,order,start,end,command,payload,parent:requestId,${STAGE_EXCEPTION_COLUMNS}`;
-
 @Injectable({ providedIn: 'root' })
 export class DatabaseRequestService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
@@ -51,22 +45,22 @@ export class DatabaseRequestService {
         );
     }
 
+    getRequestsBySession(id: string, lazyColumns: readonly string[] = []): Observable<DatabaseRequestDto[]> {
+        return withLazyColumns(
+            this.http.get<DatabaseRequestDto[]>(`${this.server}/session/${id}/request/database`),
+            lazyColumns,
+            columns => this.getRequestList({'join': 'instance', 'parent.eq': id}, columns)
+        );
+    }
+
     /** Requête JDBC par identifiant pour la page de détail. */
     getRequestDetail(id: string): Observable<DatabaseRequest> {
-        return this.getDatabaseRequest<any[]>({ 'id.eq': id, select: DATABASE_REQUEST_DETAIL_COLUMNS }).pipe(
-            map(rows => msToSeconds(firstOrThrow(rows)))
-        );
+        return this.http.get<DatabaseRequest>(`${this.server}/request/database/${id}`);
     }
 
     /** Stages d'une requête JDBC, dans l'ordre d'exécution. */
     getStages(id: string): Observable<DatabaseRequestStage[]> {
-        return this.getDatabaseRequestStage<any[]>({ 'parent.eq': id, join: 'exception', select: DATABASE_STAGE_COLUMNS }).pipe(
-            map(toStages)
-        );
-    }
-
-    private getDatabaseRequestStage<T>(params: any): Observable<T> {
-        return this.http.get<T>(`${localStorage.getItem('server')}/jquery/request/database/stage`, { params: params });
+        return this.http.get<DatabaseRequestStage[]>(`${this.server}/request/database/${id}/stage`);
     }
 
     getHost(type: string, filters: any): Observable<{ host: string }[]> {
