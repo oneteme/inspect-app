@@ -256,7 +256,6 @@ export class DetailTimelineComponent implements OnChanges {
                     (this.request.httpSessionStages ?? []).map(r => ({...r, typeTimeline: 'session-stage'})));
                 this.sortInnerArrayByDate(this.dataArray);
                 this.isWebApp = this.request['type'] === "VIEW";
-                console.log(this.dataArray)
                 this.dataGroups = this.buildDataGroups();
                 if(this.dataArray.length > 50 ){
                     this.timelineEnd = (this.dataArray[51].start || this.dataArray[51].instant) * 1000;
@@ -322,7 +321,6 @@ export class DetailTimelineComponent implements OnChanges {
     }
 
     mapOb(c:any, id:number, callback: (o: DataItem) => any) : DataItem{
-        console.log(c)
         let o = {
             id: c.id ?`${c.id}_${c.typeTimeline}_${id}`: id,
             group: this.getGroupId(c),
