@@ -89,7 +89,7 @@ export class DetailTimelineComponent implements OnChanges {
     groupBy: TimelineGroupBy = 'threadName';
     readonly groupingOptions: { value: TimelineGroupBy, label: string, icon: string }[] = [
         {value: 'threadName', label: 'Thread', icon: 'call_split'},
-        {value: 'nodeName', label: 'host', icon: 'dns'},
+        {value: 'nodeName', label: 'Serveur', icon: 'dns'},
         {value: 'typeTimeline', label: 'Type', icon: 'category'}
     ];
     activeFilters = new Set<string>(['rest', 'ftp', 'smtp', 'ldap', 'jdbc', 'local', 'event']);
@@ -196,7 +196,6 @@ export class DetailTimelineComponent implements OnChanges {
         if (this.isWebApp && this.groupBy === 'threadName') {
             return [{id: 0, content: this.instance.re}];
         }
-
         const groupIds = [...new Set(
             this.dataArray
                 .filter(c => c.typeTimeline !== 'session-stage' && c.typeTimeline !== 'log')
@@ -221,7 +220,7 @@ export class DetailTimelineComponent implements OnChanges {
                 return item.typeTimeline || '?';
             case 'threadName':
             default:
-                return item.threadName || item.scope || item.thread || '?';
+                return item.threadName || this.request.threadName || '?';
         }
     }
 
