@@ -75,7 +75,9 @@
 <jquery-table class="flex-table"
     [config]="tableConfig"
     [data]="sessions"
-    [isLoading]="isLoading">
+    [isLoading]="isLoading"
+    [lazyError]="lazyError"
+    (lazyColumnsRequested)="onLazyColumnsRequested($event)">
 
   <ng-template jqtCellDef="start" let-row>
     {{ (row.start*1000 | date:'dd/MM/yyyy')}}

@@ -22,6 +22,7 @@ import {IPeriod} from '../../model/conf.model';
 import {ActivityPeriodGroup, activityPeriodManagement, parseSizeToBytes} from '../../shared/util';
 import {DatabaseInfo} from "../../model/request.model";
 import {DatabaseRequestService} from "../../service/jquery/database-request.service";
+import {TabData} from "../../shared/_component/vertical-tabs/vertical-tabs.component";
 
 interface ActivityFilters {
   namespace: string;
@@ -61,6 +62,10 @@ export class DiagnosticView implements OnDestroy {
 
   readonly anomalyAppTabConfig: TableProvider<LogEntry> = LOG_TABLE_CONFIG;
   readonly anomalySystemTabConfig: TableProvider<LogEntry> = LOG_SYSTEM_TABLE_CONFIG;
+  readonly anomalyTabs: TabData[] = [
+    {label: 'Applicatives', icon: 'widgets', count: 0, visible: true, type: 'app', hasError: false, errorCount: 0},
+    {label: 'INSPECT', icon: '', imgIcon: './assets/inspect-loupe.svg', count: 0, visible: true, type: 'system', hasError: false, errorCount: 0}
+  ];
   readonly formGroup = new FormGroup({
     range: new FormGroup({
       start: new FormControl<Date | null>(null, [Validators.required]),
@@ -225,12 +230,18 @@ export class DiagnosticView implements OnDestroy {
                   finalize(() => this.isLoadingSequenceLosses = false)
               ),
               this._logEntryService.getActivityByPeriod(this.params).pipe(
-                  tap(logs => this.logEntryByPeriod = logs),
+                  tap(logs => {
+                    this.logEntryByPeriod = logs;
+                    this.syncAnomalyTabCounts();
+                  }),
                   catchError(() => EMPTY),
                   finalize(() => this.isLoadingLogs = false)
               ),
               this._logEntryService.getSystemActivityLogs(this.params).pipe(
-                  tap(logs => this.logSystemByPeriod = logs),
+                  tap(logs => {
+                    this.logSystemByPeriod = logs;
+                    this.syncAnomalyTabCounts();
+                  }),
                   catchError(() => EMPTY),
                   finalize(() => this.isLoadingLogs = false)
               ),
@@ -295,7 +306,14 @@ export class DiagnosticView implements OnDestroy {
     this.instanceTraceByPeriod = [];
     this.sequenceLossData = [];
     this.logEntryByPeriod = [];
+    this.logSystemByPeriod = [];
+    this.syncAnomalyTabCounts();
     this.traceStat = 0;
+  }
+
+  private syncAnomalyTabCounts(): void {
+    this.anomalyTabs[0].count = this.logEntryByPeriod.length;
+    this.anomalyTabs[1].count = this.logSystemByPeriod.length;
   }
 
   private normalizeAppNames(value: string | string[] | null | undefined): string[] | undefined {

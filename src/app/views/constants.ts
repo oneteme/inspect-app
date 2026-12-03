@@ -3,31 +3,6 @@ import {UserAction} from "../model/trace.model";
 
 export const INFINITY = new Date(9999,12,31).getTime();
 
-const defaultText = (param: UserAction) => {
-    const label = ANALYTIC_MAPPING[param.type]?.label ?? param.type;
-    const suffix = param.scope ? `, scope: ${param.scope}` : '';
-    return param.name ? `${label}:"${param.name}"${suffix}` : `${label}${suffix}`;
-};
-
-export const ANALYTIC_MAPPING : {[key: string]: {label: string, text: (param: UserAction) => string}} = {
-    DOMContentLoaded: {
-        label: 'Initialisation',
-        text: defaultText
-    },
-    Click: {
-        label: 'Click',
-        text: defaultText
-    },
-    Scroll: {
-        label: 'Scroll',
-        text: defaultText
-    },
-    Change: {
-        label: 'Change',
-        text: defaultText
-    }
-};
-// Tech Stack Catalog
 
 export type TechCategory = 'backend' | 'data' | 'integration' | 'client' | 'frontend' | 'infra';
 

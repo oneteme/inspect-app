@@ -3,20 +3,27 @@ import {HttpClient} from "@angular/common/http";
 import {Observable, map} from "rxjs";
 import {FtpSessionExceptionsByPeriodAndappname} from "src/app/model/jquery.model";
 import {FtpRequestDto} from "../../model/request.model";
+import {FtpRequest, FtpRequestStage} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
+import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
 
 /** Colonnes de base de la liste FTP ; l'alias (`colonne:alias`) donne la clé de la réponse. */
-const FTP_REQUEST_LIST_COLUMNS = 'id,host,command,status,start,end,user';
+const FTP_REQUEST_LIST_COLUMNS = 'id,host,command,status,start,end,user,thread:threadName';
 
 /** Colonnes lazy : clé de table vers expression jquery (`colonne:alias`, l'alias est la clé de la réponse). */
 const LAZY_FTP_REQUEST_COLUMNS: Record<string, string> = {
     protocol: 'protocol',
-    threadName: 'thread:threadName',
     appName: 'instance.app_name:appName',
     appVersion: 'instance.version:appVersion'
 };
 
+
+/** Colonnes de la page de détail FTP ; les alias donnent les clés du modèle `FtpRequest`. */
+const FTP_REQUEST_DETAIL_COLUMNS = 'id,host,port,protocol,server_version:serverVersion,client_version:clientVersion,start,end,user,thread:threadName,command,instance_env:instanceId,parent:sessionId,status';
+
+/** Colonnes des stages FTP de la page de détail. */
+const FTP_STAGE_COLUMNS = `name,order,start,end,command,payload,parent:requestId,${STAGE_EXCEPTION_COLUMNS}`;
 
 @Injectable({ providedIn: 'root' })
 export class FtpRequestService {
@@ -42,6 +49,24 @@ export class FtpRequestService {
                 end: row.end == null ? null : row.end / 1000
             })))
         );
+    }
+
+    /** Requête FTP par identifiant pour la page de détail. */
+    getRequestDetail(id: string): Observable<FtpRequest> {
+        return this.getFtp<any[]>({ 'id.eq': id, select: FTP_REQUEST_DETAIL_COLUMNS }).pipe(
+            map(rows => msToSeconds(firstOrThrow(rows)))
+        );
+    }
+
+    /** Stages d'une requête FTP, dans l'ordre d'exécution. */
+    getStages(id: string): Observable<FtpRequestStage[]> {
+        return this.getFtpRequestStage<any[]>({ 'parent.eq': id, join: 'exception', select: FTP_STAGE_COLUMNS }).pipe(
+            map(toStages)
+        );
+    }
+
+    private getFtpRequestStage<T>(params: any): Observable<T> {
+        return this.http.get<T>(`${localStorage.getItem('server')}/jquery/request/ftp/stage`, { params: params });
     }
 
     getHost(type: string, filters: any): Observable<{ host: string }[]> {

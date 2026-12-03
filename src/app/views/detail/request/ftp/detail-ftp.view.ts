@@ -2,7 +2,9 @@ import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from '../../../../service/page-title.service';
 import {DataGroup, DataItem, Timeline, TimelineOptions} from "vis-timeline";
 import {ActivatedRoute} from "@angular/router";
-import {TraceService} from "../../../../service/trace.service";
+import {SessionParentService} from "../../../../service/jquery/session-parent.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
+import {FtpRequestService} from "../../../../service/jquery/ftp-request.service";
 import {DatePipe} from "@angular/common";
 import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
@@ -22,7 +24,9 @@ import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/p
 })
 export class DetailFtpView implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-  private readonly _traceService: TraceService = inject(TraceService);
+  private readonly _sessionParentService = inject(SessionParentService);
+  private readonly _instanceService = inject(InstanceService);
+  private readonly _ftpRequestService: FtpRequestService = inject(FtpRequestService);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly pipe = new DatePipe('fr-FR');
   private readonly durationPipe = new DurationPipe();
@@ -108,17 +112,17 @@ export class DetailFtpView implements OnInit, OnDestroy {
     this.parentLoading = true;
     this.sessionParent = null;
 
-    this._traceService.getSessionParent(RequestType.FTP, this.params.idFtp).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
+    this._sessionParentService.getSessionParent(RequestType.FTP, this.params.idFtp).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
     forkJoin([
-      this._traceService.getFtpRequest(this.params.idFtp),
-      this._traceService.getFtpRequestStages(this.params.idFtp)
+      this._ftpRequestService.getRequestDetail(this.params.idFtp),
+      this._ftpRequestService.getStages(this.params.idFtp)
     ]).pipe(
       takeUntil(this.$destroy),
       switchMap(s => {
         return forkJoin({
           request: of(s[0]),
           stages: of(s[1]),
-          instance: this._traceService.getInstance(s[0].instanceId)
+          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
         })
       }),
       finalize(() => this.isLoading = false))

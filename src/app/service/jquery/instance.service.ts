@@ -2,7 +2,11 @@ import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {map, Observable} from "rxjs";
 import {LastServerStart} from "src/app/model/jquery.model";
-import {InspectCollectorConfiguration} from "../../model/trace.model";
+import {InspectCollectorConfiguration, InstanceEnvironment} from "../../model/trace.model";
+import {firstOrThrow, msToSeconds, parseJsonField} from "./request-detail";
+
+/** Colonnes de la page de détail d'une instance ; les alias donnent les clés du modèle `InstanceEnvironment`. */
+const INSTANCE_DETAIL_COLUMNS = 'id,type,start,end,app_name:name,version,address,os,re,user,collector,branch,hash,namespace,environement:env,resource,configuration,additionalProperties';
 
 @Injectable({providedIn: 'root'})
 export class InstanceService {
@@ -13,6 +17,22 @@ export class InstanceService {
   getInstance<T>(params: any): Observable<T> {
     let url = `${localStorage.getItem('server')}/jquery/instance`;
     return this.http.get<T>(url, {params: params});
+  }
+
+  /** Instance par identifiant pour la page de détail ; `instant` reprend le début en secondes, comme dans le modèle. */
+  getInstanceDetail(id: string): Observable<InstanceEnvironment> {
+    return this.getInstance<any[]>({'id.eq': id, select: INSTANCE_DETAIL_COLUMNS}).pipe(
+      map(rows => {
+        const row = msToSeconds(firstOrThrow(rows, 'Instance introuvable'));
+        return {
+          ...row,
+          instant: row.start,
+          resource: parseJsonField(row.resource),
+          configuration: parseJsonField(row.configuration),
+          additionalProperties: parseJsonField(row.additionalProperties)
+        };
+      })
+    );
   }
 
   getNamespaces(): Observable<{ namespace: string }[]> {
@@ -53,7 +73,7 @@ export class InstanceService {
       'select': `view1.id,view1.appName,view1.version,view1.namespace:namespace,view1.type,view1.branch,view1.hash,view1.start,view1.end,view1.collector,view1.configuration,view1.restart,view1.minStart,view1.os,view1.re,view1.address,view1.user`,
       'cte': `select(id,namespace,type,branch,hash,start,end,collector,configuration,os,re,user,address,app_name,version,start.min.over(partition(namespace,app_name,version)):minStart,rank.over(partition(namespace,app_name).order(end.coalesce(9999-12-31T00:00:00.000Z).desc,start.desc)):rk,count.over(partition(namespace,app_name,version)):restart).criteria(type.eq(SERVER).and(namespace.eq(${namespace}))):view1`,
       'view1.rk': '1', 'order': 'view1.start.desc'
-    }).pipe(map(res => { return res.map(r => ({...r, configuration: r.configuration?.value ? JSON.parse(r.configuration?.value) : null})) }));
+    }).pipe(map(res => res.map(r => ({...r, configuration: parseJsonField<InspectCollectorConfiguration>(r.configuration) ?? null}))));
   }
 
   getLastServerStartNew(namespace: string): Observable<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[]> {
@@ -110,7 +130,7 @@ export class InstanceService {
     if(filters.address){
       args['address']= filters.address;
     }
-    return this.getInstance<any>(args).pipe(map(res => { return res.map(r => ({...r, configuration: r.configuration?.value ? JSON.parse(r.configuration?.value) : null})) }));
+    return this.getInstance<any>(args).pipe(map(res => res.map(r => ({...r, configuration: parseJsonField<InspectCollectorConfiguration>(r.configuration) ?? null}))));
   }
 
   getInstancesByPeriod(filters: { namespace: string, start: Date, end: Date }): Observable<{

@@ -3,16 +3,17 @@ import {HttpClient} from "@angular/common/http";
 import {forkJoin, map, Observable} from "rxjs";
 import {RestSessionExceptionsByPeriodAndappname} from "src/app/model/jquery.model";
 import {RestRequestDto} from "../../model/request.model";
+import {HttpRequestStage, RestRequest} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
+import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
 
 /** Colonnes de base de la liste REST ; l'alias (`colonne:alias`) donne la clé de la réponse. */
-const REST_REQUEST_LIST_COLUMNS = 'id,host,method,protocol,path,status,start,end,user,linked';
+const REST_REQUEST_LIST_COLUMNS = 'id,host,method,protocol,path,status,start,end,user,linked,thread:threadName';
 
 /** Colonnes lazy : clé de table vers expression jquery (`colonne:alias`, l'alias est la clé de la réponse). */
 const LAZY_REST_REQUEST_COLUMNS: Record<string, string> = {
     query: 'query',
-    threadName: 'thread:threadName',
     contentType: 'media:contentType',
     inDataSize: 'size_in:inDataSize',
     outDataSize: 'size_out:outDataSize',
@@ -20,6 +21,12 @@ const LAZY_REST_REQUEST_COLUMNS: Record<string, string> = {
     appName: 'instance.app_name:appName',
     appVersion: 'instance.version:appVersion'
 };
+
+/** Colonnes de la page de détail REST ; les alias donnent les clés du modèle `RestRequest`. */
+const REST_REQUEST_DETAIL_COLUMNS = 'id,protocol,auth:authScheme,host,port,path,query,method,status,media:contentType,size_in:inDataSize,size_out:outDataSize,content_encoding_in:inContentEncoding,content_encoding_out:outContentEncoding,start,end,thread:threadName,user,body_content:bodyContent,linked,instance_env:instanceId,parent:sessionId';
+
+/** Colonnes des stages REST de la page de détail. */
+const REST_STAGE_COLUMNS = `name,order,start,end,parent:requestId,${STAGE_EXCEPTION_COLUMNS}`;
 
 @Injectable({ providedIn: 'root' })
 export class RestRequestService {
@@ -45,6 +52,24 @@ export class RestRequestService {
                 end: row.end == null ? null : row.end / 1000
             })))
         );
+    }
+
+    /** Requête REST par identifiant pour la page de détail. */
+    getRequestDetail(id: string): Observable<RestRequest> {
+        return this.getRestRequest<any[]>({ 'id.eq': id, select: REST_REQUEST_DETAIL_COLUMNS }).pipe(
+            map(rows => msToSeconds(firstOrThrow(rows)))
+        );
+    }
+
+    /** Stages d'une requête REST, dans l'ordre d'exécution. */
+    getStages(id: string): Observable<HttpRequestStage[]> {
+        return this.getRestRequestStage<any[]>({ 'parent.eq': id, join: 'exception', select: REST_STAGE_COLUMNS }).pipe(
+            map(toStages)
+        );
+    }
+
+    private getRestRequestStage<T>(params: any): Observable<T> {
+        return this.http.get<T>(`${localStorage.getItem('server')}/jquery/request/rest/stage`, { params: params });
     }
 
     getHost(type: string, filters: any): Observable<{ host: string }[]> {

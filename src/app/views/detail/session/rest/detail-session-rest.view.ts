@@ -1,7 +1,6 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from "../../../../service/page-title.service";
 import {ActivatedRoute} from "@angular/router";
-import {TraceService} from "../../../../service/trace.service";
 import {Location} from "@angular/common";
 import {catchError, combineLatest, defer, finalize, map, merge, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
@@ -14,6 +13,17 @@ import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/p
 import {Constants, STATUS} from "../../../constants";
 import {EventSessionService} from "../../../../service/event-session.service";
 import {ExceptionService} from "../../../../service/jquery/exception.service";
+import {RestRequestService} from "../../../../service/jquery/rest-request.service";
+import {DatabaseRequestService} from "../../../../service/jquery/database-request.service";
+import {FtpRequestService} from "../../../../service/jquery/ftp-request.service";
+import {SmtpRequestService} from "../../../../service/jquery/smtp-request.service";
+import {LdapRequestService} from "../../../../service/jquery/ldap-request.service";
+import {LocalRequestService} from "../../../../service/jquery/local-request.service";
+import {RestSessionService} from "../../../../service/jquery/rest-session.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
+import {SessionParentService} from "../../../../service/jquery/session-parent.service";
+import {SessionRequestType} from "../_component/detail-session.component";
+import {childRequestCriteria, storeLazyColumns} from "../_component/detail-session-requests";
 
 @Component({
     templateUrl: './detail-session-rest.view.html',
@@ -21,13 +31,23 @@ import {ExceptionService} from "../../../../service/jquery/exception.service";
 })
 export class DetailSessionRestView implements OnInit, OnDestroy {
     private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-    private readonly _traceService: TraceService = inject(TraceService);
+    private readonly _restSessionService = inject(RestSessionService);
+    private readonly _instanceService = inject(InstanceService);
+    private readonly _sessionParentService = inject(SessionParentService);
     private readonly _exceptionService: ExceptionService = inject(ExceptionService);
     private readonly _sessionEventService = inject(EventSessionService);
+    private readonly _restRequestService = inject(RestRequestService);
+    private readonly _databaseRequestService = inject(DatabaseRequestService);
+    private readonly _ftpRequestService = inject(FtpRequestService);
+    private readonly _smtpRequestService = inject(SmtpRequestService);
+    private readonly _ldapRequestService = inject(LdapRequestService);
+    private readonly _localRequestService = inject(LocalRequestService);
     private readonly $destroy = new Subject<void>();
     protected readonly _router: EnvRouter = inject(EnvRouter);
     private readonly _dialog = inject(MatDialog);
     private readonly _pageTitleService = inject(PageTitleService);
+    /** Colonnes lazy déjà demandées par type : la requête de base les inclut, pour que les listes les conservent. */
+    private readonly _lazyColumns: Partial<Record<SessionRequestType, string[]>> = {};
 
     MAPPING_TYPE = Constants.MAPPING_TYPE;
     session: RestSessionView;
@@ -58,7 +78,7 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
         this.session = null;
         this.completedSession = null;
         this.sessionParent = null;
-        this._traceService.getRestSession(id)
+        this._restSessionService.getRestSessionDetail(id)
             .pipe(
                 takeUntil(this.$destroy),
                 switchMap(s => {
@@ -68,16 +88,16 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
                         }),
                         switchMap((v)=> {
                             return merge(
-                                this._traceService.getInstance(this.session.instanceId).pipe(map(d=>(this.instance=d))),
+                                this._instanceService.getInstanceDetail(this.session.instanceId).pipe(map(d=>(this.instance=d))),
                                 this.loadSessionExceptions(this.session),
-                                this._traceService.getRestSessionStages(this.session.id).pipe(map(d=>(this.session.httpSessionStages=d))),
-                                this.session.linked ? defer(() => { this.parentLoading = true; return this._traceService.getSessionParent(RequestType.REST, this.session.id).pipe(catchError(() => of(null)), finalize(()=>(this.parentLoading = false)), map(d => this.sessionParent = d))}) : of(),
-                                (this.session.requestsMask & 4) > 0 ? defer(()=> {this.session.restRequests = []; return this._traceService.getRestRequests(this.session.id).pipe(map(d=>(this.session.restRequests=d)))}) : of(),
-                                (this.session.requestsMask & 2) > 0 ? defer(()=> {this.session.databaseRequests = []; return this._traceService.getDatabaseRequests(this.session.id).pipe(map(d=>(this.session.databaseRequests=d)))}) : of(),
-                                (this.session.requestsMask & 1) > 0 ? defer(()=> {this.session.localRequests = []; return this._traceService.getLocalRequests(this.session.id).pipe(map(d=>(this.session.localRequests=d)))}) : of(),
-                                (this.session.requestsMask & 8) > 0 ? defer(()=> {this.session.ftpRequests = []; return this._traceService.getFtpRequests(this.session.id).pipe(map(d=>(this.session.ftpRequests=d)))}) : of(),
-                                (this.session.requestsMask & 16) > 0 ? defer(()=> {this.session.mailRequests = []; return this._traceService.getSmtpRequests(this.session.id).pipe(map(d=>(this.session.mailRequests=d)))}) : of(),
-                                (this.session.requestsMask & 32) > 0 ? defer(()=> {this.session.ldapRequests = []; return this._traceService.getLdapRequests(this.session.id).pipe(map(d=>(this.session.ldapRequests=d)))}) : of(),
+                                this._restSessionService.getRestSessionStages(this.session.id).pipe(map(d=>(this.session.httpSessionStages=d))),
+                                this.session.linked ? defer(() => { this.parentLoading = true; return this._sessionParentService.getSessionParent(RequestType.REST, this.session.id).pipe(catchError(() => of(null)), finalize(()=>(this.parentLoading = false)), map(d => this.sessionParent = d))}) : of(),
+                                (this.session.requestsMask & 4) > 0 ? defer(()=> {this.session.restRequests = []; return this._restRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.rest ?? []).pipe(map(d=>(this.session.restRequests=d)))}) : of(),
+                                (this.session.requestsMask & 2) > 0 ? defer(()=> {this.session.databaseRequests = []; return this._databaseRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.database ?? []).pipe(map(d=>(this.session.databaseRequests=d)))}) : of(),
+                                (this.session.requestsMask & 1) > 0 ? defer(()=> {this.session.localRequests = []; return this._localRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.local ?? []).pipe(map(d=>(this.session.localRequests=d)))}) : of(),
+                                (this.session.requestsMask & 8) > 0 ? defer(()=> {this.session.ftpRequests = []; return this._ftpRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.ftp ?? []).pipe(map(d=>(this.session.ftpRequests=d)))}) : of(),
+                                (this.session.requestsMask & 16) > 0 ? defer(()=> {this.session.mailRequests = []; return this._smtpRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.smtp ?? []).pipe(map(d=>(this.session.mailRequests=d)))}) : of(),
+                                (this.session.requestsMask & 32) > 0 ? defer(()=> {this.session.ldapRequests = []; return this._ldapRequestService.getRequestList(childRequestCriteria(this.session.id), this._lazyColumns.ldap ?? []).pipe(map(d=>(this.session.ldapRequests=d)))}) : of(),
                                 (this.session.requestsMask & 1024) > 0 ? this.loadSessionEvents(this.session) : of()
                             )
                         }))
@@ -85,6 +105,10 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
                 finalize(() =>{ this.completedSession = this.session; this.isLoading = false;})
             )
             .subscribe();
+    }
+
+    onLazyColumnsRequested(event: { type: SessionRequestType, columns: string[] }) {
+        storeLazyColumns(this._lazyColumns, event);
     }
 
     private loadSessionExceptions(session: RestSessionView) {

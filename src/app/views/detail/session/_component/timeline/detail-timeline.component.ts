@@ -2,7 +2,7 @@ import {DatePipe} from "@angular/common";
 import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core";
 import {DataGroup, DataItem, Timeline, TimelineOptions} from "vis-timeline";
 import {DurationPipe} from "../../../../../shared/pipe/duration.pipe";
-import {ANALYTIC_MAPPING} from "../../../../constants";
+import {EVENT_USER} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
 import {InstanceEnvironment} from "../../../../../model/trace.model";
 import {EnvRouter} from "../../../../../service/router.service";
@@ -43,19 +43,37 @@ export class DetailTimelineComponent implements OnChanges {
     private readonly durationPipe = new DurationPipe();
     private readonly _router: EnvRouter = inject(EnvRouter);
     private readonly pipe = new DatePipe('fr-FR');
-    protected readonly ANALYTIC_MAPPING = ANALYTIC_MAPPING;
     maptype : {
         [key: string]: (c:any,i:number)=> DataItem
     } = {
         'session-stage': (c:any,i:number) => this.mapSessionStage(c,i),
-        'action'       : (c:any,i:number) => this.mapother(c,i),
-        'rest'         : (c:any,i:number) => this.mapother(c,i),
-        'ftp'          : (c:any,i:number) => this.mapother(c,i),
-        'smtp'         : (c:any,i:number) => this.mapother(c,i),
-        'ldap'         : (c:any,i:number) => this.mapother(c,i),
-        'jdbc'         : (c:any,i:number) => this.mapother(c,i),
-        'event'        : (c:any,i:number) => this.mapother(c,i),
-        'local'        : (c:any,i:number) => this.mapother(c,i),
+        'rest'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+            content:  o.host || 'N/A',
+            title: o.path,
+        })),
+        'ftp'          : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+            content:  o.host || 'N/A',
+            title: o.command,
+        })),
+        'smtp'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+            content:  o.host || 'N/A',
+            title: o.command,
+        })),
+        'ldap'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+            content:  o.host || 'N/A',
+            title: o.command,
+        })),
+        'jdbc'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+
+            content: o.schema || 'N/A',
+            title: o.command,
+        })),
+        'event'        : (c:any,i:number) => this.mapEvent(c,i),
+        'local'        : (c:any,i:number) =>this.mapOb(c,i, (o: any) => ({
+
+            content: o.name || 'N/A',
+            title: o.type,
+        })),
         'log'          : (c:any,i:number) => this.mapLog(c,i)
     }
     options: TimelineOptions;
@@ -268,17 +286,10 @@ export class DetailTimelineComponent implements OnChanges {
     }
 
     getErrorClassName(o: any): string{
-        if(o.typeTimeline === "rest"){
-            if(o.status >=400 && o.status <500)
-                return  "client-error"
-            if(o.end && (o.status >=500 || o.status ==0))
-                return "error"
-        } else {
-            if(o.exception) {
-                return "error";
-            }
-        }
-        return '';
+            if(o.status >= 500) return "error"
+            if(o.status >= 400 && o.status < 500) return "client-error"
+            if(o.status >= 200 && o.status < 400) return ""
+        return "unreachable";
     }
 
     getDataForRange(arr: any[], start: number, end: number){
@@ -289,37 +300,41 @@ export class DetailTimelineComponent implements OnChanges {
             || (c.instant>= start && c.instant <= end))
     }
 
-    mapother(c:any, id:number) : DataItem{
-        const isInProgress = !c.end && c.typeTimeline != 'event';
-        let end = c.typeTimeline == 'event' ? c.start * 1000 :
-            c.end ? c.end * 1000 :  new Date().getTime();
-        const analytic = c.typeTimeline === 'event'
-            ? this.ANALYTIC_MAPPING[c.type]
-            : undefined;
+    mapEvent(c:any, id:number) : DataItem{
 
+        const label = EVENT_USER[c.type]?.label ?? c.type;
+        const suffix = c.scope ? `, scope: ${c.scope}` : '';
+        const text = c.name ? `${label}:"${c.name}"${suffix}` : `${label}${suffix}`;
+       let o = {
+            id: c.id ?`${c.id}_${c.typeTimeline}_${id}`: id,
+            group: this.getGroupId(c),
+            content: this.buildActionContent(c),
+            start: c.start * 1000,
+            end: c.start * 1000,
+            title: `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')}</span><br>
+                     <h4>${text}</h4>`,
+           className: c.typeTimeline + ' level-icon',
+           type: 'point'
+       }
+       id++;
+       // @ts-ignore
+        return o;
+    }
 
-
-        const actionText = analytic
-            ? analytic.text(c)
-            : c.value ?? c.name ?? c.type ?? 'Événement';
-
+    mapOb(c:any, id:number, callback: (o: DataItem) => any) : DataItem{
         let o = {
             id: c.id ?`${c.id}_${c.typeTimeline}_${id}`: id,
             group: this.getGroupId(c),
-            content: c.typeTimeline === 'event' ? this.buildActionContent(c) : (c.schema || c.name || c.host || c.level || 'N/A'),
+            content: callback(c).content,
             start: c.start * 1000,
-            end: end,
-            title: c.typeTimeline == 'event' ?
-                `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')}</span><br>
-                     <h4>${actionText}</h4>` :
-                `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')} - ${c.end ? this.pipe.transform(new Date(end), 'HH:mm:ss.SSS'):"En cours..."}</span> ${c.end ? `(${this.durationPipe.transform({start: c.start, end: end / 1000})})`:""}<br>
-                 <h4>${c['path'] || ''}</h4>`,
-            className: c.typeTimeline
-                + (c.typeTimeline === 'event' ? ' level-icon' : ''),
+            end: c.end ? c.end * 1000 : new Date().getTime(),
+            title: `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')} - ${c.end ? this.pipe.transform(new Date(c.end * 1000), 'HH:mm:ss.SSS'):"En cours..."}</span> ${c.end ? `(${this.durationPipe.transform({start: c.start, end: c.end})})`:""}<br>
+                    <h4>${callback(c).title}</h4>`,
+            className: c.typeTimeline,
             type: ''
         }
         o.type = o.end == o.start ? 'point' : 'range';
-        if (isInProgress) {
+        if (!o.end) {
             o.className += ' in-progress';
         }
         if (o.end > this.timelineEnd) {

@@ -1,7 +1,7 @@
 import {Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {ActivatedRoute} from '@angular/router';
-import {combineLatest, debounceTime, finalize, Observable, Subject, takeUntil} from 'rxjs';
+import {combineLatest, debounceTime, finalize, Subject, takeUntil} from 'rxjs';
 import {Location} from '@angular/common';
 import {extractPeriod,} from '../../../../shared/util';
 import {MainSessionService} from '../../../../service/jquery/main-session.service';
@@ -58,6 +58,7 @@ export class SearchMainView implements OnInit, OnDestroy {
   });
   nameDataList: any[];
   isLoading = false;
+  lazyError = false;
   filters: { icon: string, label: string, color: string, value: any }[] = [
     { icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color:  STATUS['5xx'].color, value: '5xx' },
     { icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value: '4xx' },
@@ -190,20 +191,26 @@ export class SearchMainView implements OnInit, OnDestroy {
       search: initialQuery
         ? { ...config.search, initialQuery, searchColumns: ['exception'] }
         : config.search,
-      onRowSelected: (row, event) => this.selectedRequest(event, row),
-      lazyLoader: columns => this.loadLazyColumns(columns)
+      onRowSelected: (row, event) => this.selectedRequest(event, row)
     };
   }
 
   private _lazyColumns: string[] = [];
-  
+
   private withScheduleBaseColumns(columns: string[]): string[] {
     return this.type === 'schedule' ? ['name', ...columns] : columns;
   }
 
-  private loadLazyColumns(columns: string[]): Observable<MainSessionDto[]> {
+  /** Relance la requête complète avec les colonnes lazy demandées, pour que la base les contienne aussi au retour sur la page. */
+  onLazyColumnsRequested(columns: string[]) {
     this._lazyColumns = [...columns];
-    return this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleBaseColumns(columns));
+    this.lazyError = false;
+    this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleBaseColumns(this._lazyColumns))
+      .pipe(takeUntil(this.$destroy))
+      .subscribe({
+        next: d => this.sessions = d,
+        error: () => this.lazyError = true
+      });
   }
 
 

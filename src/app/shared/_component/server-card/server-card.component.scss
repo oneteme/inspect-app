@@ -86,7 +86,7 @@
 }
 
 .server-name {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   font-size: 15px;
   font-weight: 600;
@@ -96,11 +96,24 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color 0.15s ease;
 
-  &:hover {
-    color: #2563eb;
-    text-decoration: underline;
+  &::after {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin: 0 4px 2px 3px;
+    border-top: 1.5px solid #000;
+    border-right: 1.5px solid #000;
+    vertical-align: middle;
+    opacity: 0;
+    transform: translateX(-4px) rotate(45deg);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  &:hover::after {
+    opacity: 1;
+    transform: rotate(45deg);
   }
 }
 

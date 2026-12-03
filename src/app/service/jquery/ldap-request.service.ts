@@ -3,20 +3,27 @@ import {HttpClient} from "@angular/common/http";
 import {Observable, map} from "rxjs";
 import {LdapSessionExceptionsByPeriodAndappname} from "src/app/model/jquery.model";
 import {DirectoryRequestDto} from "../../model/request.model";
+import {DirectoryRequest, DirectoryRequestStage} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
+import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
 
 /** Colonnes de base de la liste LDAP ; l'alias (`colonne:alias`) donne la clé de la réponse. */
-const LDAP_REQUEST_LIST_COLUMNS = 'id,host,command,status,start,end,user';
+const LDAP_REQUEST_LIST_COLUMNS = 'id,host,command,status,start,end,user,thread:threadName';
 
 /** Colonnes lazy : clé de table vers expression jquery (`colonne:alias`, l'alias est la clé de la réponse). */
 const LAZY_LDAP_REQUEST_COLUMNS: Record<string, string> = {
     protocol: 'protocol',
-    threadName: 'thread:threadName',
     appName: 'instance.app_name:appName',
     appVersion: 'instance.version:appVersion'
 };
 
+
+/** Colonnes de la page de détail LDAP ; les alias donnent les clés du modèle `DirectoryRequest`. */
+const LDAP_REQUEST_DETAIL_COLUMNS = 'id,host,port,protocol,start,end,user,command,thread:threadName,instance_env:instanceId,parent:sessionId,status';
+
+/** Colonnes des stages LDAP de la page de détail. */
+const LDAP_STAGE_COLUMNS = `name,order,start,end,command,payload,parent:requestId,${STAGE_EXCEPTION_COLUMNS}`;
 
 @Injectable({ providedIn: 'root' })
 export class LdapRequestService {
@@ -42,6 +49,24 @@ export class LdapRequestService {
                 end: row.end == null ? null : row.end / 1000
             })))
         );
+    }
+
+    /** Requête LDAP par identifiant pour la page de détail. */
+    getRequestDetail(id: string): Observable<DirectoryRequest> {
+        return this.getLdap<any[]>({ 'id.eq': id, select: LDAP_REQUEST_DETAIL_COLUMNS }).pipe(
+            map(rows => msToSeconds(firstOrThrow(rows)))
+        );
+    }
+
+    /** Stages d'une requête LDAP, dans l'ordre d'exécution. */
+    getStages(id: string): Observable<DirectoryRequestStage[]> {
+        return this.getLdapStage<any[]>({ 'parent.eq': id, join: 'exception', select: LDAP_STAGE_COLUMNS }).pipe(
+            map(toStages)
+        );
+    }
+
+    private getLdapStage<T>(params: any): Observable<T> {
+        return this.http.get<T>(`${localStorage.getItem('server')}/jquery/request/ldap/stage`, { params: params });
     }
 
     getHost(type: string, filters: any): Observable<{ host: string }[]> {
