@@ -9,12 +9,11 @@ import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, gro
 import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
 
 /** Colonnes de base de la liste REST ; l'alias (`colonne:alias`) donne la clé de la réponse. */
-const REST_REQUEST_LIST_COLUMNS = 'id,host,method,protocol,path,status,start,end,user,linked';
+const REST_REQUEST_LIST_COLUMNS = 'id,host,method,protocol,path,status,start,end,user,linked,thread:threadName';
 
 /** Colonnes lazy : clé de table vers expression jquery (`colonne:alias`, l'alias est la clé de la réponse). */
 const LAZY_REST_REQUEST_COLUMNS: Record<string, string> = {
     query: 'query',
-    threadName: 'thread:threadName',
     contentType: 'media:contentType',
     inDataSize: 'size_in:inDataSize',
     outDataSize: 'size_out:outDataSize',

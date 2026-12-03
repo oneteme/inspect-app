@@ -9,13 +9,12 @@ import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, gro
 import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
 
 /** Colonnes de base de la liste JDBC ; l'alias (`colonne:alias`) donne la clé de la réponse. */
-const DATABASE_REQUEST_LIST_COLUMNS = 'id,host,db:name,command,schema,status,start,end,user';
+const DATABASE_REQUEST_LIST_COLUMNS = 'id,host,db:name,command,schema,status,start,end,user,thread:threadName';
 
 /** Colonnes lazy : clé de table vers expression jquery (`colonne:alias`, l'alias est la clé de la réponse). */
 const LAZY_DATABASE_REQUEST_COLUMNS: Record<string, string> = {
     scheme: 'scheme',
     productName: 'db_name:productName',
-    threadName: 'thread:threadName',
     appName: 'instance.app_name:appName',
     appVersion: 'instance.version:appVersion'
 };
