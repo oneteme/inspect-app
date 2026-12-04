@@ -511,12 +511,12 @@ export const STAGE_TABLE_CONFIG: TableProvider<AbstractStage> = {
 export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '11%', minWidth: 170 },
-    { key: 'appName', header: 'Application', icon: 'widgets', width: '12%', minWidth: 120 },
-    { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '35%', minWidth: 250 },
-    { key: 'thread', header: 'Thread', icon: 'call_split', width: '16%', minWidth: 120 },
-    { key: 'action', header: 'Action', icon: 'info', width: '17%', minWidth: 120 },
-    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '9%', minWidth: 60, inFieldsMenu: false }
+    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '12%', minWidth: 170 },
+    { key: 'appName', header: 'Application', icon: 'widgets', width: '13%', minWidth: 120 },
+    { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '38%', minWidth: 250 },
+    { key: 'thread', header: 'Thread', icon: 'call_split', width: '18%', minWidth: 120 },
+    { key: 'action', header: 'Action', icon: 'info', width: '19%', minWidth: 120 },
+    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px', inFieldsMenu: false }
   ],
   slices: [
     {
@@ -532,11 +532,11 @@ export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
 export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '11%', minWidth: 170 },
-    { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '35%', minWidth: 250 },
-    { key: 'thread', header: 'Thread', icon: 'call_split', width: '16%', minWidth: 120 },
-    { key: 'action', header: 'Action', icon: 'info', width: '17%', minWidth: 120 },
-    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '9%', minWidth: 60 }
+    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '14%', minWidth: 170 },
+    { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '44%', minWidth: 250 },
+    { key: 'thread', header: 'Thread', icon: 'call_split', width: '20%', minWidth: 120 },
+    { key: 'action', header: 'Action', icon: 'info', width: '22%', minWidth: 120 },
+    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px' }
   ],
   slices: [
     {
