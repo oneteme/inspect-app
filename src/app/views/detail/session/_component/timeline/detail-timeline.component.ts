@@ -359,16 +359,16 @@ export class DetailTimelineComponent implements OnChanges {
                 return 'language';
             case 'click':
             case 'Click':
-                return 'ads_click';
+                return 'left_click';
             case 'dblclick':
             case 'Dblclick':
-                return 'mouse';
+                return 'ads_click';
             case 'scroll':
             case 'Scroll':
                 return 'swap_vert';
             case 'resize':
             case 'Resize':
-                return 'open_in_full';
+                return 'resize';
             case 'zoom':
                 return 'zoom_in';
             case 'DOC_HIDDEN':
