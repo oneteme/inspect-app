@@ -1,17 +1,16 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from "../../../../service/page-title.service";
 import {ActivatedRoute} from "@angular/router";
-import {Location} from "@angular/common";
 import {catchError, combineLatest, defer, finalize, map, merge, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {Utils} from "../../../../shared/util";
 import {EnvRouter} from "../../../../service/router.service";
-import {MainSessionView, RequestType, RestSessionView} from "../../../../model/request.model";
+import {RequestType, RestSessionView} from "../../../../model/request.model";
 import {HttpSessionStage, InstanceEnvironment} from "../../../../model/trace.model";
 import {MatDialog} from "@angular/material/dialog";
 import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/pulse-dialog.component";
 import {Constants, STATUS} from "../../../constants";
-import {SessionEventService} from "../../../../service/session-event.service";
+import {EventSessionService} from "../../../../service/event-session.service";
 import {ExceptionService} from "../../../../service/jquery/exception.service";
 import {RestRequestService} from "../../../../service/jquery/rest-request.service";
 import {DatabaseRequestService} from "../../../../service/jquery/database-request.service";
@@ -35,7 +34,7 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
     private readonly _instanceService = inject(InstanceService);
     private readonly _sessionParentService = inject(SessionParentService);
     private readonly _exceptionService: ExceptionService = inject(ExceptionService);
-    private readonly _sessionEventService = inject(SessionEventService);
+    private readonly _sessionEventService = inject(EventSessionService);
     private readonly _restRequestService = inject(RestRequestService);
     private readonly _databaseRequestService = inject(DatabaseRequestService);
     private readonly _ftpRequestService = inject(FtpRequestService);

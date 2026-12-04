@@ -36,13 +36,13 @@ export class FtpRequestService {
 
     getFtp<T>(params: any): Observable<T> {
         let url = `${localStorage.getItem('server')}/jquery/request/ftp`;
-        return this.http.get<T>(url, { params: params });
+        return this.http.get<T>(url, {params: params});
     }
 
     /** Liste FTP : colonnes de base + colonnes lazy demandées. jquery renvoie start/end en ms, la page les attend en secondes. */
     getRequestList(criteria: Record<string, any>, lazyColumns: readonly string[] = []): Observable<FtpRequestDto[]> {
         const select = [FTP_REQUEST_LIST_COLUMNS, ...lazyColumns.map(c => LAZY_FTP_REQUEST_COLUMNS[c])].join(',');
-        return this.getFtp<any[]>({ ...criteria, select }).pipe(
+        return this.getFtp<any[]>({...criteria, select}).pipe(
             map(rows => rows.map(row => ({
                 ...row,
                 start: row.start / 1000,
@@ -70,20 +70,18 @@ export class FtpRequestService {
     }
 
     getHost(type: string, filters: any): Observable<{ host: string }[]> {
-        return this.http.get<{ host: string }[]>(`${this.server}/request/${type}/hosts`, { params: filters });
+        return this.http.get<{ host: string }[]>(`${this.server}/request/${type}/hosts`, {params: filters});
     }
 
-    getFtpExceptions(filters: { namespace: string, start: Date, end: Date, groupedBy: string, app_name: string }): Observable<FtpSessionExceptionsByPeriodAndappname[]> {
+    getExceptionByDate(namespace: string, start: Date, end: Date, groupedBy: string): Observable<{date: string, year: number, label: string, count: number}[]> {
         let args = {
-            'select': `count:count,count.sum.over(partition(start.${filters.groupedBy}:date,start.year)):countok,error_type:errorType,start.${filters.groupedBy}:date,start.year:year`,
+            'select': `count:count,start.${groupedBy}:date,start.year:year,status_tranche:label`,
             'join': 'instance',
-            'instance.namespace': filters.namespace,
-            'start.ge': filters.start.toISOString(),
-            'start.lt': filters.end.toISOString(),
+            'instance.namespace': namespace,
+            'start.ge': start.toISOString(),
+            'start.lt': end.toISOString(),
+            'label.notNull': '',
             'order': 'date.asc'
-        }
-        if(filters.app_name) {
-            args['instance.app_name.in'] = filters.app_name;
         }
         return this.getFtp(args);
     }
@@ -121,5 +119,21 @@ export class FtpRequestService {
         return this.getFtp<any[]>(args).pipe(
             map(rows => dateHour ? packDateHour(rows, filter.jquery.buildAlias()) : rows)
         );
+    }
+
+    getCountException(filters: { namespace: string, start: Date, end: Date }): Observable<{
+        countError: number,
+        countTotal: number,
+        type: string
+    }[]> {
+        let args = {
+            'select': `count_error:countError,count:countTotal,varchar(ftp):type`,
+            'join': 'instance',
+            'instance.namespace': filters.namespace,
+            'start.ge': filters.start.toISOString(),
+            'start.lt': filters.end.toISOString(),
+            'count.gt': 0
+        }
+        return this.getFtp(args);
     }
 }

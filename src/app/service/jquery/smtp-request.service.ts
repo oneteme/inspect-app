@@ -88,23 +88,15 @@ export class SmtpRequestService {
         return this.http.get<{ host: string }[]>(`${this.server}/request/${type}/hosts`, { params: filters });
     }
 
-    getSmtpExceptions(filters: { namespace: string, start: Date, end: Date, groupedBy: string, app_name: string,host?: string[],command?: string[] }): Observable<SmtpSessionExceptionsByPeriodAndappname[]> {
+    getExceptionByDate(namespace: string, start: Date, end: Date, groupedBy: string): Observable<{date: string, year: number, label: string, count: number}[]> {
         let args = {
-            'select': `count:count,count.sum.over(partition(start.${filters.groupedBy}:date,start.year)):countok,error_type:errorType,start.${filters.groupedBy}:date,start.year:year`,
+            'select': `count:count,start.${groupedBy}:date,start.year:year,status_tranche:label`,
             'join': 'instance',
-            'instance.namespace': `"${filters.namespace}"`,
-            'start.ge': filters.start.toISOString(),
-            'start.lt': filters.end.toISOString(),
+            'instance.namespace': namespace,
+            'start.ge': start.toISOString(),
+            'start.lt': end.toISOString(),
+            'label.notNull': '',
             'order': 'date.asc'
-        }
-        if(filters.app_name) {
-            args['instance.app_name.in'] = filters.app_name;
-        }
-        if(filters.host){
-            args['host'] = `"${filters.host}"`;
-        }
-        if(filters.command){
-            args['command'] = filters.command.toString();
         }
         return this.getSmtp(args);
     }
@@ -142,5 +134,21 @@ export class SmtpRequestService {
         return this.getSmtp<any[]>(args).pipe(
             map(rows => dateHour ? packDateHour(rows, filter.jquery.buildAlias()) : rows)
         );
+    }
+
+    getCountException(filters: { namespace: string, start: Date, end: Date }): Observable<{
+        countError: number,
+        countTotal: number,
+        type: string
+    }[]> {
+        let args = {
+            'select': `count_error:countError,count:countTotal,varchar(smtp):type`,
+            'join': 'instance',
+            'instance.namespace': filters.namespace,
+            'start.ge': filters.start.toISOString(),
+            'start.lt': filters.end.toISOString(),
+            'count.gt': 0
+        }
+        return this.getSmtp(args);
     }
 }

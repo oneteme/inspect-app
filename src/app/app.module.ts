@@ -18,7 +18,6 @@ import { SearchRestView } from "./views/search/session/rest/search-rest.view";
 import { DetailSessionRestView } from "./views/detail/session/rest/detail-session-rest.view";
 import { SearchMainView } from "./views/search/session/main/search-main.view";
 import { DetailSessionMainView } from "./views/detail/session/main/detail-session-main.view";
-import { DashboardComponent } from "./views/dashboard/dashboard.component";
 import { EnvRouter } from "./service/router.service";
 import { DurationPipe } from "./shared/pipe/duration.pipe";
 import { ArchitectureView } from "./views/architecture/architecture.view";
@@ -32,8 +31,8 @@ import { InstanceComponent } from './views/detail/instance/instance.component';
 import { NavbarComponent } from './components/navbar/navbar.component';
 import { AboutDialogComponent } from './components/about/about-dialog.component';
 import { AddEnvironmentDialogComponent } from './components/environment/add-environment-dialog.component';
-import { ServerSupervisionView } from "./views/supervision/server-supervision/server-supervision.view";
-import { ServerActivityView } from "./views/supervision/server-activity/server-activity.view";
+import { SupervisionView } from "./views/supervision/supervision.view";
+import { DiagnosticView } from "./views/diagnostic/diagnostic.view";
 import { RequestKpiView } from "./views/kpi/request/request-kpi.view";
 import { SessionKpiView } from "./views/kpi/session/session-kpi.view";
 import { CompareView } from "./views/compare/compare.view";
@@ -45,6 +44,7 @@ import { AnalyticsView } from "./views/analytics/analytics.view";
 import { SearchMainEventView } from "./views/search/event/main/search-main-event.view";
 import { NgCollectorModule } from "@oneteme/inspect-ng-collector";
 import { environment } from "../environments/environment";
+import {DashboardView} from "./views/dashboard/dashboard.view";
 
 const InspectNgCollectorModule = NgCollectorModule.forRoot(environment.inspect);
 registerLocaleData(localeFr, 'fr-FR');
@@ -200,7 +200,7 @@ const routes: Route[] = [
       },
       {
         path: 'home',
-        component: DashboardComponent,
+        component: DashboardView,
         title: 'Tableau de bord'
       },
       {
@@ -210,12 +210,12 @@ const routes: Route[] = [
       },
       {
         path: 'diagnostic',
-        component: ServerActivityView,
+        component: DiagnosticView,
         title: 'Diagnostic'
       },
       {
         path: 'supervision/server/:instance',
-        component: ServerSupervisionView,
+        component: SupervisionView,
         title: 'Supervision • Application'
       },
       {

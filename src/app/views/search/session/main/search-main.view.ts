@@ -1,4 +1,4 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, inject, OnDestroy} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {ActivatedRoute} from '@angular/router';
 import {combineLatest, debounceTime, finalize, Subject, takeUntil} from 'rxjs';
@@ -10,37 +10,20 @@ import {Constants, STATUS} from '../../../constants';
 import {EnvRouter} from "../../../../service/router.service";
 import {InstanceService} from "../../../../service/jquery/instance.service";
 import {PageTitleService} from "../../../../service/page-title.service";
-import {DateAdapter, MAT_DATE_FORMATS} from "@angular/material/core";
-import {CustomDateAdapter} from "../../../../shared/material/custom-date-adapter";
-import {MY_DATE_FORMATS} from "../../../../shared/shared.module";
-import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
-import {CustomDateRangeSelectionStrategy} from "../../../../shared/material/custom-date-range-selection-strategy";
 import {IPeriod, IStep, IStepFrom, QueryParams} from "../../../../model/conf.model";
-import {shallowEqual} from "../rest/search-rest.view";
 import {MainSessionDto} from "../../../../model/request.model";
 import {TableProvider} from "@oneteme/jquery-table";
-import {MAIN_SESSION_TABLE_CONFIG, SCHEDULE_SESSION_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
 import {
-  getDefaultRelativePeriod,
-  getQuickRangeDates,
-  getQuickRangeStep,
-  isDefaultRelativePeriod,
-  PERIOD_QUICK_RANGES,
-  PeriodQuickRange,
-  toDisplayedPeriodEnd
-} from '../../../../shared/period-filter';
+  MAIN_SESSION_TABLE_CONFIG,
+  SCHEDULE_SESSION_TABLE_CONFIG
+} from "../../../../shared/_component/table/table.config";
 import {HttpErrorResponse} from "@angular/common/http";
 
 @Component({
   templateUrl: './search-main.view.html',
-  styleUrls: ['./search-main.view.scss'],
-  providers: [
-    { provide: DateAdapter, useClass: CustomDateAdapter },
-    { provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS },
-    { provide: MAT_DATE_RANGE_SELECTION_STRATEGY, useClass: CustomDateRangeSelectionStrategy }
-  ]
+  styleUrls: ['./search-main.view.scss']
 })
-export class SearchMainView implements OnInit, OnDestroy {
+export class SearchMainView implements OnDestroy {
   private readonly _router = inject(EnvRouter);
   private readonly _mainSessionService = inject(MainSessionService);
   private readonly _instanceService = inject(InstanceService);
@@ -51,7 +34,6 @@ export class SearchMainView implements OnInit, OnDestroy {
   private readonly _viewDestroyed = new Subject<void>();
 
   MAPPING_TYPE = Constants.MAPPING_TYPE;
-  readonly periodQuickRanges = PERIOD_QUICK_RANGES;
   tableConfig: TableProvider<MainSessionDto> = this.buildTableConfig();
   sessions: MainSessionDto[];
   /** Critères de la requête de base, rejoués avec les colonnes lazy. */
@@ -110,7 +92,7 @@ export class SearchMainView implements OnInit, OnDestroy {
         this.patchServerValue(this.queryParams.appname);
         this.patchDateValue(this.queryParams.period.start, new Date(this.queryParams.period.end.getFullYear(), this.queryParams.period.end.getMonth(), this.queryParams.period.end.getDate(), this.queryParams.period.end.getHours(), this.queryParams.period.end.getMinutes(), this.queryParams.period.end.getSeconds(), this.queryParams.period.end.getMilliseconds() - 1));
 
-        this._instanceService.getApplications(this.type == 'view' ? 'CLIENT' : 'SERVER', this.queryParams.namespace)
+        this._instanceService.getApplications(this.type == 'view' ? ['CLIENT'] : ['SERVER'], this.queryParams.namespace)
           .pipe(finalize(() => this.serverNameIsLoading = false))
           .subscribe({
             next: res => {
@@ -124,37 +106,6 @@ export class SearchMainView implements OnInit, OnDestroy {
         this._location.replaceState(`${this._router.url.split('?')[0]}?${this.queryParams.buildPath()}`);
       }
     });
-  }
-
-  onChangeStart(event) {
-    this.serverFilterForm.controls.dateRangePicker.controls.end.updateValueAndValidity({onlySelf: true})
-    let start = this.serverFilterForm.controls.dateRangePicker.controls.start.value;
-    let end = this.serverFilterForm.controls.dateRangePicker.controls.end.value || null;
-    this.queryParams.period = new IPeriod(start, end);
-  }
-
-  onChangeEnd(event) {
-    this.serverFilterForm.controls.dateRangePicker.controls.start.updateValueAndValidity({onlySelf: true})
-    let start = this.serverFilterForm.controls.dateRangePicker.controls.start.value || null;
-    let end = this.serverFilterForm.controls.dateRangePicker.controls.end.value;
-    this.queryParams.period = new IPeriod(start, end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null);
-  }
-
-  onChangeServer($event) {
-    this.queryParams.appname = this.serverFilterForm.controls.appname.value;
-  }
-
-  onChangeStatus($event) {
-    this.queryParams.rangestatus = this.serverFilterForm.controls.rangestatus.value && this.serverFilterForm.controls.rangestatus.value.map((f: {
-      icon: string,
-      label: string,
-      color: string,
-      value: any
-    }) => f.value)
-  }
-
-  ngOnInit() {
-
   }
 
   ngOnDestroy(): void {
@@ -224,19 +175,22 @@ export class SearchMainView implements OnInit, OnDestroy {
   }
 
 
-  search() {
+  search(event: MouseEvent) {
     if (this.serverFilterForm.valid) {
-      if (!shallowEqual(this._activatedRoute.snapshot.queryParams, this.queryParams.buildParams())) {
-        this._router.navigate([], {
-          relativeTo: this._activatedRoute,
-          queryParams: this.queryParams.buildParams()
-        });
-      } else {
-        if (this.queryParams.period instanceof IStep) {
-          this.patchDateValue(this.queryParams.period.start, new Date(this.queryParams.period.end.getFullYear(), this.queryParams.period.end.getMonth(), this.queryParams.period.end.getDate(), this.queryParams.period.end.getHours(), this.queryParams.period.end.getMinutes(), this.queryParams.period.end.getSeconds(), this.queryParams.period.end.getMilliseconds() - 1));
-        }
-        this.getMainRequests();
-      }
+      const start = this.serverFilterForm.controls.dateRangePicker.getRawValue().start;
+      const end = this.serverFilterForm.controls.dateRangePicker.getRawValue().end;
+      this.queryParams.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
+      this.queryParams.rangestatus = this.serverFilterForm.controls.rangestatus.value && this.serverFilterForm.controls.rangestatus.value.map((f: {
+        icon: string,
+        label: string,
+        color: string,
+        value: any
+      }) => f.value);
+      this.queryParams.appname = this.serverFilterForm.controls.appname.value;
+      this._router.navigateOnClick(event, [], {
+        relativeTo: this._activatedRoute,
+        queryParams: this.queryParams.buildParams()
+      });
     }
   }
 
@@ -270,27 +224,5 @@ export class SearchMainView implements OnInit, OnDestroy {
         queryParams: {...this.queryParams.period.buildParams(), namespace: this.queryParams.namespace}
       });
     }
-  }
-
-  isDefaultPeriod(): boolean {
-    return isDefaultRelativePeriod(this.queryParams?.period);
-  }
-
-  resetPeriod(): void {
-    const defaultPeriod = getDefaultRelativePeriod();
-    this.queryParams.period = defaultPeriod;
-    this.patchDateValue(defaultPeriod.start, toDisplayedPeriodEnd(defaultPeriod.end));
-  }
-
-  applyQuickRange(range: PeriodQuickRange): void {
-    let period;
-    if (range === 'yesterday') {
-      const dates = getQuickRangeDates(range);
-      period = new IPeriod(dates.start, dates.end);
-    } else {
-      period = getQuickRangeStep(range);
-    }
-    this.queryParams.period = period;
-    this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
   }
 }

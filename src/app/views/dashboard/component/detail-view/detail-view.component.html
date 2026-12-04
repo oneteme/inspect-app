@@ -1,0 +1,42 @@
+<div class="db-clear-state" *ngIf="!isLoading && !_selectedSummary.data?.length">
+  <div class="db-clear-icon">
+    <mat-icon class="material-symbols-outlined">verified</mat-icon>
+  </div>
+  <span class="db-clear-title">Aucun incident sur la période</span>
+  <span class="db-clear-label">{{LABELS_SUMMARY[_selectedSummary.category][_selectedSummary.type].title}}</span>
+  <button type="button" class="db-clear-action"  (click)="onNavigateSearch.emit({ event: $event, row: {category: _selectedSummary.category, type: _selectedSummary.type} })">
+    Voir tout
+    <mat-icon class="material-symbols-outlined">arrow_forward</mat-icon>
+  </button>
+</div>
+
+<div class="db-detail-view" *ngIf="isLoading || _selectedSummary.data?.length">
+  <div class="db-proto-wrap">
+    <div class="db-insights-hdr">
+      <span class="dih-title">Nombre d'{{_selectedSummary.category == 'event' ? 'événements' : 'appels'}} sur la période</span>
+      <span class="dih-sub"></span>
+    </div>
+    <div class="pr-chart">
+      <chart type="line" [config]="CHART_CONFIG"
+             [data]="_chartData || []"
+             [isLoading]="isLoading" />
+    </div>
+  </div>
+  <div class="db-clt-block">
+    <span class="sb-block-head">Nombre d'{{_selectedSummary.category == 'event' ? 'événements' : 'appels'}} par type</span>
+    <div class="clt-body">
+      <div class="clt-loading" *ngIf="isLoading">Chargement des données...</div>
+      <div class="db-insights" *ngIf="!isLoading">
+        <button type="button" class="dbi-row dbi-row-link"
+                *ngFor="let _s of _selectedSummaryGrouped;"
+                (click)="onNavigateSearch.emit({ event: $event, row: {category: _selectedSummary.category, type: _selectedSummary.type, label: _s.label} })">
+          <span class="dbi-dot" [style.background]="LABELS_CHART[_s.label].color"></span>
+          <span class="dbi-name" [title]="_s.label">{{ LABELS_CHART[_s.label].label }}</span>
+          <div class="dbi-bar-wrap"><div class="dbi-bar" [style.background]="LABELS_CHART[_s.label].color" [style.width.%]="((_s.count / _s.totalCount) * 100)"></div></div>
+          <span class="dbi-badge dbi-badge-warn" [style.color]="LABELS_CHART[_s.label].color">{{ _s.count | compact }}</span>
+          <mat-icon class="dbi-nav material-symbols-outlined">chevron_right</mat-icon>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

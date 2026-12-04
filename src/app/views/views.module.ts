@@ -22,8 +22,7 @@ import {DetailSmtpTableComponent} from "./detail/session/_component/smtp-table/d
 import {DetailLdapTableComponent} from "./detail/session/_component/ldap-table/detail-ldap-table.component";
 import {DetailSessionComponent} from "./detail/session/_component/detail-session.component";
 import {TreeView} from "./tree/tree.view";
-import {DashboardComponent} from "./dashboard/dashboard.component";
-import {ProtocolExceptionComponent} from './dashboard/components/protocol-exception-modal/protocol-exception-modal.component';
+import {DashboardView} from "./dashboard/dashboard.view";
 import {ArchitectureView} from "./architecture/architecture.view";
 import {DetailLocalTableComponent} from "./detail/session/_component/local-table/detail-local-table.component";
 import {CompactNumberPipe} from '../shared/pipe/number.pipe';
@@ -32,15 +31,17 @@ import {DetailTimelineComponent} from "./detail/session/_component/timeline/deta
 import {DetailRequestView} from "./detail/request/detail-request.view";
 import {DetailRestView} from "./detail/request/rest/detail-rest.view";
 import {MailTableComponent} from "./detail/request/smtp/_component/mail-table/mail-table.component";
-import {ServerInstanceSelectorDialogComponent} from "./supervision/_component/server-instance-selector-dialog/server-instance-selector-dialog.component";
-import {ServerSupervisionView} from "./supervision/server-supervision/server-supervision.view";
-import {ServerActivityView} from "./supervision/server-activity/server-activity.view";
-import {DatabaseInfoModalComponent} from "./supervision/_component/database-info-modal/database-info-modal.component";
+import {
+  InstanceSelectorDialogComponent
+} from "./supervision/component/instance-selector-dialog/instance-selector-dialog.component";
+import {SupervisionView} from "./supervision/supervision.view";
+import {DiagnosticView} from "./diagnostic/diagnostic.view";
+import {DatabaseInfoDialogComponent} from "./diagnostic/component/database-info-dialog/database-info-dialog.component";
 import {InstanceComponent} from './detail/instance/instance.component';
-import {InstanceTableComponent} from './detail/instance/_component/instance-table/instance-table.component';
 import {ParameterTableComponent} from "./detail/instance/_component/parameter-table/parameter-table.component";
-import {DashboardInstancesTableComponent} from './dashboard/components/instances-table/instances-table.component';
-import {DashboardDetailViewComponent} from './dashboard/components/detail-view/detail-view.component';
+import {InstanceTableComponent as DashboardInstanceTableComponent} from './dashboard/component/instance-table/instance-table.component';
+import {InstanceTableComponent as DetailInstanceTableComponent} from './detail/instance/_component/instance-table/instance-table.component';
+import {DetailViewComponent} from './dashboard/component/detail-view/detail-view.component';
 import {RequestKpiView} from "./kpi/request/request-kpi.view";
 import {RestComponent as RequestRestComponent} from "./kpi/request/rest/rest.component";
 import {RestComponent as SessionRestComponent} from "./kpi/session/rest/rest.component";
@@ -100,24 +101,22 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     DetailLocalTableComponent,
     DetailTimelineComponent,
     DetailSessionComponent,
-    DashboardComponent,
-    ProtocolExceptionComponent,
     ArchitectureView,
     TreeView,
     CompactNumberPipe,
     SearchRequestView,
     MailTableComponent,
-    ServerInstanceSelectorDialogComponent,
-    ServerSupervisionView,
-    ServerActivityView,
+    InstanceSelectorDialogComponent,
+    SupervisionView,
+    DiagnosticView,
     InstanceComponent,
-    InstanceTableComponent,
+    DashboardInstanceTableComponent,
+    DetailInstanceTableComponent,
     ParameterTableComponent,
-    DashboardInstancesTableComponent,
-    DashboardDetailViewComponent,
-    DatabaseInfoModalComponent,
+    DatabaseInfoDialogComponent,
     BrowserConfigModalComponent,
-
+    DashboardView,
+    DetailViewComponent,
     // New
     RequestKpiView,
     RequestRestComponent,

@@ -120,15 +120,27 @@ export class RestSessionService {
         return this.getRestSession(args);
     }
 
-    getSessionExceptions(filters: {namespace: string, start: Date, end: Date, groupedBy: string}): Observable<ExceptionsByPeriodAndAppname[]> {
+    getExceptionByDate(namespace: string, start: Date, end: Date, groupedBy: string): Observable<{date: string, year: number, label: string, count: number}[]> {
         let args: any = {
-            "select": `start.${filters.groupedBy}:date,error_type:errorType,count:count,count.sum.over(partition(date)):countok,start.year:year`,
+            'select': `count:count,start.${groupedBy}:date,start.year:year,status_tranche:label`,
             'join': 'instance',
+            'start.ge': start.toISOString(),
+            'start.lt': end.toISOString(),
+            'instance.namespace': namespace,
+            'label.notNull': '',
+            'order': 'date.asc'
+        }
+        return this.getRestSession(args);
+    }
+
+    getCountException(filters: { namespace: string, start: Date, end: Date }): Observable<{countError: number, countTotal: number, type: string}[]> {
+        let args = {
+            'select': `count_error:countError,count:countTotal,varchar(rest):type`,
+            'join': 'instance',
+            'instance.namespace': filters.namespace,
             'start.ge': filters.start.toISOString(),
             'start.lt': filters.end.toISOString(),
-            'instance.namespace': filters.namespace,
-            'instance.type': 'SERVER',
-            "order": "date.desc,count.desc"
+            'count.gt': 0
         }
         return this.getRestSession(args);
     }

@@ -3,7 +3,6 @@ import {MAT_DIALOG_DATA} from "@angular/material/dialog";
 import {DomSanitizer, SafeHtml} from "@angular/platform-browser";
 import {
   InspectCollectorConfiguration,
-  InstanceEnvironment,
 } from "../../../model/trace.model";
 
 @Component({

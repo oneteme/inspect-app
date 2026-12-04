@@ -1,38 +1,29 @@
 import {DecimalPipe} from '@angular/common';
 import {Component, inject, OnDestroy} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
-import {ActivatedRoute, Router} from '@angular/router';
-import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
-import {MAT_DATE_RANGE_SELECTION_STRATEGY} from '@angular/material/datepicker';
+import {ActivatedRoute} from '@angular/router';
 import {MatDialog} from '@angular/material/dialog';
 import {ChartProvider, field} from '@oneteme/jquery-core';
 import {TableProvider} from '@oneteme/jquery-table';
 import {catchError, EMPTY, finalize, merge, Subject, switchMap, takeUntil, tap} from 'rxjs';
-import {LogEntry} from '../../../model/trace.model';
-import {LogEntryService} from '../../../service/jquery/log-entry.service';
-import {InstanceTraceService, SequenceLossEvent} from '../../../service/jquery/instance-trace.service';
-import {PageTitleService} from '../../../service/page-title.service';
-import {InstanceService} from '../../../service/jquery/instance.service';
-import {StacktraceDialogComponent} from '../../../shared/_component/exception-display/stacktrace-dialog/stacktrace-dialog.component';
-import {DatabaseInfoModalComponent} from '../_component/database-info-modal/database-info-modal.component';
-import {LOG_TABLE_CONFIG, LOG_SYSTEM_TABLE_CONFIG} from '../../../shared/_component/table/table.config';
-import {TabData} from '../../../shared/_component/vertical-tabs/vertical-tabs.component';
-import {app} from '../../../../environments/environment';
-import {getDefaultRelativePeriod} from '../../../shared/period-filter';
-import {IPeriod} from '../../../model/conf.model';
-import {CustomDateAdapter} from '../../../shared/material/custom-date-adapter';
-import {CustomDateRangeSelectionStrategy} from '../../../shared/material/custom-date-range-selection-strategy';
-import {MY_DATE_FORMATS} from '../../../shared/shared.module';
-import {ActivityPeriodGroup, activityPeriodManagement, parseSizeToBytes} from '../../../shared/util';
-import {DatabaseInfo} from "../../../model/request.model";
-import {DatabaseRequestService} from "../../../service/jquery/database-request.service";
-
-interface ActivityFilters {
-  namespace: string;
-  start: Date;
-  end: Date;
-  app_name?: string[];
-}
+import {LogEntry} from '../../model/trace.model';
+import {LogEntryService} from '../../service/jquery/log-entry.service';
+import {InstanceTraceService, SequenceLossEvent} from '../../service/jquery/instance-trace.service';
+import {PageTitleService} from '../../service/page-title.service';
+import {InstanceService} from '../../service/jquery/instance.service';
+import {
+  StacktraceDialogComponent
+} from '../../shared/_component/exception-display/stacktrace-dialog/stacktrace-dialog.component';
+import {DatabaseInfoDialogComponent} from './component/database-info-dialog/database-info-dialog.component';
+import {LOG_TABLE_CONFIG, LOG_SYSTEM_TABLE_CONFIG} from '../../shared/_component/table/table.config';
+import {app} from '../../../environments/environment';
+import {getDefaultRelativePeriod} from '../../shared/period-filter';
+import {IPeriod, IStep, IStepFrom, QueryParams} from '../../model/conf.model';
+import {ActivityPeriodGroup, activityPeriodManagement, parseSizeToBytes} from '../../shared/util';
+import {DatabaseInfo} from "../../model/request.model";
+import {DatabaseRequestService} from "../../service/jquery/database-request.service";
+import {TabData} from "../../shared/_component/vertical-tabs/vertical-tabs.component";
+import {EnvRouter} from "../../service/router.service";
 
 interface PeriodTraceRow {
   date: string | number;
@@ -48,18 +39,14 @@ interface SequenceLossRow {
 }
 
 @Component({
-  templateUrl: './server-activity.view.html',
-  styleUrls: ['./server-activity.view.scss'],
-  providers: [
-    {provide: DateAdapter, useClass: CustomDateAdapter},
-    {provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS},
-    {provide: MAT_DATE_RANGE_SELECTION_STRATEGY, useClass: CustomDateRangeSelectionStrategy}
-  ]
+  templateUrl: './diagnostic.view.html',
+  styleUrls: ['./diagnostic.view.scss']
 })
-export class ServerActivityView implements OnDestroy {
+export class DiagnosticView implements OnDestroy {
   private readonly _route = inject(ActivatedRoute);
   private readonly _databaseRequestService = inject(DatabaseRequestService);
-  private readonly _router = inject(Router);
+  private readonly _router = inject(EnvRouter);
+  private readonly _activatedRoute = inject(ActivatedRoute);
   private readonly _logEntryService = inject(LogEntryService);
   private readonly _instanceTraceService = inject(InstanceTraceService);
   private readonly _instanceService = inject(InstanceService);
@@ -81,12 +68,9 @@ export class ServerActivityView implements OnDestroy {
     }),
     appName: new FormControl<string[]>([], {nonNullable: true})
   });
-  readonly appNameControl = this.formGroup.controls.appName;
   appNames: string[] = [];
   isLoadingApps = false;
-  params: ActivityFilters = {
-    namespace: app.defaultNamespace, start: new Date(), end: new Date()
-  };
+  params: Partial<QueryParams> = {};
   groupedBy: ActivityPeriodGroup = 'hourMinute';
   instanceTraceByPeriod: PeriodTraceRow[] = [];
   sequenceLossData: SequenceLossRow[] = [];
@@ -184,31 +168,11 @@ export class ServerActivityView implements OnDestroy {
     ).subscribe();
     this._route.queryParams.pipe(
         switchMap(queryParams => {
-          const period = this.resolvePeriod(queryParams);
-          const {start, end} = period;
-
-          if (new Date(queryParams.start).getTime() !== start.getTime() ||
-              new Date(queryParams.end).getTime() !== end.getTime()) {
-            this._router.navigate([], {
-              relativeTo: this._route,
-              queryParams: {...period.buildParams(), step: null, from: null},
-              queryParamsHandling: 'merge',
-              replaceUrl: true
-            });
-            return EMPTY;
-          }
-
-          this.groupedBy = activityPeriodManagement(start, end);
-
-          this.params = {
-            namespace: queryParams.namespace || app.defaultNamespace,
-            start,
-            end,
-            app_name: this.normalizeAppNames(queryParams.app_name)
-          };
+          this.params = new QueryParams(this.resolvePeriod(queryParams), queryParams.namespace || app.defaultNamespace, !queryParams.server ? [] : Array.isArray(queryParams.server) ? queryParams.server : [queryParams.server]);
+          this.groupedBy = activityPeriodManagement(this.params.period.start, this.params.period.end);
           this.formGroup.patchValue({
-            range: {start, end},
-            appName: this.params.app_name || []
+            range: {start: this.params.period.start, end: new Date(this.params.period.end.getFullYear(), this.params.period.end.getMonth(), this.params.period.end.getDate(), this.params.period.end.getHours(), this.params.period.end.getMinutes(), this.params.period.end.getSeconds(), this.params.period.end.getMilliseconds() - 1)},
+            appName: this.params.appname
           }, {emitEvent: false});
           this.isLoadingApps = true;
           this.resetActivityData();
@@ -220,7 +184,7 @@ export class ServerActivityView implements OnDestroy {
           this.isLoadingLogs = true;
 
           return merge(
-              this._instanceTraceService.getActivityByPeriod({...this.params, groupedBy: this.groupedBy}).pipe(
+              this._instanceTraceService.getActivityByPeriod({...this.args, groupedBy: this.groupedBy}).pipe(
                   tap(trace => {
                     this.instanceTraceByPeriod = this.aggregateTraceByPeriod(trace);
                     this.syncActivityChartCategories(this.instanceTraceByPeriod);
@@ -229,7 +193,7 @@ export class ServerActivityView implements OnDestroy {
                   catchError(() => EMPTY),
                   finalize(() => this.isLoadingTrace = false)
               ),
-              this._instanceTraceService.getSequenceLossesByPeriod({...this.params, groupedBy: this.groupedBy}).pipe(
+              this._instanceTraceService.getSequenceLossesByPeriod({...this.args, groupedBy: this.groupedBy}).pipe(
                   tap(sequenceLosses => {
                     this.sequenceLossData = this.aggregateSequenceLossByPeriod(sequenceLosses);
                     this.syncSequenceLossCategories();
@@ -237,7 +201,7 @@ export class ServerActivityView implements OnDestroy {
                   catchError(() => EMPTY),
                   finalize(() => this.isLoadingSequenceLosses = false)
               ),
-              this._logEntryService.getActivityByPeriod(this.params).pipe(
+              this._logEntryService.getActivityByPeriod(this.args).pipe(
                   tap(logs => {
                     this.logEntryByPeriod = logs;
                     this.syncAnomalyTabCounts();
@@ -245,7 +209,7 @@ export class ServerActivityView implements OnDestroy {
                   catchError(() => EMPTY),
                   finalize(() => this.isLoadingLogs = false)
               ),
-              this._logEntryService.getSystemActivityLogs(this.params).pipe(
+              this._logEntryService.getSystemActivityLogs(this.args).pipe(
                   tap(logs => {
                     this.logSystemByPeriod = logs;
                     this.syncAnomalyTabCounts();
@@ -253,7 +217,7 @@ export class ServerActivityView implements OnDestroy {
                   catchError(() => EMPTY),
                   finalize(() => this.isLoadingLogs = false)
               ),
-              this._instanceService.getInstancesByPeriod({namespace: this.params.namespace, start, end}).pipe(
+              this._instanceService.getInstancesByPeriod({namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end}).pipe(
                   tap(instances => {
                     this.appNames = [...new Set(instances.map(instance => instance.appName).filter(Boolean))];
                   }),
@@ -272,24 +236,21 @@ export class ServerActivityView implements OnDestroy {
     this._pageTitleService.clear();
   }
 
-  search(): void {
-    const start = this.formGroup.controls.range.controls.start.value;
-    const end = this.formGroup.controls.range.controls.end.value;
-    if (!start || !end || start >= end || !this.formGroup.controls.range.valid) {
-      return;
+  get args() {
+    return {namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, app_name: this.params.appname}
+  }
+
+  search(event: MouseEvent): void {
+    if (this.formGroup.valid) {
+      const start = this.formGroup.controls.range.getRawValue().start;
+      const end = this.formGroup.controls.range.getRawValue().end;
+      this.params.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
+      this.params.appname = this.formGroup.controls.appName.value;
+      this._router.navigateOnClick(event, [], {
+        relativeTo: this._activatedRoute,
+        queryParams: this.params.buildParams()
+      });
     }
-    this._router.navigate([], {
-      relativeTo: this._route,
-      queryParams: {
-        start: start.toISOString(),
-        end: end.toISOString(),
-        step: null,
-        from: null,
-        app_name: this.appNameControl.value.length ? this.appNameControl.value : null
-      },
-      queryParamsHandling: 'merge',
-      replaceUrl: false
-    });
   }
 
   openLogStacktrace(row: LogEntry): void {
@@ -303,7 +264,7 @@ export class ServerActivityView implements OnDestroy {
   }
 
   openDatabaseInfo(): void {
-    this._dialog.open(DatabaseInfoModalComponent, {
+    this._dialog.open(DatabaseInfoDialogComponent, {
       width: '70vw',
       height: '70vh'
     });
@@ -324,24 +285,18 @@ export class ServerActivityView implements OnDestroy {
     this.anomalyTabs[1].count = this.logSystemByPeriod.length;
   }
 
-  private normalizeAppNames(value: string | string[] | null | undefined): string[] | undefined {
-    if (!value) return undefined;
-    const names = (Array.isArray(value) ? value : value.split(','))
-        .map(name => name.trim())
-        .filter(Boolean);
-    return names.length ? [...new Set(names)] : undefined;
-  }
-
-  private resolvePeriod(queryParams: { [key: string]: any }): IPeriod {
+  private resolvePeriod(queryParams: { [key: string]: any }): IPeriod | IStepFrom | IStep {
+    let period= null;
     if (queryParams.start && queryParams.end) {
-      const start = new Date(queryParams.start);
-      const end = new Date(queryParams.end);
-      if (start < end) {
-        return new IPeriod(start, end);
-      }
+      period = new IPeriod(new Date(queryParams.start), new Date(queryParams.end));
+    } else if (queryParams.step && queryParams.from) {
+      period = new IStepFrom(Number(queryParams.step), Number(queryParams.from));
+    } else if (queryParams.step) {
+      period = new IStep(Number(queryParams.step));
+    } else {
+      period = getDefaultRelativePeriod();
     }
-    const fallback = getDefaultRelativePeriod(60);
-    return new IPeriod(fallback.start, fallback.end);
+    return period;
   }
 
   private getChartCategories(rows: {date: string | number}[]): string[] {

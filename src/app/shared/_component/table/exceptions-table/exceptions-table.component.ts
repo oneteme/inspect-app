@@ -1,11 +1,7 @@
-import {Component, EventEmitter, inject, Input, Output, ViewChild} from "@angular/core";
-import {MatTableDataSource} from "@angular/material/table";
-import {MatPaginator} from "@angular/material/paginator";
-import {MatSort} from "@angular/material/sort";
+import {Component, EventEmitter, inject, Input, Output} from "@angular/core";
 import {DecimalPipe} from "@angular/common";
-import {DEFAULT_TABLE_CONFIG, DEPLOIEMENT_TABLE_CONFIG} from "../table.config";
+import {DEFAULT_TABLE_CONFIG} from "../table.config";
 import {TableProvider} from "@oneteme/jquery-table";
-import {LastServerStart} from "../../../../model/jquery.model";
 import {Constants} from "../../../../views/constants";
 
 @Component({

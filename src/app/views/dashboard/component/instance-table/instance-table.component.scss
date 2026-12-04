@@ -1,0 +1,153 @@
+﻿// Vue d'ensemble — tableau instances
+.db-overview {
+  display: flex;
+  flex-direction: column;
+  gap: .75em;
+}
+
+.dov-table {
+  height: calc(100vh - 80px);
+}
+
+jquery-table.dov-table {
+  --jqt-header-height: 44px;
+  --jqt-footer-height: 44px;
+}
+
+// Cellules
+.dov-server-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  .dov-server-name { font-weight: 600; color: #1e293b; }
+}
+
+.dov-server-link {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  transition: background .15s;
+  cursor: pointer;
+  &:hover {
+    background: rgba(59, 130, 246, .07);
+    .dov-duration { color: #3b82f6; }
+    &.dov-server-name { color: #2563eb; }
+  }
+}
+
+.dov-duration { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.dov-app {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.dov-app-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+.dov-app-count {
+  min-width: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: transparent;
+  color: #475569;
+  font-size: .75em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 12px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.dov-app-name { font-weight: 600; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1; }
+.dov-progress {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 120px;
+  padding: 0;
+  margin-top: -1px;
+}
+.dov-bar {
+  display: flex;
+  flex: 1;
+  min-width: 50px;
+  gap: 2px;
+  height: 2px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+.dov-seg { flex-basis: 0; min-width: 4px; }
+.dov-active { background: #22c55e; }
+.dov-pending { background: #f59e0b; }
+.dov-offline { background: #94a3b8; }
+.dov-legend { display: flex; gap: 8px; flex-shrink: 0; font-size: .72em; color: #475569; font-variant-numeric: tabular-nums; }
+.dov-legend-item { display: inline-flex; align-items: center; gap: 3px; &.dov-zero { opacity: .4; } }
+.dov-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dov-dot-hit { display: inline-flex; padding: 6px; margin: -6px; cursor: pointer; }
+
+.dov-pod-menu .mat-mdc-menu-content { padding: 6px 0; }
+.dov-menu-title { padding: 4px 16px 6px; font-size: .75em; font-weight: 600; text-transform: uppercase; color: #64748b; }
+.dov-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 16px;
+  font-size: .85em;
+}
+.dov-menu-id { font-family: monospace; }
+.dov-menu-id-link { cursor: pointer; &:hover { text-decoration: underline; color: #1464dc; } }
+
+.dov-restart-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  .dov-restart-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-weight: 600;
+    background: rgba(245, 158, 11, .11);
+    color: #b45309;
+    cursor: pointer;
+    transition: background .15s;
+    &:hover { background: rgba(245, 158, 11, .2); }
+  }
+
+  .dov-warning-icon {
+    color: #f59e0b;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+}
+
+.dov-branch-info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: .78em;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, rgba(139, 92, 246, .07), rgba(109, 40, 217, .04));
+  border: 1px solid rgba(196, 181, 253, .4);
+  color: rgba(0,0,0,.7);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  mat-icon { font-size: 13px; width: 13px; height: 13px; flex-shrink: 0; }
+}
+
+.dov-branch-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}

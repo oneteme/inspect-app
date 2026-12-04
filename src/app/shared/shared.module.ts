@@ -27,6 +27,10 @@ import {PagePanelComponent} from './_component/page-panel/page-panel.component';
 import {SessionTimelineComponent} from './_component/session-timeline/session-timeline.component';
 import {VerticalTabsComponent} from './_component/vertical-tabs/vertical-tabs.component';
 import {NumberFormatterPipe} from './pipe/number.pipe';
+import {DateAdapter, MAT_DATE_FORMATS} from "@angular/material/core";
+import {CustomDateAdapter} from "./material/custom-date-adapter";
+import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
+import {CustomDateRangeSelectionStrategy} from "./material/custom-date-range-selection-strategy";
 export const MY_DATE_FORMATS = {
   parse: {
     dateInput: 'MM/YYYY',
@@ -100,6 +104,11 @@ export const MY_DATE_FORMATS = {
     PagePanelComponent,
     SessionTimelineComponent,
     VerticalTabsComponent
+  ],
+  providers: [
+    { provide: DateAdapter, useClass: CustomDateAdapter },
+    { provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS },
+    { provide: MAT_DATE_RANGE_SELECTION_STRATEGY, useClass: CustomDateRangeSelectionStrategy }
   ]
 })
 export class SharedModule { }

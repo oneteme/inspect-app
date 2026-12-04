@@ -10,12 +10,10 @@ import {DatePipe} from "@angular/common";
 import {app} from "../../../../../environments/environment";
 import {EnvRouter} from "../../../../service/router.service";
 import {DurationPipe} from "../../../../shared/pipe/duration.pipe";
-import {MatTableDataSource} from "@angular/material/table";
 import {Constants, INFINITY, STATUS} from "../../../constants";
 import {
   ExceptionInfo,
   InstanceEnvironment,
-  Mail,
   MailRequest,
   MailRequestStage
 } from "../../../../model/trace.model";

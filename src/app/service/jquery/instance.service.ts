@@ -45,35 +45,47 @@ export class InstanceService {
     return this.getInstance(args);
   }
 
-  getApplications(type: string, namespace: string): Observable<{ appName: string }[]> {
+  getApplications(type: string[], namespace: string): Observable<{ appName: string }[]> {
     let args = {
       'select': 'app_name:appName',
       'distinct': true,
       'app_name.notNull': '',
       'namespace': namespace,
-      'type': type,
+      'type.in': type,
       'order': 'app_name.asc'
     }
     return this.getInstance(args);
   }
 
-  getAllApplications(namespace: string): Observable<{ appName: string }[]> {
-    let args = {
-      'select': 'app_name:appName',
-      'distinct': true,
-      'app_name.notNull': '',
-      'namespace': namespace,
-      'order': 'app_name.asc'
-    }
-    return this.getInstance(args);
-  }
-
-  getLastServerStart(filters: { namespace: string }): Observable<LastServerStart[]> {
+  getLastServerStart(namespace: string): Observable<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[]> {
     return this.getInstance<any>({
-      'select': `view1.id,view1.appName,view1.version,view1.namespace:namespace,view1.type,view1.branch,view1.hash,view1.start,view1.end,view1.collector,view1.configuration,view1.restart,view1.minStart,view1.lastStart,view1.os,view1.re,view1.address,view1.user`,
-      'cte': `select(id,namespace,type,branch,hash,start,end,collector,configuration,os,re,user,address,app_name,version,start.min.over(partition(namespace,app_name,version)):minStart,rank.over(partition(namespace,app_name).order(end.coalesce(9999-12-31T00:00:00.000Z).desc,start.desc)):rk,count.over(partition(namespace,app_name,version)):restart,start.max.over(partition(namespace,app_name)):lastStart).criteria(type.eq(SERVER).and(namespace.eq(${filters.namespace}))):view1`,
+      'select': `view1.appName,view1.version,view1.branch,view1.hash,view1.start,view1.end,view1.collector,view1.os,view1.re,view1.address,view1.user`,
+      'cte': `select(branch,hash,start,end,collector,os,re,user,address,app_name,version,rank.over(partition(namespace,app_name).order(start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace}))):view1`,
       'view1.rk': '1', 'order': 'view1.start.desc'
-    }).pipe(map(res => res.map(r => ({...r, configuration: parseJsonField<InspectCollectorConfiguration>(r.configuration) ?? null}))));
+    });
+  }
+
+  getInstanceState(namespace: string, skip: number): Observable<{id: string, appName: string, address: string, start: number, end: number, lastTrace: number}[]> {
+    let time = new Date().getTime() - skip;
+    let date = new Date(time).toISOString();
+    let param = {
+      'select': 'id,app_name:appName,view1.lastTrace',
+      'namespace': namespace,
+      'type': 'SERVER',
+      'join': 'innerJoin(view1).criteria(id.eq(view1.instanceEnv))',
+      'cte': `instance_trace.select(instance_env,start.max:lastTrace).criteria(start.ge(${date})):view1`,
+      'order': 'app_name.asc,view1.lastTrace.desc',
+    };
+    param[`end.isNull.or(end.ge(${date}))`] = '';
+    return this.getInstance(param);
+  }
+
+  getLastServerConfiguration(namespace: string, appName: string): Observable<InspectCollectorConfiguration | null> {
+    return this.getInstance<any[]>({
+      'select': `view1.configuration`,
+      'cte': `select(configuration,rank.over(partition(namespace,app_name).order(end.coalesce(9999-12-31T00:00:00.000Z).desc,start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace})).and(app_name.eq(${appName}))):view1`,
+      'view1.rk': '1'
+    }).pipe(map(res => res[0]?.configuration?.value ? JSON.parse(res[0].configuration.value) : null));
   }
 
   getMainSessionApplication(start: Date, end: Date, namespace: string): Observable<{ appName: string, type: string }[]> {
@@ -126,24 +138,6 @@ export class InstanceService {
     let args: any = {
       'select': 'id,app_name:appName,start,end',
       'namespace': filters.namespace,
-      [criteria]: '',
-      'order': 'app_name.asc,start.desc'
-    }
-    return this.getInstance(args);
-  }
-
-  getClientInstanceByPeriodAndAddress(filters: { namespace: string, start: Date, end: Date}): Observable<{
-    id: string,
-    appName: string,
-    address: string,
-    start: number,
-    end: number
-  }[]> {
-    let criteria = `start.le(${filters.end.toISOString()}).and(end.ge(${filters.start.toISOString()}).or(end.isNull))`;
-    let args: any = {
-      'select': 'id,app_name:appName,address,start,end',
-      'namespace': filters.namespace,
-      'type': 'CLIENT',
       [criteria]: '',
       'order': 'app_name.asc,start.desc'
     }

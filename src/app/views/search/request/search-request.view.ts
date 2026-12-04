@@ -1,7 +1,5 @@
-import {Component, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
-import {MatPaginator} from '@angular/material/paginator';
-import {MatSort} from '@angular/material/sort'
 import {Location} from '@angular/common';
 import {ActivatedRoute, Params} from '@angular/router';
 import {combineLatest, debounceTime, finalize, Observable, Subscription} from 'rxjs';
@@ -9,11 +7,6 @@ import {extractPeriod} from 'src/app/shared/util';
 import {app} from 'src/environments/environment';
 import {Constants, STATUS} from '../../constants';
 import {EnvRouter} from "../../../service/router.service";
-import {DateAdapter, MAT_DATE_FORMATS,} from "@angular/material/core";
-import {CustomDateAdapter} from "../../../shared/material/custom-date-adapter";
-import {MY_DATE_FORMATS} from "../../../shared/shared.module";
-import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
-import {CustomDateRangeSelectionStrategy} from "../../../shared/material/custom-date-range-selection-strategy";
 import {IPeriod, IStep, IStepFrom, QueryParams} from "../../../model/conf.model";
 import {RestRequestService} from "../../../service/jquery/rest-request.service";
 import {DatabaseRequestService} from "../../../service/jquery/database-request.service";
@@ -21,22 +14,10 @@ import {FtpRequestService} from "../../../service/jquery/ftp-request.service";
 import {SmtpRequestService} from "../../../service/jquery/smtp-request.service";
 import {LdapRequestService} from "../../../service/jquery/ldap-request.service";
 import {PageTitleService} from "../../../service/page-title.service";
-import {getDefaultRelativePeriod, getQuickRangeStep, getQuickRangeDates, isDefaultRelativePeriod, PERIOD_QUICK_RANGES, PeriodQuickRange, toDisplayedPeriodEnd} from '../../../shared/period-filter';
 
 @Component({
   templateUrl: './search-request.view.html',
-  styleUrls: ['./search-request.view.scss'],
-  providers: [
-    {
-      provide: DateAdapter, useClass: CustomDateAdapter
-    },
-    {
-      provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS
-    },
-    {
-      provide: MAT_DATE_RANGE_SELECTION_STRATEGY, useClass: CustomDateRangeSelectionStrategy
-    }
-  ]
+  styleUrls: ['./search-request.view.scss']
 })
 export class SearchRequestView implements OnInit, OnDestroy {
   private readonly _router = inject(EnvRouter);
@@ -63,8 +44,6 @@ export class SearchRequestView implements OnInit, OnDestroy {
       end: new FormControl<Date | null>(null, [Validators.required])
     })
   });
-
-  readonly periodQuickRanges = PERIOD_QUICK_RANGES;
   emptyLabel = null;
   queryParams: Partial<QueryParams> = {};
   params: Partial<Params> = {};
@@ -82,32 +61,6 @@ export class SearchRequestView implements OnInit, OnDestroy {
         "smtp": { service: this._smtpRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}] },
         "ldap": { service: this._ldapRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}] },
       }
-
-  onChangeStart(event) {
-    this.requestFilterForm.controls.dateRangePicker.controls.end.updateValueAndValidity({onlySelf: true})
-    let start = this.requestFilterForm.controls.dateRangePicker.controls.start.value;
-    let end = this.requestFilterForm.controls.dateRangePicker.controls.end.value || null;
-    this.queryParams.period = new IPeriod(start, end);
-  }
-
-  onChangeEnd(event) {
-    this.requestFilterForm.controls.dateRangePicker.controls.start.updateValueAndValidity({onlySelf: true})
-    let start = this.requestFilterForm.controls.dateRangePicker.controls.start.value || null;
-    let end = this.requestFilterForm.controls.dateRangePicker.controls.end.value;
-    this.queryParams.period = new IPeriod(start, end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null);
-    if(start && end){
-      this.getHosts()
-    }
-  }
-
-  onChangeHost($event){
-    this.queryParams.hosts = this.requestFilterForm.controls.host.value;
-  }
-  onChangeStatus($event){
-    this.queryParams.rangestatus = this.requestFilterForm.controls.rangestatus.value && this.requestFilterForm.controls.rangestatus.value.map((f:{icon: string, label: string,color: string, value: any}) => f.value)
-  }
-
-
 
   constructor() {
 
@@ -151,7 +104,17 @@ export class SearchRequestView implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-
+    this.subscriptions.push(this.requestFilterForm.controls.dateRangePicker.valueChanges.pipe(
+      debounceTime(300)
+    ).subscribe(({start, end}) => {
+      this.queryParams.period = new IPeriod(
+        start || null,
+        end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null
+      );
+      if (this.requestFilterForm.controls.dateRangePicker.valid && start <= end) {
+        this.getHosts();
+      }
+    }));
   }
 
   ngOnDestroy(): void {
@@ -161,20 +124,17 @@ export class SearchRequestView implements OnInit, OnDestroy {
     this._pageTitleService.clear();
   }
 
-  search() {
+  search(event: MouseEvent) {
     if (this.requestFilterForm.valid) {
-      this.queryParams.buildParams()
-      if(!shallowEqual(this._activatedRoute.snapshot.queryParams, this.queryParams.buildParams())) {
-        this._router.navigate([], {
-          relativeTo: this._activatedRoute,
-          queryParams: this.queryParams.buildParams()
-        });
-      } else {
-        if(this.queryParams.period instanceof IStep) {
-          this.patchDateValue(this.queryParams.period.start, new Date(this.queryParams.period.end.getFullYear(), this.queryParams.period.end.getMonth(), this.queryParams.period.end.getDate(), this.queryParams.period.end.getHours(), this.queryParams.period.end.getMinutes(), this.queryParams.period.end.getSeconds(), this.queryParams.period.end.getMilliseconds() - 1));
-        }
-        this.getRequests();
-      }
+      const start = this.requestFilterForm.controls.dateRangePicker.getRawValue().start;
+      const end = this.requestFilterForm.controls.dateRangePicker.getRawValue().end;
+      this.queryParams.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
+      this.queryParams.hosts = this.requestFilterForm.controls.host.value;
+      this.queryParams.rangestatus = this.requestFilterForm.controls.rangestatus.value && this.requestFilterForm.controls.rangestatus.value.map((f:{icon: string, label: string,color: string, value: any}) => f.value)
+      this._router.navigateOnClick(event, [], {
+        relativeTo: this._activatedRoute,
+        queryParams: this.queryParams.buildParams()
+      });
     }
   }
 
@@ -301,69 +261,5 @@ export class SearchRequestView implements OnInit, OnDestroy {
         queryParams: { ...this.queryParams.period.buildParams(), namespace: this.queryParams.namespace }
       });
     }
-  }
-
-  isDefaultPeriod(): boolean {
-    return isDefaultRelativePeriod(this.queryParams?.period);
-  }
-
-  resetPeriod(): void {
-    const defaultPeriod = getDefaultRelativePeriod();
-    this.queryParams.period = defaultPeriod;
-    this.patchDateValue(defaultPeriod.start, toDisplayedPeriodEnd(defaultPeriod.end));
-  }
-
-  applyQuickRange(range: PeriodQuickRange): void {
-    let period;
-    if (range === 'yesterday') {
-      const dates = getQuickRangeDates(range);
-      period = new IPeriod(dates.start, dates.end);
-    } else {
-      period = getQuickRangeStep(range);
-    }
-    this.queryParams.period = period;
-    this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
-  }
-}
-
-export function shallowEqual(
-    a: {[key: string | symbol]: any},
-    b: {[key: string | symbol]: any},
-): boolean {
-  // While `undefined` should never be possible, it would sometimes be the case in IE 11
-  // and pre-chromium Edge. The check below accounts for this edge case.
-  const k1 = a ? getDataKeys(a) : undefined;
-  const k2 = b ? getDataKeys(b) : undefined;
-  if (!k1 || !k2 || k1.length != k2.length) {
-    return false;
-  }
-  let key: string | symbol;
-  for (let i = 0; i < k1.length; i++) {
-    key = k1[i];
-    if (!equalArraysOrString(a[key], b[key])) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/**
- * Gets the keys of an object, including `symbol` keys.
- */
-export function getDataKeys(obj: Object): Array<string | symbol> {
-  return [...Object.keys(obj), ...Object.getOwnPropertySymbols(obj)];
-}
-
-/**
- * Test equality for arrays of strings or a string.
- */
-export function equalArraysOrString(a: string | string[], b: string | string[]) {
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false;
-    const aSorted = [...a].sort();
-    const bSorted = [...b].sort();
-    return aSorted.every((val, index) => bSorted[index] === val);
-  } else {
-    return a === b;
   }
 }

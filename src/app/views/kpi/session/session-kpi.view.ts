@@ -1,10 +1,8 @@
 import {Component, inject, OnDestroy, OnInit, ViewContainerRef} from "@angular/core";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
 import {ActivatedRoute, Params} from "@angular/router";
 import {combineLatest, finalize, Subscription} from "rxjs";
 import {Location} from "@angular/common";
-import {MAT_DATE_RANGE_SELECTION_STRATEGY} from '@angular/material/datepicker';
 import {SessionKpiComponentResolverService} from "./session-kpi-component-resolver.service";
 import {EnvRouter} from "../../../service/router.service";
 import {IPeriod, IStep, IStepFrom, Period, QueryParams} from "../../../model/conf.model";
@@ -13,20 +11,11 @@ import {Constants} from "../../constants";
 import {PageTitleService} from "../../../service/page-title.service";
 import {RestSessionService} from "../../../service/jquery/rest-session.service";
 import {MainSessionService} from "../../../service/jquery/main-session.service";
-import {CustomDateAdapter} from '../../../shared/material/custom-date-adapter';
-import {MY_DATE_FORMATS} from '../../../shared/shared.module';
-import {CustomDateRangeSelectionStrategy} from '../../../shared/material/custom-date-range-selection-strategy';
-import {getDefaultTodayPeriod, getKpiQuickRangeDates, isDefaultTodayPeriod, KPI_PERIOD_QUICK_RANGES, KpiPeriodQuickRange, toDisplayedPeriodEnd} from '../../../shared/period-filter';
+import {getDefaultTodayPeriod, KPI_PERIOD_QUICK_RANGES, toDisplayedPeriodEnd} from '../../../shared/period-filter';
 
 @Component({
   templateUrl: './session-kpi.view.html',
-  styleUrls: ['./session-kpi.view.scss'],
-  host: { 'data-view': 'session-kpi' },
-  providers: [
-    { provide: DateAdapter, useClass: CustomDateAdapter },
-    { provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS },
-    { provide: MAT_DATE_RANGE_SELECTION_STRATEGY, useClass: CustomDateRangeSelectionStrategy }
-  ]
+  styleUrls: ['./session-kpi.view.scss']
 })
 export class SessionKpiView implements OnInit, OnDestroy {
   private readonly _activatedRoute = inject(ActivatedRoute);
@@ -40,7 +29,6 @@ export class SessionKpiView implements OnInit, OnDestroy {
   private readonly _location = inject(Location);
 
   MAPPING_TYPE = Constants.MAPPING_TYPE;
-  readonly periodQuickRanges = KPI_PERIOD_QUICK_RANGES;
 
   serverNameIsLoading: boolean;
   nameDataList: any[] = [];
@@ -141,53 +129,19 @@ export class SessionKpiView implements OnInit, OnDestroy {
     },{ emitEvent: false })
   }
 
-  search(){
-    if(this.filterForm.valid && this.params.queryParams) {
-      const start = this.filterForm.controls.dateRange.controls.start.value;
-      const end = this.filterForm.controls.dateRange.controls.end.value;
-      if (!start || !end) return;
+  search(event: MouseEvent){
+    if(this.filterForm.valid) {
+      const start = this.filterForm.controls.dateRange.getRawValue().start;
+      const end = this.filterForm.controls.dateRange.getRawValue().end;
       this.params.queryParams.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
-      this._router.navigate([], {
+      this.params.queryParams.hosts = this.filterForm.controls.host.value;
+      this._router.navigateOnClick(event, [], {
         relativeTo: this._activatedRoute,
         queryParams: this.params.queryParams.buildParams()
       });
     }
   }
 
-  onChangeHost() {
-    if (!this.params.queryParams) return;
-    const hosts = this.filterForm.controls.host.value || [];
-    if (hosts.includes('global')) {
-      // Si "Global" est sélectionné, vider le tableau des hosts
-      this.params.queryParams.hosts = [];
-    } else {
-      // Sinon, utiliser les valeurs sélectionnées
-      this.params.queryParams.hosts = [...hosts];
-    }
-  }
-
-  onHostopenedChange() {
-    if (!this.params.queryParams) {
-      return;
-    }
-    this.params.queryParams.hosts = [...(this.filterForm.controls.host.value || [])];
-  }
-
-  applyQuickRange(range: KpiPeriodQuickRange): void {
-    const {start, end} = getKpiQuickRangeDates(range);
-    this.patchDateValue(start, toDisplayedPeriodEnd(end));
-  }
-
-  isDefaultPeriod(): boolean {
-    const start = this.filterForm.controls.dateRange.controls.start.value;
-    const end = this.filterForm.controls.dateRange.controls.end.value;
-    if (!start || !end) return isDefaultTodayPeriod(this.params.queryParams?.period);
-    return isDefaultTodayPeriod(new IPeriod(start, new Date(end.getTime() + 1)));
-  }
-
-  resetPeriod(): void {
-    const period = getDefaultTodayPeriod();
-    this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
-  }
+  protected readonly KPI_PERIOD_QUICK_RANGES = KPI_PERIOD_QUICK_RANGES;
 }
 

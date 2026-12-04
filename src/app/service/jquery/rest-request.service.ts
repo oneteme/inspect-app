@@ -191,17 +191,27 @@ export class RestRequestService {
         );
     }
 
-    getRestExceptions(filters: { namespace: string, start: Date, end: Date, groupedBy: string, app_name: string }): Observable<RestSessionExceptionsByPeriodAndappname[]> {
+    getExceptionByDate(namespace: string, start: Date, end: Date, groupedBy: string): Observable<{date: string, year: number, label: string, count: number}[]> {
         let args = {
-            'select': `count:count,count.sum.over(partition(start.${filters.groupedBy}:date,start.year)):countok,error_type:errorType,start.${filters.groupedBy}:date,start.year:year`,
+            'select': `count:count,start.${groupedBy}:date,start.year:year,status_tranche:label`,
+            'join': 'instance',
+            'instance.namespace': namespace,
+            'start.ge': start.toISOString(),
+            'start.lt': end.toISOString(),
+            'label.notNull': '',
+            'order': 'date.asc'
+        }
+        return this.getRestRequest(args);
+    }
+
+    getCountException(filters: { namespace: string, start: Date, end: Date }): Observable<{countError: number, countTotal: number, type: string}[]> {
+        let args = {
+            'select': `count_error:countError,count:countTotal,varchar(rest):type`,
             'join': 'instance',
             'instance.namespace': filters.namespace,
             'start.ge': filters.start.toISOString(),
             'start.lt': filters.end.toISOString(),
-            'order': 'date.asc'
-        }
-        if(filters.app_name) {
-            args['instance.app_name.in'] = filters.app_name;
+            'count.gt': 0
         }
         return this.getRestRequest(args);
     }

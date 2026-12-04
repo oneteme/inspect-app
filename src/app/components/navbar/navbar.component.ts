@@ -8,13 +8,13 @@ import { MatMenuTrigger } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
 import { AboutDialogComponent } from '../about/about-dialog.component';
 import { AddEnvironmentDialogComponent } from '../environment/add-environment-dialog.component';
-import {app, auth, environment} from 'src/environments/environment';
+import {app, auth} from 'src/environments/environment';
 import { Constants } from '../../views/constants';
 import { EnvRouter } from '../../service/router.service';
 import { InstanceService } from '../../service/jquery/instance.service';
 import { PageTitleService } from '../../service/page-title.service';
 import { PagePanelService } from '../../service/page-panel.service';
-import { PERIOD_QUICK_RANGES, toDisplayedPeriodEnd } from '../../shared/period-filter';
+import { DEFAULT_PERIOD_QUICK_RANGES, toDisplayedPeriodEnd } from '../../shared/period-filter';
 import { DatePipe } from '@angular/common';
 import { AuthService } from 'src/app/auth/auth.service';
 
@@ -95,8 +95,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
     },
     { label: Constants.MAPPING_TYPE['event'].title, icon: Constants.MAPPING_TYPE['event'].icon, id: 'event',
     children: [
-      { label: Constants.MAPPING_TYPE['log'].subtitle, icon: Constants.MAPPING_TYPE['log'].icon, id: 'log', route: 'event/log' },
-      { label: Constants.MAPPING_TYPE['user'].subtitle, icon: Constants.MAPPING_TYPE['user'].icon, id: 'user', route: 'event/user' },
+      { label: Constants.MAPPING_TYPE['log'].title, icon: Constants.MAPPING_TYPE['log'].icon, id: 'log', route: 'event/log' },
+      { label: Constants.MAPPING_TYPE['user'].title, icon: Constants.MAPPING_TYPE['user'].icon, id: 'user', route: 'event/user' },
     ]},
     { label: Constants.MAPPING_TYPE['architecture'].title, icon: Constants.MAPPING_TYPE['architecture'].icon, id: 'architecture', route: 'architecture'}
   ];
@@ -233,7 +233,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   private _buildPeriodLabel(params: Params): string | null {
     if (params['step']) {
       const stepMin = Number(params['step']);
-      const found = PERIOD_QUICK_RANGES.find(r => {
+      const found = DEFAULT_PERIOD_QUICK_RANGES.find(r => {
         const minuteMap: Record<string, number> = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '3h': 180, '6h': 360, '12h': 720, '24h': 1440, '2d': 2880, '7d': 10080 };
         return minuteMap[r.value] === stepMin;
       });

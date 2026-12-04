@@ -72,19 +72,17 @@ export class DatabaseRequestService {
         return this.http.get<{ host: string }[]>(`${this.server}/request/${type}/hosts`, { params: filters });
     }
 
-    getJdbcExceptions(filters: { namespace: string, start: Date, end: Date, groupedBy: string, app_name: string }): Observable<JdbcExceptionsByPeriodAndAppname[]> {
-      let args = {
-        'select': `count:count,count.sum.over(partition(start.${filters.groupedBy}:date,start.year)):countok,error_type:errorType,start.${filters.groupedBy}:date,start.year:year`,
-        'join': 'instance',
-        'instance.namespace': filters.namespace,
-        'start.ge': filters.start.toISOString(),
-        'start.lt': filters.end.toISOString(),
-        'order': 'date.asc'
-      }
-      if(filters.app_name) {
-        args['instance.app_name.in'] = filters.app_name;
-      }
-      return this.getDatabaseRequest(args);
+    getExceptionByDate(namespace: string, start: Date, end: Date, groupedBy: string): Observable<{date: string, year: number, label: string, count: number}[]> {
+        let args = {
+            'select': `count:count,start.${groupedBy}:date,start.year:year,status_tranche:label`,
+            'join': 'instance',
+            'instance.namespace': namespace,
+            'start.ge': start.toISOString(),
+            'start.lt': end.toISOString(),
+            'label.notNull': '',
+            'order': 'date.asc'
+        }
+        return this.getDatabaseRequest(args);
     }
 
     getCustom(data: {series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
@@ -128,5 +126,17 @@ export class DatabaseRequestService {
 
     getDatabaseTablesInfo(params?: any): Observable<DatabaseTableInfo[]> {
         return this.http.get<DatabaseTableInfo[]>(`${this.server}/database/table`, { params: params });
+    }
+
+    getCountException(filters: { namespace: string, start: Date, end: Date }): Observable<{countError: number, countTotal: number, type: string}[]> {
+        let args = {
+            'select': `count_error:countError,count:countTotal,varchar(jdbc):type`,
+            'join': 'instance',
+            'instance.namespace': filters.namespace,
+            'start.ge': filters.start.toISOString(),
+            'start.lt': filters.end.toISOString(),
+            'count.gt': 0
+        }
+        return this.getDatabaseRequest(args);
     }
 }

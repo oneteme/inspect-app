@@ -1,5 +1,4 @@
 ﻿import {ChartProvider, field} from "@oneteme/jquery-core";
-import {UserAction} from "../model/trace.model";
 
 export const INFINITY = new Date(9999,12,31).getTime();
 
@@ -81,17 +80,17 @@ export class Constants {
         dashboard: {title:'Tableau de bord', icon: 'home'},
         deploiment: {title:'Instances Actives', subtitle: 'Suivi des applications en cours d\'exécution', icon:'deployed_code'},
         event: {title: 'Événements', icon: 'flash_on'},
-        log: {title: 'Événements', subtitle: 'Logs Applicatifs', icon: 'bolt_boost'},
-        user: {title: 'Événements', subtitle: 'Actions Utilisateurs', icon: 'recent_patient'},
+        log: {title: 'Logs Applicatifs', subtitle: 'Traces d\'exécution et journaux applicatifs', icon: 'bolt_boost'},
+        user: {title: 'Actions Utilisateurs', subtitle: 'Interactions d\'interface et actions fonctionnelles', icon: 'recent_patient'},
         architecture: {title: 'Architecture', icon: 'lan'},
         tree: {title: 'Arborescence des ressources', subtitle: 'Diagramme de bout en bout des flux d\'exécution', icon: 'account_tree'},
     }
     static readonly REQUEST_MAPPING_TYPE: {[key: string]: Partial<{title: string, subtitle: string, icon: string}>} = {
-        rest: {title: 'Flux HTTP', subtitle: 'Communications externes', icon: 'public'},
-        jdbc: {title: 'Flux JDBC', subtitle: 'Communications externes', icon: 'database'},
-        ftp: {title: 'Flux FTP', subtitle: 'Communications externes', icon: 'smb_share'},
-        smtp: {title: 'Flux SMTP', subtitle: 'Communications externes', icon: 'outgoing_mail'},
-        ldap: {title: 'Flux LDAP', subtitle: 'Communications externes', icon: 'user_attributes'},
+        rest: {title: 'HTTP', subtitle: 'Communications externes', icon: 'public'},
+        jdbc: {title: 'JDBC', subtitle: 'Communications externes', icon: 'database'},
+        ftp: {title: 'FTP', subtitle: 'Communications externes', icon: 'smb_share'},
+        smtp: {title: 'SMTP', subtitle: 'Communications externes', icon: 'outgoing_mail'},
+        ldap: {title: 'LDAP', subtitle: 'Communications externes', icon: 'user_attributes'},
     }
     
     static readonly REST_REQUEST_EXCEPTION_BY_PERIOD_LINE: ChartProvider<string, number> = {
@@ -305,7 +304,7 @@ export const Operation = {
     like: { value: "like", display: "Contient" },
 }
 
-export const STATUS = {
+export const STATUS: {[key: string]: {icon: string, label: string, color: string, class: string}} = {
     "-1": {icon: 'hourglass_empty', label: "En cours", color: '#4f46e5', class: 'in-progress'},
     "0xx": {icon: 'priority_high', label: "Erreur de connexion", color: '#94A3B8', class: 'unavailable'},
     "1xx": {icon: 'info', label: "Information", color: '#06B6D4', class: 'redirect'},
@@ -315,21 +314,21 @@ export const STATUS = {
     "5xx": {icon: 'warning', label: "Erreur d'interface", color: '#F44336', class: 'fail'}
 };
 
-export const EVENT_LOG = {
+export const EVENT_LOG: {[key: string]: {icon: string, label: string, color: string, class: string}} = {
     INFO: {icon: 'done', label: "INFO", color: '#4CAF50', class: 'success'},
     WARN: {icon: 'error', label: "WARN", color: '#F9AD4E', class: 'warning'},
     ERROR: {icon: 'warning', label: "ERROR", color: '#F44336', class: 'fail'},
 }
 
-export const EVENT_USER = {
-    "Initialisation": {label: "Initialisation", color: `hsl(258, 85%, 80%)`},
-    "Click": {label: "Clic", color: `hsl(250, 75%, 70%)`},
-    "Dblclick": {label: "Double Clic", color: `hsl(240, 65%, 60%)`},
-    "Scroll": {label: "Défilement", color: `hsl(230, 55%, 50%)`},
-    "Scrollend": {label: "Fin du défilement", color: `hsl(220, 50%, 45%)`},
-    "Change": {label: "Valeur modifiée", color: `hsl(210, 45%, 40%)`},
-    "Tab-focus": {label: "Page visible", color: `hsl(200, 35%, 30%)`},
-    "Tab-blur": {label: "Page masquée", color: `hsl(190, 25%, 40%)`},
-    "Zoom": {label: "Zoom", color: `hsl(180, 40%, 50%)`},
-    "Resize": {label: "Redimensionnement", color: `hsl(170, 50%, 60%)`}
+export const EVENT_USER: {[key: string]: {icon: string, label: string, color: string, class: string}} = {
+    "Initialisation": {icon: '', label: "Initialisation", color: `hsl(258, 85%, 80%)`, class: ''},
+    "Click": {icon: '', label: "Clic", color: `hsl(250, 75%, 70%)`, class: ''},
+    "Dblclick": {icon: '', label: "Double Clic", color: `hsl(240, 65%, 60%)`, class: ''},
+    "Scroll": {icon: '', label: "Défilement", color: `hsl(230, 55%, 50%)`, class: ''},
+    "Scrollend": {icon: '', label: "Fin du défilement", color: `hsl(220, 50%, 45%)`, class: ''},
+    "Change": {icon: '', label: "Valeur modifiée", color: `hsl(210, 45%, 40%)`, class: ''},
+    "Tab-focus": {icon: '', label: "Page visible", color: `hsl(200, 35%, 30%)`, class: ''},
+    "Tab-blur": {icon: '', label: "Page masquée", color: `hsl(190, 25%, 40%)`, class: ''},
+    "Zoom": {icon: '', label: "Zoom", color: `hsl(180, 40%, 50%)`, class: ''},
+    "Resize": {icon: '', label: "Redimensionnement", color: `hsl(170, 50%, 60%)`, class: ''}
 }

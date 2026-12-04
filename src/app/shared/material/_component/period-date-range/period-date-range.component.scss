@@ -1,0 +1,98 @@
+mat-form-field {
+  min-width: 180px;
+  max-width: 240px;
+  pointer-events: auto;
+
+  &.period-wide {
+    flex: 0 0 var(--period-field-width, 372px);
+    flex-basis: var(--period-field-width, 372px);
+    max-width: var(--period-field-width, 372px);
+    width: var(--period-field-width, 372px) !important;
+    min-width: var(--period-field-width, 372px);
+    transition: min-width .18s ease, width .18s ease, max-width .18s ease, flex-basis .18s ease;
+    overflow: visible;
+
+    ::ng-deep .mat-mdc-form-field-icon-suffix {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding-right: 4px;
+
+      .period-inline-separator {
+        width: 1px;
+        height: 24px;
+        background: rgba(0, 0, 0, 0.12);
+      }
+
+      .period-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        padding: 0;
+        border-radius: 10px;
+        color: rgba(0, 0, 0, 0.68);
+        transition: color .15s ease;
+
+        &:hover {
+          color: rgba(0, 0, 0, 0.82);
+        }
+
+        .mat-icon {
+          width: 20px;
+          height: 20px;
+          font-size: 20px;
+        }
+
+        .mat-mdc-button-persistent-ripple,
+        .mdc-icon-button__ripple,
+        .mat-mdc-button-touch-target {
+          width: 36px;
+          height: 36px;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          border-radius: 10px;
+        }
+      }
+    }
+  }
+}
+
+.period-quick-ranges-menu.mat-mdc-menu-panel,
+.period-quick-ranges-menu.mat-menu-panel {
+  border-radius: 14px;
+  min-width: 240px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .12), 0 0 0 1px rgba(0, 0, 0, .06);
+  overflow: hidden;
+}
+
+.period-quick-ranges-menu .mat-mdc-menu-content,
+.period-quick-ranges-menu .mat-menu-content {
+  padding: 6px;
+}
+
+.period-quick-ranges-menu .mat-mdc-menu-item,
+.period-quick-ranges-menu .mat-menu-item {
+  min-height: 42px;
+  margin: 2px 0;
+  padding: 0 14px;
+  border-radius: 10px;
+
+  .mdc-list-item__primary-text,
+  .mat-mdc-menu-item-text,
+  span {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    font-size: 13px;
+    font-weight: 500;
+    color: #0f172a;
+  }
+
+  &:hover:not([disabled]) {
+    background: #f8fafc;
+  }
+}

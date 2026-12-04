@@ -10,11 +10,11 @@ export interface InstanceSelectorDialogData {
 
 @Component({
   selector: 'instance-selector-dialog',
-  templateUrl: './server-instance-selector-dialog.component.html',
-  styleUrls: ['./server-instance-selector-dialog.component.scss']
+  templateUrl: './instance-selector-dialog.component.html',
+  styleUrls: ['./instance-selector-dialog.component.scss']
 })
-export class ServerInstanceSelectorDialogComponent {
-  private readonly dialogRef = inject(MatDialogRef<ServerInstanceSelectorDialogComponent>);
+export class InstanceSelectorDialogComponent {
+  private readonly dialogRef = inject(MatDialogRef<InstanceSelectorDialogComponent>);
 
   selectedServer: string | null;
   selectedInstance: {id: string, appName: string, start: number, end: number} | null;
@@ -26,10 +26,6 @@ export class ServerInstanceSelectorDialogComponent {
 
   get filteredInstances() {
     return this.data.instances.filter(s => s.appName == this.selectedServer);
-  }
-
-  onServerChange() {
-    this.selectedInstance = null;
   }
 
   confirm() {

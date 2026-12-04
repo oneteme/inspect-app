@@ -2,16 +2,18 @@ import {AfterViewInit, Component, ElementRef, inject, NgZone, OnDestroy, OnInit,
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {ActivatedRoute} from "@angular/router";
 import {Location} from "@angular/common";
-import {debounceTime, finalize, forkJoin, fromEvent, map, Subscription} from "rxjs";
+import {debounceTime, finalize, forkJoin, fromEvent, map, Subject, Subscription, takeUntil} from "rxjs";
 import {mxCell} from "mxgraph";
 import mx from "../../../mxgraph";
-import {app, makeDatePeriod} from "../../../environments/environment";
+import {app} from "../../../environments/environment";
 import {EnvRouter} from "../../service/router.service";
 import {TreeService} from "../../service/tree.service";
 import {InstanceService} from "../../service/jquery/instance.service";
 import {PageTitleService} from '../../service/page-title.service';
 import {ArchitectureTree} from "./model/architecture.model";
 import {Constants} from "../constants";
+import {IPeriod, IStep, IStepFrom, QueryParams} from "../../model/conf.model";
+import {getDefaultRelativePeriod} from "../../shared/period-filter";
 
 export class Architecture {
     name: string;
@@ -64,6 +66,7 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
     private readonly _activatedRoute = inject(ActivatedRoute);
     private readonly _location = inject(Location);
     private readonly _zone = inject(NgZone);
+    private readonly $destroy = new Subject<void>();
 
     @ViewChild('graphContainer') graphContainer: ElementRef<HTMLElement>;
     @ViewChild('outlineContainer') outlineContainer: ElementRef<HTMLElement>;
@@ -85,7 +88,6 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
     /** Types sélectionnés : vide = tout afficher, sinon uniquement les nœuds de ces types (et les liens entre eux). */
     typeFilters = new Set<string>();
 
-    params: { namespace?: string, start?: Date, end?: Date } = {};
     appNames: string[] = [];
     statsCards: StatsCard[] = [];
 
@@ -100,9 +102,10 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
     selectedVertex: SelectedVertex | null = null;
     hoveredVertex: HoveredVertex | null = null;
 
+    queryParams: Partial<QueryParams> = {};
+
     private _architectures: Architecture[] = [];
     private _nodeTypes = new Map<string, string>();   // label du vertex -> type affiché
-    private readonly _subscriptions = new Subscription();
     private _loadSubscription?: Subscription;
     private _hoverFrame?: number;
     private _pendingHover?: { vertex: mxCell; event: MouseEvent };
@@ -113,18 +116,15 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
             title: Constants.MAPPING_TYPE['architecture'].title
         });
 
-        this._subscriptions.add(this._activatedRoute.queryParams.subscribe(qp => {
-            const start = qp.start ? new Date(qp.start) : makeDatePeriod(6).start;
-            const end = qp.end ? new Date(qp.end) : makeDatePeriod(6, 1).end;
-            this.params = { namespace: qp.namespace || app.defaultNamespace, start, end };
+        this._activatedRoute.queryParams.pipe(takeUntil(this.$destroy)).subscribe(queryParams => {
+            this.queryParams = new QueryParams(this.resolvePeriod(queryParams), queryParams.namespace || app.defaultNamespace);
             // la date de fin affichée est inclusive, celle des params est exclusive
-            this.patchDateValue(start, new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1));
+            this.patchDateValue(this.queryParams.period.start, new Date(this.queryParams.period.end.getFullYear(), this.queryParams.period.end.getMonth(), this.queryParams.period.end.getDate(), this.queryParams.period.end.getHours(), this.queryParams.period.end.getMinutes(), this.queryParams.period.end.getSeconds(), this.queryParams.period.end.getMilliseconds() - 1));
             this.load();
-            this._location.replaceState(this._router.url.split('?')[0],
-                `namespace=${encodeURIComponent(this.params.namespace)}&start=${start.toISOString()}&end=${end.toISOString()}`);
-        }));
+            this._location.replaceState(`${this._router.url.split('?')[0]}?${this.queryParams.buildPath()}`);
+        });
 
-        this._subscriptions.add(this.focusControl.valueChanges.subscribe(() => this.redraw()));
+        this.focusControl.valueChanges.pipe(takeUntil(this.$destroy)).subscribe(() => this.redraw());
     }
 
     ngAfterViewInit() {
@@ -154,13 +154,13 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
                 }
             });
 
-            this._subscriptions.add(fromEvent(window, 'resize').pipe(debounceTime(100))
-                .subscribe(() => this.tree.resizeAndCenter()));
+            fromEvent(window, 'resize').pipe(takeUntil(this.$destroy), debounceTime(100))
+                .subscribe(() => this.tree.resizeAndCenter());
 
-            this._subscriptions.add(fromEvent(document, 'fullscreenchange').subscribe(() => {
+            fromEvent(document, 'fullscreenchange').pipe(takeUntil(this.$destroy)).subscribe(() => {
                 this._zone.run(() => this.isFullscreen = !!document.fullscreenElement);
                 setTimeout(() => this.tree.resizeAndCenter(), 200);
-            }));
+            });
         });
 
         // données éventuellement reçues avant l'initialisation de la vue
@@ -170,29 +170,40 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
-        this._subscriptions.unsubscribe();
-        this._loadSubscription?.unsubscribe();
+        this.$destroy.next();
+        this.$destroy.complete();
         if (this._hoverFrame !== undefined) cancelAnimationFrame(this._hoverFrame);
         this.tree?.destroy();
         this._pageTitleService.clear();
+    }
+
+    private resolvePeriod(queryParams: { [key: string]: any }): IPeriod | IStepFrom | IStep {
+        let period= null;
+        if (queryParams.start && queryParams.end) {
+            period = new IPeriod(new Date(queryParams.start), new Date(queryParams.end));
+        } else if (queryParams.step && queryParams.from) {
+            period = new IStepFrom(Number(queryParams.step), Number(queryParams.from));
+        } else if (queryParams.step) {
+            period = new IStep(Number(queryParams.step));
+        } else {
+            period = getDefaultRelativePeriod();
+        }
+        return period;
     }
 
     patchDateValue(start: Date, end: Date) {
         this.serverFilterForm.patchValue({ dateRangePicker: { start, end } }, { emitEvent: false });
     }
 
-    search() {
-        if (!this.serverFilterForm.valid) return;
-        const { start, end } = this.serverFilterForm.getRawValue().dateRangePicker;
-        const excludedEnd = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
-        if (start.getTime() !== this.params.start.getTime() || excludedEnd.getTime() !== this.params.end.getTime()) {
-            this._router.navigate([], {
+    search(event: MouseEvent) {
+        if (this.serverFilterForm.valid) {
+            const start = this.serverFilterForm.controls.dateRangePicker.getRawValue().start;
+            const end = this.serverFilterForm.controls.dateRangePicker.getRawValue().end;
+            this.queryParams.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
+            this._router.navigateOnClick(event, [], {
                 relativeTo: this._activatedRoute,
-                queryParamsHandling: 'merge',
-                queryParams: { start: start.toISOString(), end: excludedEnd.toISOString() }
+                queryParams: this.queryParams.buildParams()
             });
-        } else {
-            this.load();
         }
     }
 
@@ -200,11 +211,13 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
         // annule la requête précédente : évite qu'une réponse lente écrase une plus récente
         this._loadSubscription?.unsubscribe();
         this.syntheseIsLoading = true;
-        const { start, end, namespace } = this.params;
+        const { namespace } = this.queryParams;
+        const { start, end } = this.queryParams.period;
         this._loadSubscription = forkJoin({
             mainSession: this._instanceService.getMainSessionApplication(start, end, namespace),
             restSession: this._treeService.getArchitecture(start, end, namespace)
         }).pipe(
+            takeUntil(this.$destroy),
             map(({ mainSession, restSession }) => [
                 ...restSession,
                 ...mainSession.map(m => ({ name: m.appName, type: m.type } as Architecture))

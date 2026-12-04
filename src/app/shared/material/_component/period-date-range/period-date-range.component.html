@@ -1,0 +1,35 @@
+<mat-form-field class="period-wide no-subscript"
+                [style.--period-field-width]="isDefaultPeriod() ? '372px' : '408px'"
+                appearance="outline">
+  <mat-label>Période</mat-label>
+  <mat-date-range-input [formGroup]="formGroup" [rangePicker]="picker">
+    <input matStartDate formControlName="start" placeholder="Start date">
+    <input matEndDate formControlName="end" placeholder="End date">
+  </mat-date-range-input>
+  <mat-datepicker-toggle matIconSuffix [for]="picker" aria-label="Ouvrir le calendrier"></mat-datepicker-toggle>
+  <span matSuffix class="period-inline-separator" aria-hidden="true"></span>
+  <button mat-icon-button
+          matSuffix
+          [matMenuTriggerFor]="quickRangesMenu"
+          matTooltip="Plages de temps rapides"
+          aria-label="Plages de temps rapides"
+          class="period-action-btn">
+    <mat-icon class="material-symbols-outlined">schedule</mat-icon>
+  </button>
+
+  <button *ngIf="!isDefaultPeriod()"
+          mat-icon-button
+          matSuffix
+          matTooltip="Réinitialiser à la date du jour"
+          aria-label="Réinitialiser à la date du jour"
+          (click)="resetPeriod()"
+          class="period-action-btn">
+    <mat-icon class="material-symbols-outlined">restart_alt</mat-icon>
+  </button>
+  <mat-date-range-picker #picker></mat-date-range-picker>
+</mat-form-field>
+<mat-menu #quickRangesMenu="matMenu" class="period-quick-ranges-menu">
+  <button *ngFor="let quickRange of periodQuickRanges" mat-menu-item (click)="applyQuickRange(quickRange.value)">
+    <span>{{ quickRange.label }}</span>
+  </button>
+</mat-menu>

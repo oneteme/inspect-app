@@ -245,16 +245,16 @@ export const formatters: any = {
         });
     },
 
-    month: function byMonth(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
+    yearMonth: function byMonth(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
             var date = new Date(e['year'], e['date'] - 1, 1);
             e[nameOutput] = _datePipe.transform(date, 'MMM yy');
         });
     },
 
-    week: function byWeek(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
+    yearWeek: function byWeek(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
-            e[nameOutput] = `sem. ${e['date']}, ${e['year']}`
+            e[nameOutput] = `${e['date']}`
         });
     },
 
@@ -499,4 +499,37 @@ export function parseSizeToBytes(value: string): number {
     const unit = match[2].toUpperCase();
     const multiplier = SIZE_UNIT_MULTIPLIERS[unit] ?? 1;
     return Number.isFinite(amount) ? amount * multiplier : 0;
+}
+
+export function shallowEqual(
+    a: {[key: string | symbol]: any},
+    b: {[key: string | symbol]: any},
+): boolean {
+    const k1 = a ? getDataKeys(a) : undefined;
+    const k2 = b ? getDataKeys(b) : undefined;
+    if (!k1 || !k2 || k1.length != k2.length) {
+        return false;
+    }
+    let key: string | symbol;
+    for (let i = 0; i < k1.length; i++) {
+        key = k1[i];
+        if (!equalArraysOrString(a[key], b[key])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+export function getDataKeys(obj: Object): Array<string | symbol> {
+    return [...Object.keys(obj), ...Object.getOwnPropertySymbols(obj)];
+}
+
+export function equalArraysOrString(a: string | string[], b: string | string[]) {
+    if (Array.isArray(a) && Array.isArray(b)) {
+        if (a.length !== b.length) return false;
+        const aSorted = [...a].sort();
+        const bSorted = [...b].sort();
+        return aSorted.every((val, index) => bSorted[index] === val);
+    }
+    return a === b;
 }
