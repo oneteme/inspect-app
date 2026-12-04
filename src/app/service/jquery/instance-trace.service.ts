@@ -51,7 +51,7 @@ export class InstanceTraceService {
     traceCount: number;
   }[]> {
     const args: any = {
-      'select': `start.${filters.groupedBy}:date,instance.app_name:appName,pending.sum:pending,attempts.sum:attempts,trace_count.sum:traceCount`,
+      'select': `start.${filters.groupedBy}:date,pending.sum:pending,attempts.sum:attempts,trace_count.sum:traceCount`,
       'join': 'instance',
       'instance.namespace': filters.namespace,
       'start.ge': filters.start.toISOString(),
