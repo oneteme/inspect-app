@@ -73,6 +73,20 @@ export class InstanceService {
     });
   }
 
+  getInstanceState(namespace: string): Observable<{id: string, appName: string, lastTrace: number}[]> {
+    let time = new Date().getTime() - 3600 * 1000;
+    let date = new Date(time).toISOString();
+    let param = {
+      'select': 'id,app_name:appName,view1.lastTrace',
+      'namespace': namespace,
+      'end.isNull': '',
+      'type': 'SERVER',
+      'join': 'leftJoin(view1).criteria(id.eq(view1.instance_env))',
+      'cte': `instance_trace.select(instance_env,start.max:lastTrace).criteria(start.gt(${date})):view1`,
+      'order': 'app_name.asc',
+    };
+    return this.getInstance(param);
+  }
 
   getLastServerConfiguration(namespace: string, appName: string): Observable<InspectCollectorConfiguration | null> {
     return this.getInstance<any[]>({
@@ -132,24 +146,6 @@ export class InstanceService {
     let args: any = {
       'select': 'id,app_name:appName,start,end',
       'namespace': filters.namespace,
-      [criteria]: '',
-      'order': 'app_name.asc,start.desc'
-    }
-    return this.getInstance(args);
-  }
-
-  getClientInstanceByPeriodAndAddress(filters: { namespace: string, start: Date, end: Date}): Observable<{
-    id: string,
-    appName: string,
-    address: string,
-    start: number,
-    end: number
-  }[]> {
-    let criteria = `start.le(${filters.end.toISOString()}).and(end.ge(${filters.start.toISOString()}).or(end.isNull))`;
-    let args: any = {
-      'select': 'id,app_name:appName,address,start,end',
-      'namespace': filters.namespace,
-      'type': 'CLIENT',
       [criteria]: '',
       'order': 'app_name.asc,start.desc'
     }

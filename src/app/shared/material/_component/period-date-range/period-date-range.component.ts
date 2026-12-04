@@ -4,7 +4,7 @@ import {
   getDefaultTodayPeriod,
   getQuickRangeDates,
   getQuickRangeStep,
-  isDefaultTodayPeriod, KpiPeriodQuickRange,
+  isDefaultTodayPeriod,
   PeriodQuickRange,
   toDisplayedPeriodEnd
 } from "../../../period-filter";

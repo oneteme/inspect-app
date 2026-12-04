@@ -1,7 +1,7 @@
 import {DecimalPipe} from '@angular/common';
 import {Component, inject, OnDestroy} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
-import {ActivatedRoute, Router} from '@angular/router';
+import {ActivatedRoute} from '@angular/router';
 import {MatDialog} from '@angular/material/dialog';
 import {ChartProvider, field} from '@oneteme/jquery-core';
 import {TableProvider} from '@oneteme/jquery-table';

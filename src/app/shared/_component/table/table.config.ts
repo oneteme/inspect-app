@@ -1,6 +1,6 @@
 import { SliceConfig, TableProvider } from '@oneteme/jquery-table';
 import { DatabaseTableInfo, DatabaseRequestDto, DirectoryRequestDto, FtpRequestDto, MailRequestDto, MainSessionDto, RestRequestDto, RestSessionDto, SessionEventDto } from '../../../model/request.model';
-import {AbstractStage, InspectCollectorConfiguration, LocalRequest, LogEntry} from "../../../model/trace.model";
+import {AbstractStage, LocalRequest, LogEntry} from "../../../model/trace.model";
 import { LastServerStart } from "../../../model/jquery.model";
 import { formatDuration } from '../../pipe/duration.pipe';
 import { parseSizeToBytes } from "../../util";

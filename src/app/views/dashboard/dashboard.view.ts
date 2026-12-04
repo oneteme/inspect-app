@@ -2,14 +2,28 @@ import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {IPeriod, IStep, IStepFrom} from "../../model/conf.model";
-import {formatters, groupByColor, periodManagement} from "../../shared/util";
+import {formatters, periodManagement} from "../../shared/util";
 import {ActivatedRoute, Params} from "@angular/router";
 import {EnvRouter} from "../../service/router.service";
-import {catchError, defer, EMPTY, finalize, map, merge, Observable, shareReplay, Subject, Subscription, switchMap, takeUntil, tap} from "rxjs";
+import {
+  catchError,
+  defer,
+  EMPTY,
+  finalize,
+  map,
+  merge,
+  Observable,
+  shareReplay,
+  Subject,
+  Subscription,
+  switchMap,
+  takeUntil,
+  tap
+} from "rxjs";
 import {app} from "../../../environments/environment";
 import {RestSessionService} from "../../service/jquery/rest-session.service";
 import {MainSessionService} from "../../service/jquery/main-session.service";
-import {DatePipe, DecimalPipe} from "@angular/common";
+import {DatePipe} from "@angular/common";
 import {Constants} from "../constants";
 import {PageTitleService} from "../../service/page-title.service";
 import {RestRequestService} from "../../service/jquery/rest-request.service";
@@ -135,6 +149,7 @@ export class DashboardView implements OnInit, OnDestroy {
           this.resetSelectedSummary();
         }),
         switchMap(() => merge(
+            this.instanceState$(),
             this.lastInstances$(),
             this.mainSessionCount$(),
             this.restSessionCount$(),
@@ -276,6 +291,18 @@ export class DashboardView implements OnInit, OnDestroy {
           return EMPTY;
         }),
         finalize(() => this.isInstanceLoading = false)
+    );
+  }
+  private instanceState$(){
+    return defer(() => {
+      return this._instanceService.getInstanceState(this.params.namespace);
+    }).pipe(
+        tap(res => {
+          console.log(res)
+        }),
+        catchError(() => {
+          return EMPTY;
+        })
     );
   }
 

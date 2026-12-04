@@ -5,7 +5,7 @@ import {Location} from "@angular/common";
 import {debounceTime, finalize, forkJoin, fromEvent, map, Subject, Subscription, takeUntil} from "rxjs";
 import {mxCell} from "mxgraph";
 import mx from "../../../mxgraph";
-import {app, makeDatePeriod} from "../../../environments/environment";
+import {app} from "../../../environments/environment";
 import {EnvRouter} from "../../service/router.service";
 import {TreeService} from "../../service/tree.service";
 import {InstanceService} from "../../service/jquery/instance.service";

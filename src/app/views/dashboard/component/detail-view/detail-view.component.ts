@@ -1,8 +1,7 @@
-import {Component, EventEmitter, Input, Output, ViewEncapsulation} from "@angular/core";
+import {Component, EventEmitter, Input, Output} from "@angular/core";
 import {ChartProvider, field} from "@oneteme/jquery-core";
 import {Constants, EVENT_LOG, EVENT_USER, STATUS} from "../../../constants";
 import {SummaryOverview} from "../../dashboard.view";
-import {Observable} from "rxjs";
 import {SerieProvider} from "@oneteme/jquery-core/lib/jquery-core.model";
 
 @Component({

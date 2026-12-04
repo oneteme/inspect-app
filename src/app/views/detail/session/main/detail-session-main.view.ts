@@ -2,7 +2,6 @@ import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from "../../../../service/page-title.service";
 import {ActivatedRoute, Params} from "@angular/router";
 import {EnvRouter} from "../../../../service/router.service";
-import {Location} from "@angular/common";
 import {catchError, combineLatest, defer, finalize, map, merge, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {Constants, STATUS} from "../../../constants";
