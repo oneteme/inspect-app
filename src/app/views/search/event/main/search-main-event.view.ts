@@ -66,8 +66,12 @@ export class SearchMainEventView {
     private readonly _userTypes = new Set(Object.keys(EVENT_USER));
 
     private buildTableConfig(initialQuery?: string): TableProvider<SessionEventDto> {
+        const tableColumns = this._activatedRoute.snapshot.data['isLogRoute']
+            ? SESSION_EVENT_TABLE_CONFIG.columns
+            : SESSION_EVENT_TABLE_CONFIG.columns.map(c => c.key === 'scope' ? {...c, header: 'Zone'} : c);
         return {
             ...SESSION_EVENT_TABLE_CONFIG,
+            columns: tableColumns,
             lazyLoader: columns => this.loadLazyColumns(columns),
             search: initialQuery
                 ? {...SESSION_EVENT_TABLE_CONFIG.search, initialQuery, searchColumns: ['exception']}

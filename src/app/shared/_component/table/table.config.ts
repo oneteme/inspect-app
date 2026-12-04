@@ -516,14 +516,15 @@ export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
     { key: 'appName', header: 'Application', icon: 'widgets', width: '13%', minWidth: 120 },
     { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '38%', minWidth: 250 },
     { key: 'thread', header: 'Thread', icon: 'call_split', width: '18%', minWidth: 120 },
-    { key: 'action', header: 'Action', icon: 'info', width: '19%', minWidth: 120 },
+    { key: 'action', header: 'Tag', icon: 'tag', iconFontSet: 'material-symbols-outlined', width: '19%', minWidth: 120 },
     { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px', inFieldsMenu: false }
   ],
   slices: [
     {
-      title: 'Action',
+      title: 'Tag',
       columnKey: 'action',
-      icon: 'info',
+      icon: 'tag',
+      iconFontSet: 'material-symbols-outlined',
       hidden: true
     }
   ],
@@ -536,14 +537,15 @@ export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
     { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '14%', minWidth: 170 },
     { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '44%', minWidth: 250 },
     { key: 'thread', header: 'Thread', icon: 'call_split', width: '20%', minWidth: 120 },
-    { key: 'action', header: 'Action', icon: 'info', width: '22%', minWidth: 120 },
+    { key: 'action', header: 'Tag', icon: 'tag', iconFontSet: 'material-symbols-outlined', width: '22%', minWidth: 120 },
     { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px' }
   ],
   slices: [
     {
-      title: 'Action',
+      title: 'Tag',
       columnKey: 'action',
-      icon: 'info',
+      icon: 'tag',
+      iconFontSet: 'material-symbols-outlined',
       hidden: true
     }
   ],
@@ -622,7 +624,7 @@ export const SESSION_EVENT_TABLE_CONFIG: TableProvider<SessionEventDto> = {
       key: 'instant', header: 'Date', icon: 'schedule', width: '10%', minWidth: 140, groupable: false, sliceable: false,
       searchValue: (row: SessionEventDto) => fmtStart(row.instant)
     },
-    { key: 'resource', header: 'Actions', groupable: false, sliceable: false, icon: 'info' , width: '52%', minWidth: 160,
+    { key: 'resource', header: 'Action', groupable: false, sliceable: false, icon: 'info', width: '52%', minWidth: 160,
       sortValue: (row: SessionEventDto) => row.value,
       searchValue: (row: SessionEventDto) => fmtMethod(row.type) + ' ' + (row.value || '')
     },
