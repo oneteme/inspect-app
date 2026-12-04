@@ -25,13 +25,6 @@ import {DatabaseRequestService} from "../../service/jquery/database-request.serv
 import {TabData} from "../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {EnvRouter} from "../../service/router.service";
 
-interface ActivityFilters {
-  namespace: string;
-  start: Date;
-  end: Date;
-  app_name?: string[];
-}
-
 interface PeriodTraceRow {
   date: string | number;
   year?: string | number;
@@ -290,14 +283,6 @@ export class DiagnosticView implements OnDestroy {
   private syncAnomalyTabCounts(): void {
     this.anomalyTabs[0].count = this.logEntryByPeriod.length;
     this.anomalyTabs[1].count = this.logSystemByPeriod.length;
-  }
-
-  private normalizeAppNames(value: string | string[] | null | undefined): string[] | undefined {
-    if (!value) return undefined;
-    const names = (Array.isArray(value) ? value : value.split(','))
-        .map(name => name.trim())
-        .filter(Boolean);
-    return names.length ? [...new Set(names)] : undefined;
   }
 
   private resolvePeriod(queryParams: { [key: string]: any }): IPeriod | IStepFrom | IStep {

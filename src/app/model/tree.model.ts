@@ -2,7 +2,8 @@ import {
   DatabaseRequestDto,
   DirectoryRequestDto,
   FtpRequestDto,
-  MailRequestDto, MainSessionDto,
+  MailRequestDto,
+  MainSessionDto,
   RestRequestDto,
   RestSessionDto
 } from "./request.model";
@@ -386,9 +387,8 @@ export class LdapRequestNode implements Node<Label>, Link<Label> {
   }
 
   nodeInfo(): { icon: string; label: string; value: string; color?: string; }[] {
-    const rows: any[] = [];
-    return rows
-    }
+    return []
+  }
 
   formatNode(field: Label): string {
     switch (field) {

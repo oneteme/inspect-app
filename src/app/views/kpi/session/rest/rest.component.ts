@@ -30,7 +30,6 @@ import {DatePipe} from "@angular/common";
 export class RestComponent implements OnInit {
   readonly volumeSubtitle = volumeSubtitle;
   private readonly _restSessionService = inject(RestSessionService);
-  private readonly _router = inject(EnvRouter);
   private readonly _cdr = inject(ChangeDetectorRef);
   private readonly datePipe = inject(DatePipe);
 
