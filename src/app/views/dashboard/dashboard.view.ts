@@ -129,14 +129,15 @@ export class DashboardView implements OnInit, OnDestroy {
   });
 
   instanceRows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[] = [];
+  podsByApp: {[app: string]: {id: string, status: PodStatus}[]} = {};
+  private filterCache?: {rows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[], pods:  {[app: string]: {id: string, status: PodStatus}[]}, type: string, result: typeof this.instanceRows};
 
   selectedSummary: SummaryOverview = {category: 'instance', type: 'all', data: []};
 
   summaries = INIT_SUMMARIES;
 
-  instancePods: {id: string, appName: string, address: string, start: number, end: number}[] = [];
-
   isInstanceLoading = false;
+  isStateLoading = false;
   isSummaryLoading = false;
 
   ngOnInit(): void {
@@ -279,47 +280,46 @@ export class DashboardView implements OnInit, OnDestroy {
     return defer(() => {
       this.instanceRows = [];
       this.isInstanceLoading = true;
-      return this._instanceService.getLastServerStartNew(this.params.namespace);
+      return this._instanceService.getLastServerStart(this.params.namespace);
     }).pipe(
         tap(res => {
           this.instanceRows = res;
-          this.instancePods = this.mockPods(res);
         }),
         catchError(() => {
           this.instanceRows = [];
-          this.instancePods = [];
           return EMPTY;
         }),
         finalize(() => this.isInstanceLoading = false)
     );
   }
+
+
   private instanceState$(){
     return defer(() => {
-      return this._instanceService.getInstanceState(this.params.namespace);
+      this.podsByApp = {};
+      this.isStateLoading = true;
+      return this._instanceService.getInstanceState(this.params.namespace, SKIP_DELAY_MS);
     }).pipe(
         tap(res => {
-          console.log(res)
+          const now = Date.now();
+          const pods: typeof this.podsByApp = {};
+          res.forEach(p => {
+            let status: PodStatus = 'active';
+            if(now - p.lastTrace > OFFLINE_DELAY_MS) {
+              status = 'offline';
+            } else if(now - p.lastTrace > PENDING_DELAY_MS) {
+              status = 'pending';
+            }
+            (pods[p.appName] ??= []).push({id: p.id, status});
+          });
+          this.podsByApp = pods;
         }),
         catchError(() => {
+          this.podsByApp = {};
           return EMPTY;
-        })
+        }),
+        finalize(() => this.isStateLoading = false)
     );
-  }
-
-  // Données statiques temporaires en attendant la source réelle des pods
-  private mockPods(rows: {appName: string}[]) {
-    const statuses = [0, 0, 0, 1, 2];
-    const now = Date.now();
-    return rows.flatMap((r, i) => Array.from({length: 2 + (i % 4)}, (_, j) => {
-      const s = statuses[(i + j) % statuses.length];
-      return {
-        id: `${r.appName}-${(i * 7 + j * 3).toString(16).padStart(4, '0')}`,
-        appName: r.appName,
-        address: `10.0.${i}.${j + 10}`,
-        start: s === 1 ? now - 30_000 : now - 3_600_000 * (j + 1),
-        end: s === 2 ? now - 600_000 : null as any
-      };
-    }));
   }
 
   private mainSessionCount$() {
@@ -354,9 +354,23 @@ export class DashboardView implements OnInit, OnDestroy {
     return this.countSummary$('event', () => true, () => this._eventSessionService.getCountByType(this.args));
   }
 
-  onClickInstance(status: string) {
+  onClickInstance(status: 'all' | PodStatus) {
     this.summarySubscription?.unsubscribe();
     this.selectedSummary = {category: 'instance', type: status, data: []};
+  }
+
+  get filteredInstanceRows() {
+    const type = this.selectedSummary.type;
+    if (this.selectedSummary.category !== 'instance' || type === 'all') {
+      return this.instanceRows;
+    }
+    const c = this.filterCache;
+    if (c && c.rows === this.instanceRows && c.pods === this.podsByApp && c.type === type) {
+      return c.result;
+    }
+    const result = this.instanceRows.filter(r => this.podsByApp[r.appName]?.some(p => p.status === type));
+    this.filterCache = {rows: this.instanceRows, pods: this.podsByApp, type, result};
+    return result;
   }
 
   onClickSummary(category: string, summary: Partial<SubSummary>) {
@@ -374,7 +388,6 @@ export class DashboardView implements OnInit, OnDestroy {
   }
 
   private loadSelectedSummary(summary: Partial<SubSummary>) {
-    console.log('loadSelectedSummary', summary);
     this.summarySubscription?.unsubscribe();
     if(summary.type == 'user' || (summary.type !== 'user' && (summary.countError > 0 || summary.countWarn > 0))) {
       const {category, type} = this.selectedSummary;
@@ -447,21 +460,21 @@ export class DashboardView implements OnInit, OnDestroy {
 
   private SESSION = (namespace: string, start: Date, end: Date, groupedBy: string): { [key: string]: Observable<{date: string, year: number, label: string, count: number}[]> } => {
     return {
-      rest: this._restSessionService.getExceptionByDateNew(namespace, start, end, groupedBy),
-      view: this._mainSessionService.getExceptionByDateNew(namespace, start, end, groupedBy, 'VIEW'),
-      schedule: this._mainSessionService.getExceptionByDateNew(namespace, start, end, groupedBy, 'SCHEDULE'),
-      startup: this._mainSessionService.getExceptionByDateNew(namespace, start, end, groupedBy, 'STARTUP'),
-      test: this._mainSessionService.getExceptionByDateNew(namespace, start, end, groupedBy, 'TEST')
+      rest: this._restSessionService.getExceptionByDate(namespace, start, end, groupedBy),
+      view: this._mainSessionService.getExceptionByDate(namespace, start, end, groupedBy, 'VIEW'),
+      schedule: this._mainSessionService.getExceptionByDate(namespace, start, end, groupedBy, 'SCHEDULE'),
+      startup: this._mainSessionService.getExceptionByDate(namespace, start, end, groupedBy, 'STARTUP'),
+      test: this._mainSessionService.getExceptionByDate(namespace, start, end, groupedBy, 'TEST')
     };
   };
 
   private REQUEST = (namespace: string, start: Date, end: Date, groupedBy: string): { [key: string]: Observable<{date: string, year: number, label: string, count: number}[]> } => {
     return {
-      rest: this._restRequestService.getExceptionByDateNew(namespace, start, end, groupedBy),
-      jdbc: this._databaseRequestService.getExceptionByDateNew(namespace, start, end, groupedBy),
-      ftp: this._ftpRequestService.getExceptionByDateNew(namespace, start, end, groupedBy),
-      smtp: this._smtpRequestService.getExceptionByDateNew(namespace, start, end, groupedBy),
-      ldap: this._ldapRequestService.getExceptionByDateNew(namespace, start, end, groupedBy)
+      rest: this._restRequestService.getExceptionByDate(namespace, start, end, groupedBy),
+      jdbc: this._databaseRequestService.getExceptionByDate(namespace, start, end, groupedBy),
+      ftp: this._ftpRequestService.getExceptionByDate(namespace, start, end, groupedBy),
+      smtp: this._smtpRequestService.getExceptionByDate(namespace, start, end, groupedBy),
+      ldap: this._ldapRequestService.getExceptionByDate(namespace, start, end, groupedBy)
     };
   }
 
@@ -471,4 +484,21 @@ export class DashboardView implements OnInit, OnDestroy {
       user: this._eventSessionService.getUserEventByDate(namespace, start, end, groupedBy)
     };
   }
+
+  get pendingAppCount() {
+    return this.appCountWith('pending');
+  }
+
+  get offlineAppCount() {
+    return this.appCountWith('offline');
+  }
+
+  private appCountWith(status: PodStatus) {
+    return Object.values(this.podsByApp).filter(pods => pods.some(p => p.status === status)).length;
+  }
 }
+
+export type PodStatus = 'active' | 'pending' | 'offline';
+export const PENDING_DELAY_MS = 5 * 60 * 1000;
+export const OFFLINE_DELAY_MS = 60 * 60 * 1000;
+const SKIP_DELAY_MS = 24 * 60 * 60 * 1000;

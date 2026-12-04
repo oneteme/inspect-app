@@ -3,6 +3,7 @@ import {InstanceService} from "../../../../service/jquery/instance.service";
 import {TableProvider} from '@oneteme/jquery-table';
 import {INSTANCE_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
 import {groupByColor} from "../../../../shared/util";
+import {PodStatus} from "../../dashboard.view";
 
 @Component({
     selector: 'dashboard-instance-table',
@@ -17,15 +18,14 @@ export class InstanceTableComponent {
         ...INSTANCE_TABLE_CONFIG
     };
 
-    _rows: any[] = [];
+    _rows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[] = [];
     versionColor: any = {};
     today = new Date();
 
-    pods: {id: string, appName: string, address: string, start: number, end: number}[] = [];
-    private podsByApp: {[app: string]: {id: string, address: string, status: PodStatus}[]} = {};
+    private podsByApp: {[app: string]: {id: string, status: PodStatus}[]} = {};
     loadConfiguration = (appName: string) => this._instanceService.getLastServerConfiguration(this.namespace, appName);
 
-    @Input() set rows(value: any[]) {
+    @Input() set rows(value: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[]) {
         this._rows = value;
         this.versionColor = groupByColor(value, (v: any) => v.version);
     };
@@ -33,14 +33,8 @@ export class InstanceTableComponent {
     @Input() isLoading = true;
     @Input() namespace: string;
 
-    @Input('pods') set podsInput(value: {id: string, appName: string, address: string, start: number, end: number}[]) {
-        this.pods = value || [];
-        this.podsByApp = {};
-        const now = Date.now();
-        this.pods.forEach(p => {
-            const status: PodStatus = p.end ? 'offline' : (now - p.start < PENDING_DELAY_MS ? 'pending' : 'active');
-            (this.podsByApp[p.appName] ??= []).push({id: p.id, address: p.address, status});
-        });
+    @Input() set pods(value: {[app: string]: {id: string, status: PodStatus}[]}) {
+        this.podsByApp = value || {};
     }
 
     @Output() onNavigateSupervision = new EventEmitter<{event: MouseEvent, instanceId: string}>();
@@ -65,6 +59,4 @@ export class InstanceTableComponent {
     }
 }
 
-export type PodStatus = 'active' | 'pending' | 'offline';
-const PENDING_DELAY_MS = 2 * 60 * 1000;
 const STATUS_LABEL: Record<PodStatus, string> = {active: 'Actif', pending: 'En attente', offline: 'Hors ligne'};

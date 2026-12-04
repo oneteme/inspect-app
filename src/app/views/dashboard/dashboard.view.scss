@@ -85,6 +85,8 @@
             font-weight: 700;
             line-height: 1;
             font-variant-numeric: tabular-nums;
+
+            &.dov-stat-sb-loading { animation: dov-stat-pulse 1.2s ease-in-out infinite; }
           }
 
           .dov-stat-sb-lbl {
@@ -307,3 +309,5 @@
     }
   }
 }
+
+@keyframes dov-stat-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }

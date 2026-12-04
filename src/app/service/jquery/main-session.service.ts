@@ -67,20 +67,7 @@ export class MainSessionService {
         return this.getMainSession(args);
     }
 
-    getExceptionByDate(filters: { namespace: string, start: Date, end: Date, groupedBy: string, mainType: string}): Observable<ExceptionsByPeriodAndAppname[]> {
-        let args = {
-            "select": `start.${filters.groupedBy}:date,error_type,count:count,count.sum.over(partition(date)):countok,start.year:year,type:type`,
-            'main_session.type': filters.mainType,
-            'join': 'instance',
-            'instance.namespace': filters.namespace,
-            'start.ge': filters.start.toISOString(),
-            'start.lt': filters.end.toISOString(),
-            "order": "date.desc,count.desc"
-        }
-        return this.getMainSession(args);
-    }
-
-    getExceptionByDateNew(namespace: string, start: Date, end: Date, groupedBy: string, mainType: string): Observable<{date: string, year: number, label: string, count: number}[]> {
+    getExceptionByDate(namespace: string, start: Date, end: Date, groupedBy: string, mainType: string): Observable<{date: string, year: number, label: string, count: number}[]> {
         let args = {
             'select': `count:count,start.${groupedBy}:date,start.year:year,status_tranche:label`,
             'main_session.type': mainType,

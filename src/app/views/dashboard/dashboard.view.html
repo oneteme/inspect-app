@@ -29,15 +29,19 @@
         <button type="button" class="dov-stat-sb sb-pending"
                 [attr.data-inspect-location]="MAPPING_TYPE['deploiment'].title + ' • ' + MAPPING_TYPE['dashboard'].title"
                 data-inspect-scope="Menu latéral"
-                data-inspect-track="Instances actives en attente">
-          <span class="dov-stat-sb-val">--</span>
+                data-inspect-track="Instances actives en attente"
+                (click)="onClickInstance('pending')"
+                [class.dov-stat-sb-active]="selectedSummary.category == 'instance' && selectedSummary.type === 'pending'">
+          <span class="dov-stat-sb-val" [class.dov-stat-sb-loading]="isStateLoading">{{isStateLoading ? '--' : pendingAppCount}}</span>
           <span class="dov-stat-sb-lbl">En attente</span>
         </button>
         <button type="button" class="dov-stat-sb sb-offline"
                 [attr.data-inspect-location]="MAPPING_TYPE['deploiment'].title + ' • ' + MAPPING_TYPE['dashboard'].title"
                 data-inspect-scope="Menu latéral"
-                data-inspect-track="Instances actives hors ligne">
-          <span class="dov-stat-sb-val">--</span>
+                data-inspect-track="Instances actives hors ligne"
+                (click)="onClickInstance('offline')"
+                [class.dov-stat-sb-active]="selectedSummary.category == 'instance' && selectedSummary.type === 'offline'">
+          <span class="dov-stat-sb-val" [class.dov-stat-sb-loading]="isStateLoading">{{isStateLoading ? '--' : offlineAppCount}}</span>
           <span class="dov-stat-sb-lbl">Hors ligne</span>
         </button>
       </div>
@@ -98,6 +102,6 @@
         [isLoading]="isSummaryLoading"
         [selectedSummary]="selectedSummary"
         (onNavigateSearch)="onNavigateSearch($event.event, $event.row)"></dashboard-detail-view>
-    <dashboard-instance-table *ngIf="selectedSummary.category == 'instance'" [rows]="instanceRows" [pods]="instancePods" [isLoading]="isInstanceLoading" [namespace]="params.namespace" (onNavigateSupervision)="onNavigateSupervision($event.event, $event.instanceId)" (onNavigateDetail)="onNavigateDetail($event.event, $event.instanceId)"></dashboard-instance-table>
+    <dashboard-instance-table *ngIf="selectedSummary.category == 'instance'" [rows]="filteredInstanceRows" [pods]="podsByApp" [isLoading]="isInstanceLoading" [namespace]="params.namespace" (onNavigateSupervision)="onNavigateSupervision($event.event, $event.instanceId)" (onNavigateDetail)="onNavigateDetail($event.event, $event.instanceId)"></dashboard-instance-table>
   </section>
 </div>

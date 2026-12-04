@@ -56,11 +56,11 @@ jquery-table.dov-table {
   font-size: .75em;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 18px;
+  line-height: 12px;
   text-align: center;
   flex-shrink: 0;
 }
-.dov-app-name { font-weight: 600; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dov-app-name { font-weight: 600; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1; }
 .dov-progress {
   display: flex;
   flex-direction: row;
@@ -68,14 +68,15 @@ jquery-table.dov-table {
   gap: 8px;
   width: 100%;
   min-width: 120px;
-  padding: 2px 0;
+  padding: 0;
+  margin-top: -1px;
 }
 .dov-bar {
   display: flex;
   flex: 1;
   min-width: 50px;
   gap: 2px;
-  height: 5px;
+  height: 2px;
   border-radius: 3px;
   overflow: hidden;
   background: #e2e8f0;
@@ -83,7 +84,7 @@ jquery-table.dov-table {
 .dov-seg { flex-basis: 0; min-width: 4px; }
 .dov-active { background: #22c55e; }
 .dov-pending { background: #f59e0b; }
-.dov-offline { background: #ef4444; }
+.dov-offline { background: rgba(100, 116, 139, .07); }
 .dov-legend { display: flex; gap: 8px; flex-shrink: 0; font-size: .72em; color: #475569; font-variant-numeric: tabular-nums; }
 .dov-legend-item { display: inline-flex; align-items: center; gap: 3px; &.dov-zero { opacity: .4; } }
 .dov-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }

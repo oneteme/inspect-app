@@ -64,7 +64,8 @@ import {PeriodDateRangeComponent} from "./_component/period-date-range/period-da
     MatInputModule,
     MatMenuModule,
     MatDatepickerModule,
-    MatButtonModule
+    MatButtonModule,
+    MatTooltipModule
   ],
   declarations: [LabelIconComponent, LabelChipComponent, AutocompleteChipComponent, PeriodDateRangeComponent],
   exports: [
