@@ -6,20 +6,6 @@ const STATUS_COLORS = {
   5: ['#fca5a5', '#f87171', '#ef4444', '#dc2626', '#b91c1c']
 }
 
-export const PERFORMANCE_TRANCHE1 = {
-  '1': { label: '< 1s', color: '#22c55e' },  // vert    – excellent
-  '2': { label: '[1-3s[', color: '#84cc16' },  // lime    – bon
-  '3': { label: '[3-5s[', color: '#eab308' },  // jaune   – acceptable
-  '4': { label: '[5-10s[', color: '#f97316' },  // orange  – lent
-  '5': { label: '≥ 10s', color: '#ef4444' },  // rouge   – très lent
-}
-
-export const PERFORMANCE_TRANCHE2 = {
-  '1': { label: '< 5s', color: '#84cc16' },  // lime    – bon
-  '2': { label: '[5-10s[', color: '#f97316' },  // orange  – lent
-  '3': { label: '≥ 10s', color: '#ef4444' }  // rouge   – très lent
-}
-
 export const SIZE_TRANCHE = {
   '1': { label: '< 100o', color: '#22c55e' },
   '2': { label: '[100-200o[', color: '#84cc16' },

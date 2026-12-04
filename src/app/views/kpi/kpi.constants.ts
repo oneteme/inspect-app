@@ -1,4 +1,4 @@
-import {ChartProvider, field} from "@oneteme/jquery-core";
+import {ChartProvider} from "@oneteme/jquery-core";
 
 export const STATUS_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> = {
   stacked: true,
@@ -27,18 +27,3 @@ export const STATUS_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> 
     }
   }
 };
-
-export class PieConfigFactory {
-  static create(fieldX: string, fieldY: string): ChartProvider<string, number> {
-    return {
-      series: [{ data: { x: field(fieldX), y: field(fieldY) } }],
-      options: {
-        legend: { orient: 'horizontal', bottom: 0, left: 'center' },
-        tooltip: {
-          formatter: (params: any) =>
-            `${params.name} : <b>${params.value.toLocaleString('fr-FR')}</b> (${params.percent}%)`
-        }
-      }
-    };
-  }
-}

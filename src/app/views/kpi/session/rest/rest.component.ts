@@ -1,4 +1,4 @@
-import {ChangeDetectorRef, Component, inject, Input, OnInit, ViewChild} from "@angular/core";
+import {Component, inject, Input, ViewChild} from "@angular/core";
 import {QueryParams} from "../../../../model/conf.model";
 import {finalize, Observable, of} from "rxjs";
 import {buildFilterSelections, toFilterValues,
@@ -18,7 +18,6 @@ import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
 import {periodManagement, formatChartDates, PeriodGranularities, resolveViewGranularity, resolvePeriodSliceDisplay, volumeSubtitle} from "../../../../shared/util";
 import {ChartProvider, field, buildPeriodOptions, remapSliceKeys} from "@oneteme/jquery-core";
 import {RestSessionService} from "../../../../service/jquery/rest-session.service";
-import {EnvRouter} from "../../../../service/router.service";
 import {ChartComponent, selectBestScale} from "@oneteme/jquery-echarts";
 import {OrganizerChartBinding, OrganizerChartBridgeOptions, OrganizerConfig, OrganizerButtonEvent, OrganizerSliceState, OrganizerState, OrganizerXOption, buildOrganizerChartBinding, handleOrganizerChartEvent} from "@oneteme/jquery-organizer";
 import {DatePipe} from "@angular/common";
@@ -27,10 +26,9 @@ import {DatePipe} from "@angular/common";
   templateUrl: './rest.component.html',
   styleUrls: ['./rest.component.scss']
 })
-export class RestComponent implements OnInit {
+export class RestComponent {
   readonly volumeSubtitle = volumeSubtitle;
   private readonly _restSessionService = inject(RestSessionService);
-  private readonly _cdr = inject(ChangeDetectorRef);
   private readonly datePipe = inject(DatePipe);
 
   @ViewChild('statusChart') private _statusChart: ChartComponent<any, any>;
@@ -160,13 +158,10 @@ export class RestComponent implements OnInit {
     }
   };
 
-  ngOnInit() {}
-
   onStatusViewChange(event: OrganizerButtonEvent): void {
     if (event.type === 'chartTypeSelected') {
       this.$statusChartType = event.state.selectedChartType ?? this.$statusChartType;
       this.$statusOrganizer = withKpiChartTypes(this.$statusOrganizer, this.$statusChartType);
-      this._cdr.markForCheck();
       return;
     }
     if (event.type === 'viewSwitched') {
@@ -182,7 +177,6 @@ export class RestComponent implements OnInit {
     if (result.shouldRefetch) {
       this._fetchStatus();
     }
-    this._cdr.markForCheck();
   }
 
   onStatusSliceChange(sliceState: OrganizerSliceState | null): void {
@@ -199,7 +193,6 @@ export class RestComponent implements OnInit {
     if (event.type === 'chartTypeSelected') {
       this.$performanceChartType = event.state.selectedChartType ?? this.$performanceChartType;
       this.$performanceOrganizer = withKpiChartTypes(this.$performanceOrganizer, this.$performanceChartType);
-      this._cdr.markForCheck();
       return;
     }
     const granularity = resolveViewGranularity(event.state, this.$performanceGranularity, this.params.period.start, this.params.period.end);
@@ -212,7 +205,6 @@ export class RestComponent implements OnInit {
     if (result.shouldRefetch) {
       this._fetchPerformance();
     }
-    this._cdr.markForCheck();
   }
 
   onPerformanceSliceChange(sliceState: OrganizerSliceState | null): void {
@@ -229,7 +221,6 @@ export class RestComponent implements OnInit {
     if (event.type === 'chartTypeSelected') {
       this.$volumetryChartType = event.state.selectedChartType ?? this.$volumetryChartType;
       this.$volumetryOrganizer = withKpiChartTypes(this.$volumetryOrganizer, this.$volumetryChartType);
-      this._cdr.markForCheck();
       return;
     }
     const granularity = resolveViewGranularity(event.state, this.$volumetryGranularity, this.params.period.start, this.params.period.end);
@@ -242,7 +233,6 @@ export class RestComponent implements OnInit {
     if (result.shouldRefetch) {
       this._fetchVolumetry();
     }
-    this._cdr.markForCheck();
   }
 
   onVolumetrySliceChange(sliceState: OrganizerSliceState | null): void {
@@ -277,7 +267,6 @@ export class RestComponent implements OnInit {
     if (event.type === 'chartTypeSelected') {
       this.$audienceChartType = event.state.selectedChartType ?? this.$audienceChartType;
       this.$audienceOrganizer = withKpiChartTypes(this.$audienceOrganizer, this.$audienceChartType);
-      this._cdr.markForCheck();
       return;
     }
     const granularity = resolveViewGranularity(event.state, this.$audienceGranularity, this.params.period.start, this.params.period.end);
@@ -290,7 +279,6 @@ export class RestComponent implements OnInit {
     if (result.shouldRefetch) {
       this._fetchAudience();
     }
-    this._cdr.markForCheck();
   }
 
   onAudienceSliceChange(sliceState: OrganizerSliceState | null): void {
@@ -353,7 +341,6 @@ export class RestComponent implements OnInit {
         series: series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
@@ -381,7 +368,6 @@ export class RestComponent implements OnInit {
         yUnit: ind?.unit,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
@@ -410,7 +396,6 @@ export class RestComponent implements OnInit {
         series: series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
@@ -435,7 +420,6 @@ export class RestComponent implements OnInit {
         series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
@@ -656,21 +640,5 @@ export class RestComponent implements OnInit {
         this.$globalStatistic.totalUser = res[0]?.count_user ?? 0;
       }
     });
-  }
-
-  getActualIndicator(chartConfig: ChartConfig) {
-    return chartConfig.indicators.items.find(g => g.selected);
-  }
-
-  getActualGroup(chartConfig: ChartConfig) {
-    return chartConfig.groups.items.find(g => g.selected);
-  }
-
-  getActualFilter(chartConfig: ChartConfig) {
-    return chartConfig.filters.items.find(g => g.selected);
-  }
-
-  getActualStack(chartConfig: ChartConfig) {
-    return this.getActualIndicator(chartConfig).extra?.stacks?.items.find(g => g.selected);
   }
 }

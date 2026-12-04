@@ -1,4 +1,4 @@
-import {ChangeDetectorRef, Component, inject, Input, ViewChild} from "@angular/core";
+import {Component, inject, Input, ViewChild} from "@angular/core";
 import {QueryParams} from "../../../../model/conf.model";
 import {finalize, Observable, of} from "rxjs";
 import {buildFilterSelections, toFilterValues,
@@ -27,7 +27,6 @@ import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
 })
 export class StartupComponent {
   private readonly _mainSessionService = inject(MainSessionService);
-  private readonly _cdr = inject(ChangeDetectorRef);
   private readonly datePipe = inject(DatePipe);
 
   @ViewChild('statusChart') private readonly _statusChart: ChartComponent<any, any>;
@@ -92,7 +91,6 @@ export class StartupComponent {
     if (event.type === 'chartTypeSelected') {
       this.$statusChartType = event.state.selectedChartType ?? this.$statusChartType;
       this.$statusOrganizer = withKpiChartTypes(this.$statusOrganizer, this.$statusChartType);
-      this._cdr.markForCheck();
       return;
     }
     if (event.type === 'viewSwitched') {
@@ -108,7 +106,6 @@ export class StartupComponent {
     if (result.shouldRefetch) {
       this._fetchStatus();
     }
-    this._cdr.markForCheck();
   }
 
   onStatusSliceChange(sliceState: OrganizerSliceState | null): void {
@@ -125,7 +122,6 @@ export class StartupComponent {
     if (event.type === 'chartTypeSelected') {
       this.$performanceChartType = event.state.selectedChartType ?? this.$performanceChartType;
       this.$performanceOrganizer = withKpiChartTypes(this.$performanceOrganizer, this.$performanceChartType);
-      this._cdr.markForCheck();
       return;
     }
     const granularity = resolveViewGranularity(event.state, this.$performanceGranularity, this.params.period.start, this.params.period.end);
@@ -138,7 +134,6 @@ export class StartupComponent {
     if (result.shouldRefetch) {
       this._fetchPerformance();
     }
-    this._cdr.markForCheck();
   }
 
   onPerformanceSliceChange(sliceState: OrganizerSliceState | null): void {
@@ -167,7 +162,6 @@ export class StartupComponent {
     if (event.type === 'chartTypeSelected') {
       this.$audienceChartType = event.state.selectedChartType ?? this.$audienceChartType;
       this.$audienceOrganizer = withKpiChartTypes(this.$audienceOrganizer, this.$audienceChartType);
-      this._cdr.markForCheck();
       return;
     }
     const granularity = resolveViewGranularity(event.state, this.$audienceGranularity, this.params.period.start, this.params.period.end);
@@ -180,7 +174,6 @@ export class StartupComponent {
     if (result.shouldRefetch) {
       this._fetchAudience();
     }
-    this._cdr.markForCheck();
   }
 
   onAudienceSliceChange(sliceState: OrganizerSliceState | null): void {
@@ -242,7 +235,6 @@ export class StartupComponent {
         series: series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
@@ -270,7 +262,6 @@ export class StartupComponent {
         yUnit: ind?.unit,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
@@ -295,7 +286,6 @@ export class StartupComponent {
         series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
