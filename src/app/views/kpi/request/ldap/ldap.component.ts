@@ -1,4 +1,4 @@
-import {ChangeDetectorRef, Component, inject, Input, OnInit, ViewChild} from "@angular/core";
+import {Component, inject, Input, ViewChild} from "@angular/core";
 import {DatePipe} from "@angular/common";
 import {ChartComponent, selectBestScale} from "@oneteme/jquery-echarts";
 import {QueryParams} from "../../../../model/conf.model";
@@ -16,10 +16,9 @@ import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
   styleUrls: ['./ldap.component.scss'],
   host: { 'data-view': 'kpi-ldap' }
 })
-export class LdapComponent implements OnInit {
+export class LdapComponent {
   readonly volumeSubtitle = volumeSubtitle;
   private readonly _ldapRequestService = inject(LdapRequestService);
-  private readonly _cdr = inject(ChangeDetectorRef);
   private readonly datePipe = inject(DatePipe);
 
   @ViewChild('statusChart') private _statusChart: ChartComponent<any, any>;
@@ -94,13 +93,10 @@ export class LdapComponent implements OnInit {
     }
   }
 
-  ngOnInit() {}
-
   onStatusViewChange(event: OrganizerButtonEvent): void {
     if (event.type === 'chartTypeSelected') {
       this.$statusChartType = event.state.selectedChartType ?? this.$statusChartType;
       this.$statusOrganizer = withKpiChartTypes(this.$statusOrganizer, this.$statusChartType);
-      this._cdr.markForCheck();
       return;
     }
     if (event.type === 'viewSwitched') {
@@ -116,7 +112,6 @@ export class LdapComponent implements OnInit {
     if (result.shouldRefetch) {
       this._fetchStatus();
     }
-    this._cdr.markForCheck();
   }
 
   onStatusSliceChange(sliceState: OrganizerSliceState | null): void {
@@ -134,7 +129,6 @@ export class LdapComponent implements OnInit {
     if (event.type === 'chartTypeSelected') {
       this.$performanceChartType = event.state.selectedChartType ?? this.$performanceChartType;
       this.$performanceOrganizer = withKpiChartTypes(this.$performanceOrganizer, this.$performanceChartType);
-      this._cdr.markForCheck();
       return;
     }
     const granularity = resolveViewGranularity(event.state, this.$performanceGranularity, this.params.period.start, this.params.period.end);
@@ -147,7 +141,6 @@ export class LdapComponent implements OnInit {
     if (result.shouldRefetch) {
       this._fetchPerformance();
     }
-    this._cdr.markForCheck();
   }
 
   onPerformanceSliceChange(sliceState: OrganizerSliceState | null): void {
@@ -177,7 +170,6 @@ export class LdapComponent implements OnInit {
     if (event.type === 'chartTypeSelected') {
       this.$audienceChartType = event.state.selectedChartType ?? this.$audienceChartType;
       this.$audienceOrganizer = withKpiChartTypes(this.$audienceOrganizer, this.$audienceChartType);
-      this._cdr.markForCheck();
       return;
     }
     const granularity = resolveViewGranularity(event.state, this.$audienceGranularity, this.params.period.start, this.params.period.end);
@@ -190,7 +182,6 @@ export class LdapComponent implements OnInit {
     if (result.shouldRefetch) {
       this._fetchAudience();
     }
-    this._cdr.markForCheck();
   }
 
   onAudienceSliceChange(sliceState: OrganizerSliceState | null): void {
@@ -255,7 +246,6 @@ export class LdapComponent implements OnInit {
         series: series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
@@ -283,7 +273,6 @@ export class LdapComponent implements OnInit {
         yUnit: ind?.unit,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
@@ -308,7 +297,6 @@ export class LdapComponent implements OnInit {
         series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 

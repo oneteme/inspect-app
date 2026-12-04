@@ -83,10 +83,12 @@
             <span [title]="row.message">{{ row.message }}</span>
           </ng-template>
             <ng-template jqtCellDef="stack" let-row>
-                <button mat-icon-button color="primary" [class.hidden]="!row.hasStack"
-                        (click)="openLogStacktrace(row)" matTooltip="Consulter la Stack">
-                    <mat-icon class="material-symbols-outlined">frame_inspect</mat-icon>
-                </button>
+                <span [matTooltip]="row.hasStack ? 'Consulter la Stack' : 'Aucune stack disponible'">
+                    <button mat-icon-button color="primary" [disabled]="!row.hasStack"
+                            (click)="openLogStacktrace(row)">
+                        <mat-icon class="material-symbols-outlined">move_up</mat-icon>
+                    </button>
+                </span>
             </ng-template>
         </jquery-table>
         <jquery-table *ngIf="selectedTabIndex === 1" class="flex-table" [config]="anomalySystemTabConfig" [data]="logSystemByPeriod" [isLoading]="isLoadingLogs">
@@ -99,10 +101,12 @@
             <span [title]="row.message">{{ row.message }}</span>
           </ng-template>
             <ng-template jqtCellDef="stack" let-row>
-                <button mat-icon-button color="primary" [class.hidden]="!row.hasStack"
-                        (click)="openLogStacktrace(row)" matTooltip="Consulter la Stack">
-                    <mat-icon class="material-symbols-outlined">frame_inspect</mat-icon>
-                </button>
+                  <span [matTooltip]="row.hasStack ? 'Consulter la Stack' : 'Aucune stack disponible'">
+                      <button mat-icon-button color="primary" [disabled]="!row.hasStack"
+                              (click)="openLogStacktrace(row)">
+                          <mat-icon class="material-symbols-outlined">move_up</mat-icon>
+                      </button>
+                  </span>
             </ng-template>
         </jquery-table>
           </div>

@@ -22,7 +22,7 @@ export class InstanceTableComponent {
     ...DEFAULT_TABLE_CONFIG,
     columns: [
       { key: 'version', header: 'Version', icon: 'label' },
-      { key: 'branch',  header: 'Branche', icon: 'fork_right', width: '40%' },
+      { key: 'branch',  header: 'Branche', icon: 'fork_right', width: '40%', minWidth: 180 },
       { key: 'start', header: 'Début', icon: 'schedule', groupable: false, sliceable: false },
       { key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false,
         sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE

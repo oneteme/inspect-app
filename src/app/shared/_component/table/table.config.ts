@@ -63,43 +63,44 @@ export const DEFAULT_DURATION_SLICE_CONFIG: SliceConfig = {
   ]
 };
 
-/** asyncDuration est en millisecondes ; absent ou négatif = pas de traitement asynchrone. */
+/** asyncDuration est en millisecondes : null = pas de traitement asynchrone, -1 = traitement en cours, sinon durée réelle. */
 export const ASYNC_DURATION_SLICE_CONFIG: SliceConfig = {
   title: 'Traitement Asynchrone',
   columnKey: 'asyncDuration',
   hidden: true,
   categories: [
     ...durationRangeCategories((row) => row.asyncDuration == null || row.asyncDuration < 0 ? null : row.asyncDuration / 1000),
-    { key: 'none', label: 'Sans traitement asynchrone', filter: (row) => row.asyncDuration == null || row.asyncDuration < 0 }
+    { key: 'in-progress', label: 'En cours...', filter: (row) => row.asyncDuration === -1 },
+    { key: 'none', label: 'Sans traitement asynchrone', filter: (row) => row.asyncDuration == null }
   ]
 };
 
 export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', minWidth: 150 },
+    { key: 'appName', header: 'Application', icon: 'widgets', width: '15%', minWidth: 150 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension',
+      key: 'resource', header: 'Ressource', icon: 'extension', width: '30%', minWidth: 160,
       value: (row: RestSessionDto) => fmtMethod(row.method) + ' ' + (row.path || ''),
       searchValue: (row: RestSessionDto) => fmtMethod(row.method) + ' ' + (row.path || '')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', minWidth: 150, groupable: false, sliceable: false,
+      key: 'start', header: 'Début', icon: 'schedule', width: '15%', minWidth: 150, groupable: false, sliceable: false,
       searchValue: (row: RestSessionDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', minWidth: 180, groupable: false, sliceable: false,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', width: '20%', minWidth: 180, groupable: false, sliceable: false,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: RestSessionDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
     { key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, lazy: true, minWidth: 150 },
     { key: 'method', header: 'Méthode', icon: 'code', optional: true, minWidth: 110 },
     { key: 'query', header: 'Query', icon: 'search', lazy: true, minWidth: 160, groupable: false, sliceable: false },
     {
       key: 'asyncDuration', header: 'Traitement Asynchrone', icon: 'time_auto', iconFontSet: 'material-symbols-outlined', lazy: true, minWidth: 180, groupable: false, sliceable: false,
-      sortValue: (row: RestSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? row.asyncDuration : -1,
-      value: (row: RestSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? formatDuration(row.asyncDuration / 1000) : '--'
+      sortValue: (row: RestSessionDto) => row.asyncDuration == null ? -1 : row.asyncDuration < 0 ? Number.MAX_VALUE : row.asyncDuration,
+      value: (row: RestSessionDto) => row.asyncDuration == null ? '--' : row.asyncDuration < 0 ? 'En cours...' : formatDuration(row.asyncDuration / 1000)
     },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -136,21 +137,21 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
 export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', minWidth: 150 },
-    { key: 'location', header: 'Ressource', icon: 'extension' },
-    { key: 'start', header: 'Début', icon: 'schedule', minWidth: 150, groupable: false, sliceable: false },
+    { key: 'appName', header: 'Application', icon: 'widgets', width: '15%', minWidth: 150 },
+    { key: 'location', header: 'Ressource', icon: 'extension', width: '30%', minWidth: 160 },
+    { key: 'start', header: 'Début', icon: 'schedule', width: '15%', minWidth: 150, groupable: false, sliceable: false },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', minWidth: 180, groupable: false, sliceable: false,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', width: '20%', minWidth: 180, groupable: false, sliceable: false,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
     {
       key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, lazy: true, minWidth: 150
     },
     {
       key: 'asyncDuration', header: 'Traitement Asynchrone', icon: 'time_auto', iconFontSet: 'material-symbols-outlined', lazy: true, minWidth: 180, groupable: false, sliceable: false,
-      sortValue: (row: MainSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? row.asyncDuration : -1,
-      value: (row: MainSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? formatDuration(row.asyncDuration / 1000) : '--'
+      sortValue: (row: MainSessionDto) => row.asyncDuration == null ? -1 : row.asyncDuration < 0 ? Number.MAX_VALUE : row.asyncDuration,
+      value: (row: MainSessionDto) => row.asyncDuration == null ? '--' : row.asyncDuration < 0 ? 'En cours...' : formatDuration(row.asyncDuration / 1000)
     },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -178,35 +179,38 @@ export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   }
 }
 
+/** Largeurs en % : la colonne « Nom » s'ajoute aux colonnes de MAIN_SESSION_TABLE_CONFIG, la somme doit rester à 100 %. */
+const SCHEDULE_COLUMN_WIDTHS: Record<string, string> = { appName: '12%', name: '15%', location: '25%', start: '15%', duration: '18%', user: '15%' };
+
 export const SCHEDULE_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   ...MAIN_SESSION_TABLE_CONFIG,
   columns: MAIN_SESSION_TABLE_CONFIG.columns.flatMap(column => {
     if (column.key === 'name') return [];
     if (column.key === 'location') return [{ key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, minWidth: 150 }, column];
     return [column];
-  })
+  }).map(column => SCHEDULE_COLUMN_WIDTHS[column.key] ? { ...column, width: SCHEDULE_COLUMN_WIDTHS[column.key] } : column)
 };
 
 export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', width: '14%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension',
+      key: 'resource', header: 'Ressource', icon: 'extension', width: '26%', minWidth: 160,
       value: (row: RestRequestDto) => fmtMethod(row.method) + ' ' + (row.path || ''),
       searchValue: (row: RestRequestDto) => fmtMethod(row.method) + ' ' + (row.path || '')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: RestRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '18%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: RestRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
-    { key: 'action', minWidth: 90, sliceable: false, groupable: false, sortable: false, inFieldsMenu: false },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '15%', minWidth: 150 },
+    { key: 'action', width: '12%', minWidth: 90, sliceable: false, groupable: false, sortable: false, inFieldsMenu: false },
     { key: 'method', header: 'Méthode', icon: 'code', optional: true, minWidth: 110 },
     { key: 'path', header: 'Point d\'accès', icon: 'route', optional: true, minWidth: 160 },
     {
@@ -245,21 +249,21 @@ export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
 export const DATABASE_REQUEST_TABLE_CONFIG: TableProvider<DatabaseRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '30%', minWidth: 160,
       searchValue: (row: DatabaseRequestDto) => fmtMethod(row.command) + ' ' + (row.schema || row.name || 'N/A')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: DatabaseRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: DatabaseRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
     { key: 'productName', header: 'Base de données', icon: 'table_rows', iconSvg: DATABASE_ICON_SVG, lazy: true, minWidth: 180 },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
     {
@@ -293,21 +297,21 @@ export const DATABASE_REQUEST_TABLE_CONFIG: TableProvider<DatabaseRequestDto> = 
 export const FTP_REQUEST_TABLE_CONFIG: TableProvider<FtpRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '30%', minWidth: 160,
       searchValue: (row: FtpRequestDto) => fmtMethod(row.command)
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: FtpRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: FtpRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -340,21 +344,21 @@ export const FTP_REQUEST_TABLE_CONFIG: TableProvider<FtpRequestDto> = {
 export const LDAP_REQUEST_TABLE_CONFIG: TableProvider<DirectoryRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '30%', minWidth: 160,
       searchValue: (row: DirectoryRequestDto) => fmtMethod(row.command)
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: DirectoryRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: DirectoryRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -387,21 +391,21 @@ export const LDAP_REQUEST_TABLE_CONFIG: TableProvider<DirectoryRequestDto> = {
 export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Hôte', icon: 'dns', minWidth: 140 },
+    { key: 'host', header: 'Hôte', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension',
+      key: 'resource', header: 'Ressource', icon: 'extension', width: '30%', minWidth: 160,
       searchValue: (row: LocalRequest) => fmtMethod((row as any).type) + ' ' + ((row as any).name || 'N/A')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: LocalRequest) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: LocalRequest) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
     { key: 'type', header: 'Type', icon: 'data_object', optional: true, minWidth: 130 },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -433,21 +437,21 @@ export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
 export const SMTP_REQUEST_TABLE_CONFIG: TableProvider<MailRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'host', header: 'Serveur', icon: 'dns', minWidth: 140 },
+    { key: 'host', header: 'Serveur', icon: 'dns', width: '15%', minWidth: 140 },
     {
-      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false,
+      key: 'resource', header: 'Ressource', icon: 'extension', sliceable: false, groupable: false, width: '30%', minWidth: 160,
       searchValue: (row: MailRequestDto) => fmtMethod((row as any).command)
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: MailRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, minWidth: 180,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: MailRequestDto) => fmtDuration(row.start, row.end)
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', minWidth: 150 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -479,14 +483,14 @@ export const SMTP_REQUEST_TABLE_CONFIG: TableProvider<MailRequestDto> = {
 export const STAGE_TABLE_CONFIG: TableProvider<AbstractStage> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'name', header: 'Etape', icon: 'steppers', iconFontSet: 'material-symbols-outlined' },
+    { key: 'name', header: 'Etape', icon: 'steppers', iconFontSet: 'material-symbols-outlined', width: '20%', minWidth: 150 },
     {
-      key: 'resource', header: 'Ressource', icon: 'category',
+      key: 'resource', header: 'Ressource', icon: 'category', width: '30%', minWidth: 160,
       searchValue: (row: AbstractStage) => fmtMethod(row.command) + ' ' + ((row as any).args ?? row.arg ?? '')
     },
-    { key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false },
+    { key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '20%', minWidth: 150 },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false,
+      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '30%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 130 },
@@ -508,18 +512,19 @@ export const STAGE_TABLE_CONFIG: TableProvider<AbstractStage> = {
 export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '11%' },
-    { key: 'appName', header: 'Application', icon: 'widgets', width: '12%' },
-    { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '35%' },
-    { key: 'thread', header: 'Thread', icon: 'call_split', width: '16%' },
-    { key: 'action', header: 'Action', icon: 'info', width: '17%' },
-    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '9%', inFieldsMenu: false }
+    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '12%', minWidth: 170 },
+    { key: 'appName', header: 'Application', icon: 'widgets', width: '13%', minWidth: 120 },
+    { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '38%', minWidth: 250 },
+    { key: 'thread', header: 'Thread', icon: 'call_split', width: '18%', minWidth: 120 },
+    { key: 'action', header: 'Tag', icon: 'tag', iconFontSet: 'material-symbols-outlined', width: '19%', minWidth: 120 },
+    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px', inFieldsMenu: false }
   ],
   slices: [
     {
-      title: 'Action',
+      title: 'Tag',
       columnKey: 'action',
-      icon: 'info',
+      icon: 'tag',
+      iconFontSet: 'material-symbols-outlined',
       hidden: true
     }
   ],
@@ -529,17 +534,18 @@ export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
 export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '11%' },
-    { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '35%' },
-    { key: 'thread', header: 'Thread', icon: 'call_split', width: '16%' },
-    { key: 'action', header: 'Action', icon: 'info', width: '17%' },
-    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '9%' }
+    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '14%', minWidth: 170 },
+    { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '44%', minWidth: 250 },
+    { key: 'thread', header: 'Thread', icon: 'call_split', width: '20%', minWidth: 120 },
+    { key: 'action', header: 'Tag', icon: 'tag', iconFontSet: 'material-symbols-outlined', width: '22%', minWidth: 120 },
+    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px' }
   ],
   slices: [
     {
-      title: 'Action',
+      title: 'Tag',
       columnKey: 'action',
-      icon: 'info',
+      icon: 'tag',
+      iconFontSet: 'material-symbols-outlined',
       hidden: true
     }
   ],
@@ -553,7 +559,7 @@ export const DEPLOIEMENT_TABLE_CONFIG: TableProvider<LastServerStart & { lastTra
     { key: 'duration', header: 'Depuis', icon: 'schedule', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
     { key: 'version', header: 'Version', icon: 'label', width: '20%', minWidth: 130 },
     { key: 'branch', header: 'Branche', icon: 'fork_right', width: '25%', minWidth: 180 },
-    { key: 'restart', header: 'Démarrage', icon: 'restart_alt', groupable: false, sliceable: false, minWidth: 170 },
+    { key: 'restart', header: 'Démarrage', icon: 'restart_alt', groupable: false, sliceable: false, width: '18%', minWidth: 170 },
     { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true, minWidth: 220 },
     { key: 'os', header: 'OS', icon: 'computer', optional: true, width: '13%', minWidth: 340 },
     { key: 're', header: 'RE', icon: 'sdk', optional: true, width: '8%', minWidth: 170 },
@@ -615,10 +621,10 @@ export const SESSION_EVENT_TABLE_CONFIG: TableProvider<SessionEventDto> = {
     { key: 'appName', header: 'Application', width: '13%', minWidth: 120, icon:'widgets' },
     { key: 'type', header: 'Type', icon: 'question_exchange', iconFontSet: 'material-symbols-outlined', minWidth: 100, optional: true, groupable: true, sliceable: true },
     {
-      key: 'instant', header: 'Date', icon: 'schedule', width: '10%', minWidth: 280, groupable: false, sliceable: false,
+      key: 'instant', header: 'Date', icon: 'schedule', width: '10%', minWidth: 140, groupable: false, sliceable: false,
       searchValue: (row: SessionEventDto) => fmtStart(row.instant)
     },
-    { key: 'resource', header: 'Actions', groupable: false, sliceable: false, icon: 'info' , width: '50%', minWidth: 400,
+    { key: 'resource', header: 'Action', groupable: false, sliceable: false, icon: 'action_key', iconFontSet: 'material-symbols-outlined', width: '52%', minWidth: 160,
       sortValue: (row: SessionEventDto) => row.value,
       searchValue: (row: SessionEventDto) => fmtMethod(row.type) + ' ' + (row.value || '')
     },
