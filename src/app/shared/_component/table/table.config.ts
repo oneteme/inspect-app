@@ -63,14 +63,15 @@ export const DEFAULT_DURATION_SLICE_CONFIG: SliceConfig = {
   ]
 };
 
-/** asyncDuration est en millisecondes ; absent ou négatif = pas de traitement asynchrone. */
+/** asyncDuration est en millisecondes : null = pas de traitement asynchrone, -1 = traitement en cours, sinon durée réelle. */
 export const ASYNC_DURATION_SLICE_CONFIG: SliceConfig = {
   title: 'Traitement Asynchrone',
   columnKey: 'asyncDuration',
   hidden: true,
   categories: [
     ...durationRangeCategories((row) => row.asyncDuration == null || row.asyncDuration < 0 ? null : row.asyncDuration / 1000),
-    { key: 'none', label: 'Sans traitement asynchrone', filter: (row) => row.asyncDuration == null || row.asyncDuration < 0 }
+    { key: 'in-progress', label: 'En cours...', filter: (row) => row.asyncDuration === -1 },
+    { key: 'none', label: 'Sans traitement asynchrone', filter: (row) => row.asyncDuration == null }
   ]
 };
 
@@ -98,8 +99,8 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
     { key: 'query', header: 'Query', icon: 'search', lazy: true, minWidth: 160, groupable: false, sliceable: false },
     {
       key: 'asyncDuration', header: 'Traitement Asynchrone', icon: 'time_auto', iconFontSet: 'material-symbols-outlined', lazy: true, minWidth: 180, groupable: false, sliceable: false,
-      sortValue: (row: RestSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? row.asyncDuration : -1,
-      value: (row: RestSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? formatDuration(row.asyncDuration / 1000) : '--'
+      sortValue: (row: RestSessionDto) => row.asyncDuration == null ? -1 : row.asyncDuration < 0 ? Number.MAX_VALUE : row.asyncDuration,
+      value: (row: RestSessionDto) => row.asyncDuration == null ? '--' : row.asyncDuration < 0 ? 'En cours...' : formatDuration(row.asyncDuration / 1000)
     },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
@@ -149,8 +150,8 @@ export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
     },
     {
       key: 'asyncDuration', header: 'Traitement Asynchrone', icon: 'time_auto', iconFontSet: 'material-symbols-outlined', lazy: true, minWidth: 180, groupable: false, sliceable: false,
-      sortValue: (row: MainSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? row.asyncDuration : -1,
-      value: (row: MainSessionDto) => row.asyncDuration != null && row.asyncDuration >= 0 ? formatDuration(row.asyncDuration / 1000) : '--'
+      sortValue: (row: MainSessionDto) => row.asyncDuration == null ? -1 : row.asyncDuration < 0 ? Number.MAX_VALUE : row.asyncDuration,
+      value: (row: MainSessionDto) => row.asyncDuration == null ? '--' : row.asyncDuration < 0 ? 'En cours...' : formatDuration(row.asyncDuration / 1000)
     },
     {
       key: 'status', header: 'Status', optional: true, icon: 'task_alt', minWidth: 110,
