@@ -81,7 +81,7 @@ export class SearchMainEventView {
                 this._pageTitleService.set({
                     icon: this._activatedRoute.snapshot.data['isLogRoute'] ? Constants.MAPPING_TYPE['log'].icon : Constants.MAPPING_TYPE['user'].icon,
                     iconOutlined: true,
-                    title:this._activatedRoute.snapshot.data['isLogRoute'] ? (Constants.MAPPING_TYPE['log'].title): Constants.MAPPING_TYPE['user'].subtitle,
+                    title:this._activatedRoute.snapshot.data['isLogRoute'] ? (Constants.MAPPING_TYPE['log'].title): Constants.MAPPING_TYPE['user'].title,
                     subtitle: this._activatedRoute.snapshot.data['isLogRoute'] ? Constants.MAPPING_TYPE['log'].subtitle : Constants.MAPPING_TYPE['user'].subtitle,
                 });
                 const typeParam = params.type || params.rangestatus;
