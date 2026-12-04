@@ -220,7 +220,7 @@ export class DetailTimelineComponent implements OnChanges {
                 return item.typeTimeline || '?';
             case 'threadName':
             default:
-                return item.threadName || item.thead || this.request.threadName || '?';
+                return item.threadName || item.thread || this.request.threadName || '?';
         }
     }
 
