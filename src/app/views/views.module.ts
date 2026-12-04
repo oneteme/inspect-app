@@ -39,7 +39,8 @@ import {DiagnosticView} from "./diagnostic/diagnostic.view";
 import {DatabaseInfoDialogComponent} from "./diagnostic/component/database-info-dialog/database-info-dialog.component";
 import {InstanceComponent} from './detail/instance/instance.component';
 import {ParameterTableComponent} from "./detail/instance/_component/parameter-table/parameter-table.component";
-import {InstanceTableComponent} from './dashboard/component/instance-table/instance-table.component';
+import {InstanceTableComponent as DashboardInstanceTableComponent} from './dashboard/component/instance-table/instance-table.component';
+import {InstanceTableComponent as DetailInstanceTableComponent} from './detail/instance/_component/instance-table/instance-table.component';
 import {DetailViewComponent} from './dashboard/component/detail-view/detail-view.component';
 import {RequestKpiView} from "./kpi/request/request-kpi.view";
 import {RestComponent as RequestRestComponent} from "./kpi/request/rest/rest.component";
@@ -109,7 +110,8 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     SupervisionView,
     DiagnosticView,
     InstanceComponent,
-    InstanceTableComponent,
+    DashboardInstanceTableComponent,
+    DetailInstanceTableComponent,
     ParameterTableComponent,
     DatabaseInfoDialogComponent,
     BrowserConfigModalComponent,

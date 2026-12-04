@@ -1,7 +1,6 @@
-import {Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation} from '@angular/core';
+import {Component, EventEmitter, inject, Input, Output, ViewEncapsulation} from '@angular/core';
 import {InstanceService} from "../../../../service/jquery/instance.service";
 import {TableProvider} from '@oneteme/jquery-table';
-import {formatDuration} from '../../../../shared/pipe/duration.pipe';
 import {INSTANCE_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
 import {groupByColor} from "../../../../shared/util";
 

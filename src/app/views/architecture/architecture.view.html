@@ -1,15 +1,8 @@
-<page-panel panelTitle="Filtres" panelIcon="filter_list">
+<page-panel panelTitle="Filtres">
     <form [formGroup]="serverFilterForm" class="panel-filter">
-        <mat-form-field appearance="outline" class="no-subscript">
-            <mat-label>Période</mat-label>
-            <mat-date-range-input [formGroup]="serverFilterForm.controls.dateRangePicker" [rangePicker]="picker">
-                <input matStartDate formControlName="start" placeholder="Start date">
-                <input matEndDate formControlName="end" placeholder="End date">
-            </mat-date-range-input>
-            <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
-            <mat-date-range-picker #picker></mat-date-range-picker>
-        </mat-form-field>
-         <!-- Filtre focus microservice -->
+      <app-period-date-range [formGroup]="serverFilterForm.controls.dateRangePicker"></app-period-date-range>
+
+      <!-- Filtre focus microservice -->
          <mat-form-field appearance="outline" class="no-subscript" style="min-width:200px">
              <mat-label>Hôte</mat-label>
              <mat-select [formControl]="focusControl">
@@ -18,7 +11,7 @@
              </mat-select>
          </mat-form-field>
         <div class="pp-actions">
-          <button mat-mini-fab color="primary" (click)="search()">
+          <button mat-mini-fab color="primary" (click)="search($event)">
               <mat-icon matSuffix>search</mat-icon>
           </button>
         </div>

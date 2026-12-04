@@ -178,7 +178,7 @@ export class DiagnosticView implements OnDestroy {
           this.params = new QueryParams(this.resolvePeriod(queryParams), queryParams.namespace || app.defaultNamespace, !queryParams.server ? [] : Array.isArray(queryParams.server) ? queryParams.server : [queryParams.server]);
           this.groupedBy = activityPeriodManagement(this.params.period.start, this.params.period.end);
           this.formGroup.patchValue({
-            range: {start: this.params.period.start, end: this.params.period.end},
+            range: {start: this.params.period.start, end: new Date(this.params.period.end.getFullYear(), this.params.period.end.getMonth(), this.params.period.end.getDate(), this.params.period.end.getHours(), this.params.period.end.getMinutes(), this.params.period.end.getSeconds(), this.params.period.end.getMilliseconds() - 1)},
             appName: this.params.appname
           }, {emitEvent: false});
           this.isLoadingApps = true;

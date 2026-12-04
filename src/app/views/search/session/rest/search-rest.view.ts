@@ -14,7 +14,6 @@ import {IPeriod, IStep, IStepFrom, QueryParams} from '../../../../model/conf.mod
 import {RestSessionDto} from '../../../../model/request.model';
 import {TableProvider} from '@oneteme/jquery-table';
 import {REST_SESSION_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
-import {DEFAULT_PERIOD_QUICK_RANGES} from '../../../../shared/period-filter';
 import {HttpErrorResponse} from "@angular/common/http";
 
 @Component({
@@ -51,7 +50,6 @@ export class SearchRestView implements OnInit, OnDestroy {
     { icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value: '0xx' },
     { icon: 'pending', label: 'En cours', color: '', value: 'pending' }
   ];
-  readonly periodQuickRanges = DEFAULT_PERIOD_QUICK_RANGES;
   queryParams: Partial<QueryParams> = {};
 
   tableConfig: TableProvider<RestSessionDto> = {
