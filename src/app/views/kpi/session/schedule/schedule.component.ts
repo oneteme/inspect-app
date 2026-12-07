@@ -2,7 +2,7 @@ import {Component, inject, Input, ViewChild} from "@angular/core";
 import {QueryParams} from "../../../../model/conf.model";
 import {finalize, Observable, of} from "rxjs";
 import {buildFilterSelections, toFilterValues,AUDIENCE_CHART_CONFIG, SCHEDULE_SESSION_FILTERS_CONFIG, SCHEDULE_SESSION_GROUPS_CONFIG, SCHEDULE_SESSION_PERFORMANCE_CHART_CONFIG, SCHEDULE_SESSION_STATUS_CHART_CONFIG, ChartConfig, buildSeries, lineTypeOptions, pivotByStack} from "../../kpi.config";
-import {STATUS_CHART_PROVIDER_BASE} from "../../kpi.constants";
+import {STATUS_CHART_PROVIDER_BASE, AUDIENCE_CHART_PROVIDER_BASE} from "../../kpi.constants";
 import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
 import {formatChartDates, periodManagement, PeriodGranularities, resolveViewGranularity, resolvePeriodSliceDisplay} from "../../../../shared/util";
 import {MainSessionService} from "../../../../service/jquery/main-session.service";
@@ -44,6 +44,7 @@ export class ScheduleComponent {
   $globalStatistic: {totalRequest: number, totalRequestError: number, percentError: number,  elapsedPercentile: number, totalName: number} = {totalRequest: 0, totalRequestError: 0, percentError: 0, elapsedPercentile: 0, totalName: 0};
 
   readonly STATUS_CHART_PROVIDER_BASE = STATUS_CHART_PROVIDER_BASE;
+  readonly AUDIENCE_CHART_PROVIDER_BASE = AUDIENCE_CHART_PROVIDER_BASE;
 
   $statusChartType = 'column';
   $performanceChartType = 'column';
@@ -272,7 +273,7 @@ export class ScheduleComponent {
       const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
       this.$audienceRepartition.data = pivoted;
       this.$audienceRepartition.chartProvider = {
-        ...this.STATUS_CHART_PROVIDER_BASE,
+        ...this.AUDIENCE_CHART_PROVIDER_BASE,
         series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;

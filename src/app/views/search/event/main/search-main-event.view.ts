@@ -37,9 +37,6 @@ export class SearchMainEventView {
     private readonly _instanceService = inject(InstanceService);
     private readonly _activatedRoute = inject(ActivatedRoute);
     private readonly _location = inject(Location);
-    readonly sessionLinkIcon = this._activatedRoute.snapshot.data['isLogRoute']
-        ? 'move_up'
-        : 'link';
     serverNameIsLoading = true;
     nameDataList: any[];
     events: SessionEventDto[];

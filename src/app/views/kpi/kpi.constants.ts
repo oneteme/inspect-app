@@ -27,3 +27,12 @@ export const STATUS_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> 
     }
   }
 };
+
+// Les utilisateurs se comptent par unité entière : l'axe Y ne doit pas afficher de demi-valeurs.
+export const AUDIENCE_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> = {
+  ...STATUS_CHART_PROVIDER_BASE,
+  options: {
+    ...STATUS_CHART_PROVIDER_BASE.options,
+    yAxis: {...STATUS_CHART_PROVIDER_BASE.options?.yAxis, minInterval: 1}
+  }
+};

@@ -14,6 +14,7 @@ export interface ChartItem<TExtra = {}> {
   menu: MenuConfig;  // affichage
   jquery: JQueryConfig;  // requête
   group?: string;  // regroupement indicateurs ex "Durées"
+  implicit?: boolean;  // pile portée par l'indicateur seul : appliquée aux séries, absente de X et « Grouper par »
   submenu?: SubmenuConfig;  // sous-menu commun dans « Grouper par » / « Filtrer par »
   unit?: string | UnitConfig;  // unité simple ('ms', 'o', '%') ou config dynamique avec auto-scaling
   extra?: TExtra;  // données spécifiques au type d'item

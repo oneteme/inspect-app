@@ -8,7 +8,7 @@ import {buildFilterSelections, toFilterValues,buildSeries,ChartConfig,lineTypeOp
 import {formatChartDates, periodManagement, PeriodGranularities, resolvePeriodSliceDisplay, resolveViewGranularity, volumeSubtitle} from "../../../../shared/util";
 import {ChartProvider, field, buildPeriodOptions, remapSliceKeys} from "@oneteme/jquery-core";
 import {OrganizerChartBinding, OrganizerChartBridgeOptions, OrganizerConfig, OrganizerButtonEvent, OrganizerSliceState, OrganizerState, OrganizerXOption, buildOrganizerChartBinding, handleOrganizerChartEvent} from "@oneteme/jquery-organizer";
-import {STATUS_CHART_PROVIDER_BASE} from "../../kpi.constants";
+import {STATUS_CHART_PROVIDER_BASE, AUDIENCE_CHART_PROVIDER_BASE} from "../../kpi.constants";
 import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
 
 @Component({
@@ -58,6 +58,7 @@ export class FtpComponent {
   };
 
   readonly STATUS_CHART_PROVIDER_BASE = STATUS_CHART_PROVIDER_BASE;
+  readonly AUDIENCE_CHART_PROVIDER_BASE = AUDIENCE_CHART_PROVIDER_BASE;
 
   $statusChartType = 'column';
   $performanceChartType = 'column';
@@ -288,7 +289,7 @@ export class FtpComponent {
       const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
       this.$audienceRepartition.data = pivoted;
       this.$audienceRepartition.chartProvider = {
-        ...this.STATUS_CHART_PROVIDER_BASE,
+        ...this.AUDIENCE_CHART_PROVIDER_BASE,
         series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;

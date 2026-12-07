@@ -13,7 +13,7 @@ import {InstanceService} from "../../service/jquery/instance.service";
 import {InstanceSelectorDialogComponent} from "./component/instance-selector-dialog/instance-selector-dialog.component";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {PageTitleService} from '../../service/page-title.service';
-import {getDefaultRelativePeriod, toDisplayedPeriodEnd} from '../../shared/period-filter';
+import {getDefaultRelativePeriod, toDisplayedPeriodEnd, toPeriodEnd} from '../../shared/period-filter';
 import {IPeriod, IStep, IStepFrom} from '../../model/conf.model';
 import {shallowEqual} from "../../shared/util";
 
@@ -111,7 +111,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     groupSync: ['tooltip', 'datazoom'],
     height: 300,
     stacked: false,
-    ytitle: '%',
     series: [
       {data: {x: field('date'), y: field('cpuUsage')}, name: 'CPU utilisée', color: '#7c3aed'}
     ],
@@ -131,7 +130,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     groupSync: ['tooltip', 'datazoom'],
     height: 300,
     stacked: false,
-    ytitle: 'Threads',
     series: [
       {data: {x: field('date'), y: field('nbActiveThread')}, name: 'Threads actifs', color: '#2563eb'},
       {data: {x: field('date'), y: field('nbStartThread')}, name: 'Threads démons', color: '#ea580c'}
@@ -196,7 +194,7 @@ export class SupervisionView implements OnInit, OnDestroy {
       const start = range.controls.start.value;
       const end = range.controls.end.value;
       if (range.valid && start && end && start <= end) {
-        this.getInstances(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
+        this.getInstances(start, toPeriodEnd(end));
       }
     });
     this._pageTitleService.set({ icon: 'browse_activity', iconOutlined: true, title: 'Supervision', subtitle: 'Serveur' });
@@ -281,13 +279,11 @@ export class SupervisionView implements OnInit, OnDestroy {
 
   search() {
     if (this.formGroup.valid) {
-      const start = this.formGroup.controls.range.controls.start.getRawValue();
-      const end = this.formGroup.controls.range.controls.end.getRawValue();
-      
-      if (!(this.period instanceof IStep) && !(this.period instanceof IStepFrom)) {
-        this.period = new IPeriod(start, end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null);
+      const {start, end} = this.formGroup.controls.range.getRawValue();
+      if (!this.isLoadedPeriod(start, end)) {
+        this.period = new IPeriod(start, toPeriodEnd(end));
       }
-      
+
       const periodParams = this.period.buildParams();
       const newQueryParams = {
         namespace: this.params.namespace,
@@ -312,6 +308,11 @@ export class SupervisionView implements OnInit, OnDestroy {
         this.getInstance();
       }
     }
+  }
+
+  private isLoadedPeriod(start: Date, end: Date): boolean {
+    return start.getTime() === this.params.start.getTime()
+      && end.getTime() === toDisplayedPeriodEnd(this.params.end).getTime();
   }
 
   patchDateValue(start: Date, end: Date) {

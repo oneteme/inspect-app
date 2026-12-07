@@ -40,8 +40,54 @@ export class InstanceTableComponent {
     @Output() onNavigateSupervision = new EventEmitter<{event: MouseEvent, instanceId: string}>();
     @Output() onNavigateDetail = new EventEmitter<{event: MouseEvent, instanceId: string}>();
 
+    hoveredApp: string | null = null;
+    pinnedApp: string | null = null;
+    private closeTimer: ReturnType<typeof setTimeout>;
+
     podsOf(app: string) {
         return this.podsByApp[app] || [];
+    }
+
+    pluralS(count: number): string {
+        return count > 1 ? 's' : '';
+    }
+
+    onAppClick(app: string) {
+        if (this.pinnedApp === app) {
+            this.pinnedApp = null;
+            this.hoveredApp = null;
+        } else {
+            this.pinnedApp = app;
+            this.hoveredApp = app;
+        }
+    }
+
+    onOutsideClick(event: MouseEvent, app: string, cell: HTMLElement) {
+        if (cell.contains(event.target as Node)) {
+            return;
+        }
+        if (this.pinnedApp === app) {
+            this.pinnedApp = null;
+            this.hoveredApp = null;
+        }
+    }
+
+    openHover(app: string) {
+        clearTimeout(this.closeTimer);
+        this.hoveredApp = app;
+    }
+
+    // Délai pour pouvoir passer de la ligne au popover sans le fermer
+    scheduleClose(app: string) {
+        if (this.pinnedApp === app) {
+            return;
+        }
+        clearTimeout(this.closeTimer);
+        this.closeTimer = setTimeout(() => {
+            if (this.hoveredApp === app) {
+                this.hoveredApp = null;
+            }
+        }, 150);
     }
 
     trackByStatus = (_: number, s: {status: PodStatus}) => s.status;
@@ -50,13 +96,11 @@ export class InstanceTableComponent {
         return this.podsOf(app).filter(p => p.status === 'active').length;
     }
 
-    stats(app: string): {status: PodStatus, label: string, count: number, pct: number}[] {
+    stats(app: string): {status: PodStatus, count: number}[] {
         const pods = this.podsOf(app);
-        return (['active', 'pending', 'offline'] as PodStatus[]).map(status => {
-            const count = pods.filter(p => p.status === status).length;
-            return {status, label: STATUS_LABEL[status], count, pct: pods.length ? Math.round(count * 100 / pods.length) : 0};
-        });
+        return (['active', 'pending', 'offline'] as PodStatus[]).map(status => ({
+            status,
+            count: pods.filter(p => p.status === status).length
+        }));
     }
 }
-
-const STATUS_LABEL: Record<PodStatus, string> = {active: 'Actif', pending: 'En attente', offline: 'Hors ligne'};
