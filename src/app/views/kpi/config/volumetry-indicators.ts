@@ -38,6 +38,7 @@ export const VOLUMETRY_INDICATORS = (): ChartSection<IndicatorExtra> => ({
         items: [{
           key: 'size_tranche',
           selected: true,
+          implicit: true,
           menu: {
             label: 'Tranche'
           },
