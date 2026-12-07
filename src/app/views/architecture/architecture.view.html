@@ -151,11 +151,12 @@
             <div class="card-content">
                 <!-- Appelants -->
                 <div class="card-section">
-                    <div class="card-section-title">Appelants ({{ selectedVertex.incomingNames.length }})</div>
-                    <div class="card-list" *ngIf="selectedVertex.incomingNames.length > 0; else noIncoming">
-                        <div class="card-list-item" *ngFor="let name of selectedVertex.incomingNames">
-                            <mat-icon class="list-icon">arrow_forward</mat-icon>
-                            <span>{{ name }}</span>
+                    <div class="card-section-title">Appelants ({{ selectedVertex.incomingNodes.length }})</div>
+                    <div class="card-list" *ngIf="selectedVertex.incomingNodes.length > 0; else noIncoming">
+                        <div class="card-list-item" *ngFor="let node of selectedVertex.incomingNodes">
+                            <img *ngIf="getIconForType(node.type) as icon; else defaultListIcon"
+                                 [src]="icon" [alt]="node.type" class="list-icon"/>
+                            <span>{{ node.name }}</span>
                         </div>
                     </div>
                     <ng-template #noIncoming>
@@ -165,11 +166,12 @@
 
                 <!-- Appelés -->
                 <div class="card-section">
-                    <div class="card-section-title">Appelés ({{ selectedVertex.outgoingNames.length }})</div>
-                    <div class="card-list" *ngIf="selectedVertex.outgoingNames.length > 0; else noOutgoing">
-                        <div class="card-list-item" *ngFor="let name of selectedVertex.outgoingNames">
-                            <mat-icon class="list-icon">arrow_forward</mat-icon>
-                            <span>{{ name }}</span>
+                    <div class="card-section-title">Appelés ({{ selectedVertex.outgoingNodes.length }})</div>
+                    <div class="card-list" *ngIf="selectedVertex.outgoingNodes.length > 0; else noOutgoing">
+                        <div class="card-list-item" *ngFor="let node of selectedVertex.outgoingNodes">
+                            <img *ngIf="getIconForType(node.type) as icon; else defaultListIcon"
+                                 [src]="icon" [alt]="node.type" class="list-icon"/>
+                            <span>{{ node.name }}</span>
                         </div>
                     </div>
                     <ng-template #noOutgoing>
@@ -180,6 +182,10 @@
         </div>
     </div>
 </div>
+
+<ng-template #defaultListIcon>
+    <mat-icon class="list-icon">arrow_forward</mat-icon>
+</ng-template>
 
 <!-- Menu contextuel pour la légende -->
 <mat-menu #legendMenu="matMenu" class="legend-menu">
@@ -195,4 +201,3 @@
     </div>
   </div>
 </mat-menu>
-
