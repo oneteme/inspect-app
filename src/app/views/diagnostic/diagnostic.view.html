@@ -86,7 +86,7 @@
                 <span [matTooltip]="row.hasStack ? 'Consulter la Stack' : 'Aucune stack disponible'">
                     <button mat-icon-button color="primary" [disabled]="!row.hasStack"
                             (click)="openLogStacktrace(row)">
-                        <mat-icon class="material-symbols-outlined">move_up</mat-icon>
+                        <mat-icon class="material-symbols-outlined">frame_inspect</mat-icon>
                     </button>
                 </span>
             </ng-template>
@@ -104,7 +104,7 @@
                   <span [matTooltip]="row.hasStack ? 'Consulter la Stack' : 'Aucune stack disponible'">
                       <button mat-icon-button color="primary" [disabled]="!row.hasStack"
                               (click)="openLogStacktrace(row)">
-                          <mat-icon class="material-symbols-outlined">move_up</mat-icon>
+                          <mat-icon class="material-symbols-outlined">frame_inspect</mat-icon>
                       </button>
                   </span>
             </ng-template>
