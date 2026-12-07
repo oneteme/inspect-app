@@ -32,7 +32,7 @@ interface TypeConfig { label: string; legend: string; icon: string; color: strin
 /** Source unique de vérité : icônes, couleurs (cartes / edges / légende) par type. */
 export const ARCHITECTURE_TYPES: Record<string, TypeConfig> = {
     REST: { label: 'Microservices',    legend: 'Serveur applicatif (REST)', icon: 'assets/mxgraph/microservice.drawio.svg', color: '#3b82f6', edgeColor: '#2563eb' },
-    VIEW: { label: 'Vues',             legend: 'Vue (VIEW)',                icon: 'assets/mxgraph/view.drawio.svg',         color: '#06b6d4', edgeColor: '#06b6d4' },
+    VIEW: { label: 'Vues',             legend: 'Vue (VIEW)',                icon: 'assets/mxgraph/view.drawio.svg',         color: '#3b82f6', edgeColor: '#2563eb' },
     JDBC: { label: 'Bases de données', legend: 'Base de données (JDBC)',    icon: 'assets/mxgraph/database.drawio.svg',     color: '#f97316', edgeColor: '#FF7F00' },
     FTP:  { label: 'Serveurs FTP',     legend: 'Serveur FTP',               icon: 'assets/mxgraph/ftp.drawio.svg',          color: '#0e7490', edgeColor: '#0d9488' },
     SMTP: { label: 'Serveurs SMTP',    legend: 'Serveur SMTP',              icon: 'assets/mxgraph/smtp.drawio.svg',         color: '#f59e0b', edgeColor: '#f97316' },
@@ -50,7 +50,7 @@ const EDGE_STYLE = 'rounded=1;curved=1;orthogonalLoop=1;jettySize=auto;fontSize=
 //const EDGE_STYLE = 'edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;parallelEdgeSpacing=14;fontSize=9;fontColor=#555;strokeWidth=1.25;endArrow=block;endFill=1;endSize=6;startArrow=none;sourcePerimeterSpacing=10;targetPerimeterSpacing=10;';
 const DEFAULT_EDGE_COLOR = '#78716c';
 
-interface SelectedVertex { name: string; type: string; incomingNames: string[]; outgoingNames: string[]; }
+interface SelectedVertex { name: string; type: string; incomingNodes: { name: string; type: string }[]; outgoingNodes: { name: string; type: string }[]; }
 interface HoveredVertex { name: string; type: string; incomingCount: number; outgoingCount: number; x: number; y: number; }
 interface StatsCard { type: string; label: string; count: number; icon: string; color: string; }
 
@@ -274,9 +274,18 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
         return {
             name,
             type: this._nodeTypes.get(name) ?? 'UNKNOWN',
-            incomingNames: graph.getIncomingEdges(vertex, null).map(e => this.tree.getLabel(e.getTerminal(true))).sort(),
-            outgoingNames: graph.getOutgoingEdges(vertex, null).map(e => this.tree.getLabel(e.getTerminal(false))).sort()
+            incomingNodes: graph.getIncomingEdges(vertex, null)
+                .map(e => this.describeRelatedVertex(e.getTerminal(true)))
+                .sort((a, b) => a.name.localeCompare(b.name)),
+            outgoingNodes: graph.getOutgoingEdges(vertex, null)
+                .map(e => this.describeRelatedVertex(e.getTerminal(false)))
+                .sort((a, b) => a.name.localeCompare(b.name))
         };
+    }
+
+    private describeRelatedVertex(vertex: mxCell): { name: string; type: string } {
+        const name = this.tree.getLabel(vertex);
+        return { name, type: this._nodeTypes.get(name) ?? 'UNKNOWN' };
     }
 
     private onVertexClick(vertex: mxCell) {

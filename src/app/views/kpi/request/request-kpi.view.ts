@@ -92,8 +92,10 @@ export class RequestKpiView implements OnInit, OnDestroy {
           }
         }
         this.params.queryParams = new QueryParams(period, v.queryParams.namespace || app.defaultNamespace, undefined, hosts)
-        const instanceType = v.queryParams.instanceType || [this.DEFAULT_INSTANCE_TYPE];
-        this.params.queryParams.optional = { instanceType };
+        const instanceType = v.queryParams.instanceType;
+        if(instanceType){
+          this.params.queryParams.optional = { instanceType };
+        }
         this.filterForm.controls.instanceType.setValue(instanceType, { emitEvent: false });
         this.patchDateValue(this.params.queryParams.period.start, toDisplayedPeriodEnd(this.params.queryParams.period.end));
         this.getHosts();
