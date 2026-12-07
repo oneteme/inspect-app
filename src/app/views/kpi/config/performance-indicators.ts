@@ -3,9 +3,9 @@ import {ASYNC_DURATION_UNIT, DURATION_UNIT} from "./common";
 import {ChartItem, ChartSection, IndicatorExtra} from "./types";
 
 const TIME_STATS = [
-  {alias: 'p99', label: 'Percentile (99%)', value: (e: string) => `percentileDisc(0.99).within(group.order(${e}))`},
-  {alias: 'percentile', label: 'Percentile (95%)', value: (e: string) => `percentileDisc(0.95).within(group.order(${e}))`},
-  {alias: 'median', label: 'Médiane (P50%)', value: (e: string) => `percentileDisc(0.5).within(group.order(${e}))`},
+  {alias: 'p99', label: 'p99', value: (e: string) => `percentileDisc(0.99).within(group.order(${e}))`},
+  {alias: 'percentile', label: 'p95', value: (e: string) => `percentileDisc(0.95).within(group.order(${e}))`},
+  {alias: 'median', label: 'Médiane (p50)', value: (e: string) => `percentileDisc(0.5).within(group.order(${e}))`},
   {alias: 'avg', label: 'Moyenne', value: (e: string) => `${e}.avg`},
   {alias: 'min', label: 'Minimum', value: (e: string) => `${e}.min`},
   {alias: 'max', label: 'Maximum', value: (e: string) => `${e}.max`}
