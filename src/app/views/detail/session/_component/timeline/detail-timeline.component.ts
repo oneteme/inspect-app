@@ -65,7 +65,7 @@ export class DetailTimelineComponent implements OnChanges {
         })),
         'jdbc'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
 
-            content: o.schema || 'N/A',
+            content: o.schema || o.name || 'N/A',
             title: o.command,
         })),
         'event'        : (c:any,i:number) => this.mapEvent(c,i),
