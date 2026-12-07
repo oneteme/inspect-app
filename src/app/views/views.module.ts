@@ -36,6 +36,7 @@ import {
 } from "./supervision/component/instance-selector-dialog/instance-selector-dialog.component";
 import {SupervisionView} from "./supervision/supervision.view";
 import {DiagnosticView} from "./diagnostic/diagnostic.view";
+import {QddInspectView} from "./qdd-inspect/qdd-inspect.view";
 import {DatabaseInfoDialogComponent} from "./diagnostic/component/database-info-dialog/database-info-dialog.component";
 import {InstanceComponent} from './detail/instance/instance.component';
 import {ParameterTableComponent} from "./detail/instance/_component/parameter-table/parameter-table.component";
@@ -108,6 +109,7 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     InstanceSelectorDialogComponent,
     SupervisionView,
     DiagnosticView,
+    QddInspectView,
     InstanceComponent,
     DashboardInstanceTableComponent,
     DetailInstanceTableComponent,

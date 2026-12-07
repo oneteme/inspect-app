@@ -323,6 +323,14 @@
           <mat-icon class="material-symbols-outlined">troubleshoot</mat-icon>
           <span>Diagnostic</span>
         </button>
+        <button mat-menu-item class="user-menu-item"
+                [attr.data-inspect-location]="(pageTitle$ | async)?.title || 'Navigation'"
+                data-inspect-scope="Consulter QDD Inspect"
+                data-inspect-track="QDD Inspect"
+                (click)="navigateTo($event, 'qdd-inspect')">
+          <mat-icon class="material-symbols-outlined">fact_check</mat-icon>
+          <span>QDD Inspect</span>
+        </button>
         <button mat-menu-item class="logout-item" (click)="logout()"
                 [attr.data-inspect-location]="(pageTitle$ | async)?.title || 'Navigation'"
                 data-inspect-scope="Terminer la session utilisateur"

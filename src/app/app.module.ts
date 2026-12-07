@@ -33,6 +33,7 @@ import { AboutDialogComponent } from './components/about/about-dialog.component'
 import { AddEnvironmentDialogComponent } from './components/environment/add-environment-dialog.component';
 import { SupervisionView } from "./views/supervision/supervision.view";
 import { DiagnosticView } from "./views/diagnostic/diagnostic.view";
+import { QddInspectView } from "./views/qdd-inspect/qdd-inspect.view";
 import { RequestKpiView } from "./views/kpi/request/request-kpi.view";
 import { SessionKpiView } from "./views/kpi/session/session-kpi.view";
 import { CompareView } from "./views/compare/compare.view";
@@ -212,6 +213,11 @@ const routes: Route[] = [
         path: 'diagnostic',
         component: DiagnosticView,
         title: 'Diagnostic'
+      },
+      {
+        path: 'qdd-inspect',
+        component: QddInspectView,
+        title: 'QDD Inspect'
       },
       {
         path: 'supervision/server/:instance',
