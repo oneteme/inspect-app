@@ -111,7 +111,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     groupSync: ['tooltip', 'datazoom'],
     height: 300,
     stacked: false,
-    ytitle: '%',
     series: [
       {data: {x: field('date'), y: field('cpuUsage')}, name: 'CPU utilisée', color: '#7c3aed'}
     ],
@@ -131,7 +130,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     groupSync: ['tooltip', 'datazoom'],
     height: 300,
     stacked: false,
-    ytitle: 'Threads',
     series: [
       {data: {x: field('date'), y: field('nbActiveThread')}, name: 'Threads actifs', color: '#2563eb'},
       {data: {x: field('date'), y: field('nbStartThread')}, name: 'Threads démons', color: '#ea580c'}
