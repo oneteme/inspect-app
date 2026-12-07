@@ -59,33 +59,31 @@ export class InstanceService {
 
   getLastServerStart(namespace: string): Observable<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[]> {
     return this.getInstance<any>({
-      'select': `view1.appName,view1.version,view1.branch,view1.hash,view1.start,view1.end,view1.collector,view1.os,view1.re,view1.address,view1.user`,
-      'cte': `select(branch,hash,start,end,collector,os,re,user,address,app_name,version,rank.over(partition(namespace,app_name).order(start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace}))):view1`,
-      'view1.rk': '1', 'order': 'view1.start.desc'
+      'select': `v1.appName,v1.version,v1.branch,v1.hash,v1.start,v1.end,v1.collector,v1.os,v1.re,v1.address,v1.user`,
+      'cte': `select(branch,hash,start,end,collector,os,re,user,address,app_name,version,rank.over(partition(namespace,app_name).order(start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace}))):v1`,
+      'v1.rk': '1', 'order': 'v1.start.desc'
     });
   }
 
-  getInstanceState(namespace: string, skip: number): Observable<{id: string, appName: string, address: string, start: number, end: number, lastTrace: number}[]> {
-    let time = new Date().getTime() - skip;
-    let date = new Date(time).toISOString();
+  getInstanceState(namespace: string, since: Date): Observable<{id: string, appName: string, address: string, start: number, end: number, lastTrace: number}[]> {
     let param = {
-      'select': 'id,app_name:appName,view1.lastTrace',
+      'select': 'id,app_name:appName,v1.lastTrace',
       'namespace': namespace,
       'type': 'SERVER',
-      'join': 'innerJoin(view1).criteria(id.eq(view1.instanceEnv))',
-      'cte': `instance_trace.select(instance_env,start.max:lastTrace).criteria(start.ge(${date})):view1`,
-      'order': 'app_name.asc,view1.lastTrace.desc',
+      'end.isNull': '', // Only consider instances that have no end time (still running or not stopped properly)
+      'join': 'innerJoin(v1).criteria(id.eq(v1.instanceEnv))',
+      'cte': `instance_trace.select(instance_env,start.max:lastTrace).criteria(start.ge(${since.toISOString()})):v1`,
+      'order': 'app_name.asc,v1.lastTrace.desc', //TODO innerjoin : no need for ordering by lastTrace
     };
-    param[`end.isNull.or(end.ge(${date}))`] = '';
     return this.getInstance(param);
   }
 
   getLastServerConfiguration(namespace: string, appName: string): Observable<InspectCollectorConfiguration | null> {
     return this.getInstance<any[]>({
-      'select': `view1.configuration`,
-      'cte': `select(configuration,rank.over(partition(namespace,app_name).order(end.coalesce(9999-12-31T00:00:00.000Z).desc,start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace})).and(app_name.eq(${appName}))):view1`,
-      'view1.rk': '1'
-    }).pipe(map(res => res[0]?.configuration?.value ? JSON.parse(res[0].configuration.value) : null));
+      'select': `v1.configuration.varchar:conf`, //cast json to string : h2 & pg compatible
+      'cte': `select(configuration,rank.over(partition(namespace,app_name).order(start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace})).and(app_name.eq(${appName}))):v1`,
+      'v1.rk': '1'
+    }).pipe(map(res => res?.length > 0 ? JSON.parse(res[0].conf) : null));
   }
 
   getMainSessionApplication(start: Date, end: Date, namespace: string): Observable<{ appName: string, type: string }[]> {

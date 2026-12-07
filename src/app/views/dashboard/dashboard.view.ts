@@ -298,7 +298,8 @@ export class DashboardView implements OnInit, OnDestroy {
     return defer(() => {
       this.podsByApp = {};
       this.isStateLoading = true;
-      return this._instanceService.getInstanceState(this.params.namespace, SKIP_DELAY_MS);
+      const since = new Date(new Date().getTime() - IGNORE_INSTANCE_AFTER_MS);
+      return this._instanceService.getInstanceState(this.params.namespace, since);
     }).pipe(
         tap(res => {
           const now = Date.now();
@@ -499,6 +500,6 @@ export class DashboardView implements OnInit, OnDestroy {
 }
 
 export type PodStatus = 'active' | 'pending' | 'offline';
-export const PENDING_DELAY_MS = 5 * 60 * 1000;
-export const OFFLINE_DELAY_MS = 60 * 60 * 1000;
-const SKIP_DELAY_MS = 24 * 60 * 60 * 1000;
+export const PENDING_DELAY_MS = 5 * 60 * 1000; // 5 minutes
+export const OFFLINE_DELAY_MS = 60 * 60 * 1000; // 1 hour
+const IGNORE_INSTANCE_AFTER_MS = 24 * 60 * 60 * 1000; // 24 hours
