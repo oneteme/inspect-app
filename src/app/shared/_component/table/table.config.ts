@@ -1,4 +1,4 @@
-import { SliceConfig, TableProvider } from '@oneteme/jquery-table';
+import { getInitialLazyColumns, SliceConfig, TableProvider } from '@oneteme/jquery-table';
 import { DatabaseTableInfo, DatabaseRequestDto, DirectoryRequestDto, FtpRequestDto, MailRequestDto, MainSessionDto, RestRequestDto, RestSessionDto, SessionEventDto } from '../../../model/request.model';
 import {AbstractStage, LocalRequest, LogEntry} from "../../../model/trace.model";
 import { LastServerStart } from "../../../model/jquery.model";
@@ -653,3 +653,12 @@ export const DATABASE_MODAL_TABLE: TableProvider<DatabaseTableInfo> = {
   ],
   defaultSort: { active: 'total_size', direction: 'desc' },
 };
+
+/**
+ * Déclare au tableau les colonnes lazy déjà incluses dans sa requête de base (celles des préférences enregistrées,
+ * cf. `getInitialLazyColumns`) pour éviter une seconde requête au rechargement de la page.
+ * La requête de base doit donc demander `getInitialLazyColumns(config)`.
+ */
+export function withInitialLazyColumns<T>(config: TableProvider<T>): TableProvider<T> {
+  return { ...config, initialLazyColumns: getInitialLazyColumns(config) };
+}

@@ -1,7 +1,7 @@
 import {Component, Input} from "@angular/core";
 import {LocalRequest} from "../../../../../model/trace.model";
 import {TableProvider} from '@oneteme/jquery-table';
-import {LOCAL_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/table.config";
+import {LOCAL_REQUEST_TABLE_CONFIG, withInitialLazyColumns} from "../../../../../shared/_component/table/table.config";
 
 @Component({
   selector: 'local-table',
@@ -9,7 +9,7 @@ import {LOCAL_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table
   styleUrls: ['./detail-local-table.component.scss']
 })
 export class DetailLocalTableComponent {
-  tableConfig: TableProvider<LocalRequest> = LOCAL_REQUEST_TABLE_CONFIG;
+  tableConfig: TableProvider<LocalRequest> = withInitialLazyColumns(LOCAL_REQUEST_TABLE_CONFIG);
 
   _requests: LocalRequest[] = [];
 

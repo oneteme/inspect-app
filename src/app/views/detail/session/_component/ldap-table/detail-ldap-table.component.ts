@@ -1,7 +1,7 @@
 import {Component, EventEmitter, Input, Output} from "@angular/core";
 import {DirectoryRequestDto} from "../../../../../model/request.model";
 import {TableProvider} from '@oneteme/jquery-table';
-import {LDAP_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/table.config";
+import {LDAP_REQUEST_TABLE_CONFIG, withInitialLazyColumns} from "../../../../../shared/_component/table/table.config";
 
 @Component({
   selector: 'ldap-table',
@@ -10,7 +10,7 @@ import {LDAP_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/
 })
 export class DetailLdapTableComponent {
   tableConfig: TableProvider<DirectoryRequestDto> = {
-    ...LDAP_REQUEST_TABLE_CONFIG,
+    ...withInitialLazyColumns(LDAP_REQUEST_TABLE_CONFIG),
     onRowSelected: (row: DirectoryRequestDto, event: MouseEvent) => this.selectedRequest(event, row.id)
   };
 

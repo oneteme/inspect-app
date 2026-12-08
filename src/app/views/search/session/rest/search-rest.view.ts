@@ -12,7 +12,7 @@ import {InstanceService} from '../../../../service/jquery/instance.service';
 import {PageTitleService} from '../../../../service/page-title.service';
 import {IPeriod, IStep, IStepFrom, QueryParams} from '../../../../model/conf.model';
 import {RestSessionDto} from '../../../../model/request.model';
-import {TableProvider} from '@oneteme/jquery-table';
+import {getInitialLazyColumns, TableProvider} from '@oneteme/jquery-table';
 import {REST_SESSION_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
 import {HttpErrorResponse} from "@angular/common/http";
 
@@ -52,17 +52,19 @@ export class SearchRestView implements OnInit, OnDestroy {
   ];
   queryParams: Partial<QueryParams> = {};
 
+  /** Colonnes lazy déjà demandées : la requête de base les inclut, pour que `data` les contienne (au départ, celles des préférences enregistrées). */
+  private _lazyColumns: string[] = getInitialLazyColumns(REST_SESSION_TABLE_CONFIG);
+
   tableConfig: TableProvider<RestSessionDto> = {
     ...REST_SESSION_TABLE_CONFIG,
     labels: { ...REST_SESSION_TABLE_CONFIG.labels },
+    initialLazyColumns: this._lazyColumns,
     onRowSelected: (row, event) => this.selectedRequest(event, row),
     lazyLoader: columns => this.loadLazyColumns(columns)
   };
   sessions: RestSessionDto[];
   /** Critères de la requête de base, rejoués avec les colonnes lazy. */
   private _criteria: Record<string, any> = {};
-  /** Colonnes lazy déjà demandées : la requête de base les inclut, pour que `data` les contienne. */
-  private _lazyColumns: string[] = [];
 
   constructor() {
     this._activatedRoute.queryParams.subscribe({
