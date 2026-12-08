@@ -44,11 +44,23 @@ export class SupervisionView implements OnInit, OnDestroy {
   });
 
   readonly USAGE_RESOURCE_BY_PERIOD_LINE: ChartProvider<string, number> = {
-    height: 300, group: 'sync', groupSync: ['tooltip', 'datazoom'], stacked: false, ytitle: '', series: [{
-      data: {x: field('date'), y: field('maxHeap')}, name: 'Maximum', type: 'area', color: '#feb019', visible: false
+    height: 300,
+    group: 'sync',
+    groupSync: ['tooltip', 'datazoom'],
+    stacked: false,
+    ytitle: '',
+    series: [{
+      data: {x: field('date'), y: field('maxHeap')},
+      name: 'Maximum',
+      type: 'area',
+      color: '#feb019',
+      visible: false
     }, {
-      data: {x: field('date'), y: field('commitedHeap')}, name: 'Allouée', color: '#00e396'
-    }, {data: {x: field('date'), y: field('usedHeap')}, name: 'Utilisée', color: '#008ffb'}], options: {
+      data: {x: field('date'), y: field('commitedHeap')},
+      name: 'Allouée',
+      color: '#00e396'
+    }, {data: {x: field('date'), y: field('usedHeap')}, name: 'Utilisée', color: '#008ffb'}],
+    options: {
       animation: false,
       dataZoom: [{type: 'inside', xAxisIndex: 0}],
       xAxis: {axisLabel: {hideOverlap: true}},
@@ -68,13 +80,19 @@ export class SupervisionView implements OnInit, OnDestroy {
     }
   };
   readonly USAGE_DISK_BY_PERIOD_LINE: ChartProvider<string, number> = {
-    group: 'sync', groupSync: ['tooltip', 'datazoom'], height: 300, stacked: false, ytitle: '', series: [{
+    group: 'sync',
+    groupSync: ['tooltip', 'datazoom'],
+    height: 300,
+    stacked: false,
+    ytitle: '',
+    series: [{
       data: {x: field('date'), y: field('diskTotalSpace')},
       name: 'Maximum',
       type: 'area',
       color: '#FEB019',
       visible: false
-    }, {data: {x: field('date'), y: field('usedDiskSpace')}, name: 'Utilisée', color: '#008ffb'}], options: {
+    }, {data: {x: field('date'), y: field('usedDiskSpace')}, name: 'Utilisée', color: '#008ffb'}],
+    options: {
       animation: false,
       dataZoom: [{type: 'inside', xAxisIndex: 0}],
       xAxis: {axisLabel: {hideOverlap: true}},
@@ -106,9 +124,16 @@ export class SupervisionView implements OnInit, OnDestroy {
     }
   };
   readonly USAGE_THREADS_BY_PERIOD_LINE: ChartProvider<string, number> = {
-    group: 'sync', groupSync: ['tooltip', 'datazoom'], height: 300, stacked: false, series: [{
-      data: {x: field('date'), y: field('nbActiveThread')}, name: 'Threads actifs', color: '#2563eb'
-    }, {data: {x: field('date'), y: field('nbStartThread')}, name: 'Threads démons', color: '#ea580c'}], options: {
+    group: 'sync',
+    groupSync: ['tooltip', 'datazoom'],
+    height: 300,
+    stacked: false,
+    series: [{
+      data: {x: field('date'), y: field('nbActiveThread')},
+      name: 'Threads actifs',
+      color: '#2563eb'
+    }, {data: {x: field('date'), y: field('nbStartThread')}, name: 'Threads démons', color: '#ea580c'}],
+    options: {
       animation: false,
       dataZoom: [{type: 'inside', xAxisIndex: 0}],
       xAxis: {axisLabel: {hideOverlap: true}},
@@ -164,7 +189,10 @@ export class SupervisionView implements OnInit, OnDestroy {
       }
     });
     this._pageTitleService.set({
-      icon: 'browse_activity', iconOutlined: true, title: 'Supervision', subtitle: 'Serveur'
+      icon: 'browse_activity',
+      iconOutlined: true,
+      title: 'Supervision',
+      subtitle: 'Serveur'
     });
   }
 
@@ -224,7 +252,9 @@ export class SupervisionView implements OnInit, OnDestroy {
         this.patchInstanceValue(instanceAsRow);
       }
       return this._machineUsageService.getResourceMachineByPeriod({
-        instance: this.params.instance, start: this.params.start, end: this.params.end
+        instance: this.params.instance,
+        start: this.params.start,
+        end: this.params.end
       });
     }), finalize(() => (this.isLoading = false)), takeUntil(this.$requestCancel), takeUntil(this.$destroy)).subscribe({
       next: (usage) => {
@@ -281,6 +311,7 @@ export class SupervisionView implements OnInit, OnDestroy {
 
             previousDate = date.getTime();
           }
+
           addZeroPoints(previousDate, Math.min(Date.now(), this.params.end.getTime()));
         }
         this.updatePageTitle();
