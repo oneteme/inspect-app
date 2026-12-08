@@ -533,3 +533,23 @@ export function equalArraysOrString(a: string | string[], b: string | string[]) 
     }
     return a === b;
 }
+
+export function convertScheduleInterval(interval: number | string): string {
+    if (typeof interval === 'number') {
+        return String(interval);
+    }
+
+    const match = /^(-)?P(?=\d|T\d)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:[.,]\d+)?)S)?)?$/.exec(interval);
+
+    if (!match) {
+        throw new Error(`Durée invalide : ${interval}`);
+    }
+
+    const seconds =
+     Number(match[2] ?? 0) * 86400 +
+     Number(match[3] ?? 0) * 3600 +
+     Number(match[4] ?? 0) * 60 +
+     Number((match[5] ?? '0').replace(',', '.'));
+
+    return String(match[1] ? -seconds : seconds);
+}
