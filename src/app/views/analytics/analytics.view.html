@@ -1,17 +1,12 @@
 <page-panel panelTitle="Filtres" panelIcon="person_search">
     <div class="panel-filter" [formGroup]="filterForm">
-        <mat-form-field class="filter-field date-field no-subscript md-3" appearance="outline">
-            <mat-label>Choisir une date</mat-label>
-            <input matInput [matDatepicker]="picker" formControlName="date">
-            <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
-            <mat-datepicker #picker></mat-datepicker>
-        </mat-form-field>
-        <mat-form-field class="filter-field user-field no-subscript md-3" appearance="outline">
-            <mat-label>Choisir un utilisateur</mat-label>
-            <mat-select formControlName="user">
-                <mat-option *ngFor="let user of $users | async" [value]="user">{{user}}</mat-option>
-            </mat-select>
-        </mat-form-field>
+        <app-period-date-range [formGroup]="filterForm.controls.range"></app-period-date-range>
+        <div class="pp-actions">
+            <button mat-mini-fab color="primary" (click)="search($event)" [disabled]="filterForm.invalid"
+                    matTooltip="Appliquer la période" aria-label="Appliquer la période">
+                <mat-icon>search</mat-icon>
+            </button>
+        </div>
     </div>
 </page-panel>
 
@@ -60,10 +55,18 @@
         </div>
     </div>
 
-    <div *ngIf="sessions.length === 0 && !loading" class="no-data-container">
+    <div *ngIf="periodError" class="no-data-container" role="alert">
+        <p>La période du parcours est invalide.</p>
+        <span class="no-data-hint">Choisissez une période valide dans les filtres ci-dessus.</span>
+    </div>
+    <div *ngIf="loadError && !periodError" class="no-data-container" role="alert">
+        <p>Impossible de charger le parcours.</p>
+        <span class="no-data-hint">Vérifiez la connexion au serveur puis réessayez.</span>
+    </div>
+    <div *ngIf="sessions.length === 0 && !loading && !periodError && !loadError" class="no-data-container">
         <mat-icon>travel_explore</mat-icon>
-        <p>Aucune donnée disponible pour cet utilisateur à cette date</p>
-        <span class="no-data-hint">Essayez de changer d'utilisateur ou de date dans les filtres ci-dessus.</span>
+        <p>Aucune donnée disponible pour cet utilisateur à cette période</p>
+        <span class="no-data-hint">Essayez de changer la période dans les filtres ci-dessus.</span>
     </div>
     <div *ngIf="sessions.length === 0 && loading" class="no-data-container is-loading">
         <mat-icon class="spin">progress_activity</mat-icon>
@@ -139,5 +142,3 @@
         (page)="onPageChange($event)">
     </mat-paginator>
 </div>
-
-
