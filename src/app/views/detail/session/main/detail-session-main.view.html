@@ -90,7 +90,7 @@
         <mat-icon class="material-symbols-outlined">lan</mat-icon>Arbre d'appels
     </a>
     <a mat-menu-item class="inspect-track-target" *ngIf="session?.type == 'VIEW'"
-       [routerLink]="['/analytics', instance?.id]"
+       [routerLink]="['/analytics', 'instance', instance?.id]"
        [queryParams]="{namespace: instance?.namespace, date: getDate(session?.start * 1000, false).toISOString()}"
        [ngStyle]="{'pointer-events': !instance?.id ? 'none' : ''}"
        [disabled]="!instance?.id"
