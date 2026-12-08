@@ -7,6 +7,7 @@ import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {SharedModule} from '../shared/shared.module';
 import {ChartComponent} from "@oneteme/jquery-echarts";
 import {OrganizerButtonModule, SlicePanelComponent} from "@oneteme/jquery-organizer";
+import {TimelineComponent} from "@oneteme/jquery-timeline";
 import {SearchRestView} from "./search/session/rest/search-rest.view";
 import {SearchMainView} from "./search/session/main/search-main.view";
 import {DetailSessionRestView} from "./detail/session/rest/detail-session-rest.view";
@@ -78,7 +79,8 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     ChartComponent,
     SlicePanelComponent,
     TableComponent,
-    OrganizerButtonModule
+    OrganizerButtonModule,
+    TimelineComponent
   ],
   declarations: [
     SearchRestView,
