@@ -39,7 +39,12 @@ export class SupervisionView implements OnInit, OnDestroy {
       start: new FormControl<Date | null>(null, [Validators.required]),
       end: new FormControl<Date | null>(null, [Validators.required])
     }),
-    instance: new FormControl<{id: string; appName: string; start: number; end: number} | null>(null, [Validators.required]),
+    instance: new FormControl<{
+      id: string;
+      appName: string;
+      start: number;
+      end: number
+    } | null>(null, [Validators.required]),
     server: new FormControl<string | null>(null)
   });
 
@@ -209,20 +214,20 @@ export class SupervisionView implements OnInit, OnDestroy {
     this.servers = [];
     this.isLoadingInstances = true;
     this._instanceService.getInstancesByPeriod({namespace: this.params.namespace, start: start, end: end})
-    .pipe(finalize(() => this.isLoadingInstances = false))
-    .subscribe({
-      next: res => {
-        if (res.length) {
-          this.instances = res;
-          this.servers = [...new Set(this.instances.map(i => i.appName))];
-          let s = this.instances.find(i => i.id == this.params.instance);
-          if (s) {
-            this.patchInstanceValue(s)
-            this.patchServerValue(s.appName)
+        .pipe(finalize(() => this.isLoadingInstances = false))
+        .subscribe({
+          next: res => {
+            if (res.length) {
+              this.instances = res;
+              this.servers = [...new Set(this.instances.map(i => i.appName))];
+              let s = this.instances.find(i => i.id == this.params.instance);
+              if (s) {
+                this.patchInstanceValue(s)
+                this.patchServerValue(s.appName)
+              }
+            }
           }
-        }
-      }
-    });
+        });
   }
 
   getInstance() {
@@ -231,32 +236,32 @@ export class SupervisionView implements OnInit, OnDestroy {
     this.instance = null;
     this.usageResourceByPeriod = [];
     this._traceService.getInstance(this.params.instance)
-    .pipe(switchMap(res => {
-      if (res?.namespace !== this.params.namespace) {
-        this._snackBar.open(`L'identifiant de cette instance ne correspond pas à l'environnement ${this.params.namespace}`, "Fermer", {
-          horizontalPosition: "center", verticalPosition: "top", duration: 5000
-        });
-        return EMPTY;
-      }
-      this.instance = res;
-      this.updatePageTitle();
-      if (!this.formGroup.controls.server.value) {
-        const instanceAsRow = {id: res.id, appName: res.name, start: res.instant, end: res.end};
-        if (!this.servers.includes(res.name)) {
-          this.servers = [...this.servers, res.name];
-        }
-        if (!this.instances.some(i => i.id === res.id)) {
-          this.instances = [...this.instances, instanceAsRow];
-        }
-        this.patchServerValue(res.name);
-        this.patchInstanceValue(instanceAsRow);
-      }
-      return this._machineUsageService.getResourceMachineByPeriod({
-        instance: this.params.instance,
-        start: this.params.start,
-        end: this.params.end
-      });
-    }), finalize(() => (this.isLoading = false)), takeUntil(this.$requestCancel), takeUntil(this.$destroy)).subscribe({
+        .pipe(switchMap(res => {
+          if (res?.namespace !== this.params.namespace) {
+            this._snackBar.open(`L'identifiant de cette instance ne correspond pas à l'environnement ${this.params.namespace}`, "Fermer", {
+              horizontalPosition: "center", verticalPosition: "top", duration: 5000
+            });
+            return EMPTY;
+          }
+          this.instance = res;
+          this.updatePageTitle();
+          if (!this.formGroup.controls.server.value) {
+            const instanceAsRow = {id: res.id, appName: res.name, start: res.instant, end: res.end};
+            if (!this.servers.includes(res.name)) {
+              this.servers = [...this.servers, res.name];
+            }
+            if (!this.instances.some(i => i.id === res.id)) {
+              this.instances = [...this.instances, instanceAsRow];
+            }
+            this.patchServerValue(res.name);
+            this.patchInstanceValue(instanceAsRow);
+          }
+          return this._machineUsageService.getResourceMachineByPeriod({
+            instance: this.params.instance,
+            start: this.params.start,
+            end: this.params.end
+          });
+        }), finalize(() => (this.isLoading = false)), takeUntil(this.$requestCancel), takeUntil(this.$destroy)).subscribe({
       next: (usage) => {
         this.usageResourceByPeriod = [];
         if (usage?.length) {
