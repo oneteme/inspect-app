@@ -4,15 +4,17 @@ import {ActivatedRoute} from "@angular/router";
 import {EnvRouter} from "../../service/router.service";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {DateAdapter, MAT_DATE_FORMATS} from "@angular/material/core";
+import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
 import {PageEvent} from "@angular/material/paginator";
 import {CustomDateAdapter} from "../../shared/material/custom-date-adapter";
+import {CustomDateRangeSelectionStrategy} from "../../shared/material/custom-date-range-selection-strategy";
 import {MY_DATE_FORMATS} from "../../shared/shared.module";
-import {MainSessionService} from "../../service/jquery/main-session.service";
 import {app} from "../../../environments/environment";
 import {AnalyticDto} from "../../model/request.model";
 import {PageTitleService} from '../../service/page-title.service';
-import {catchError, combineLatest, distinctUntilChanged, filter, finalize, Observable, of, Subject, switchMap, takeUntil, map} from "rxjs";
-import {TraceService} from "../../service/trace.service";
+import {combineLatest, finalize, Subject, takeUntil} from "rxjs";
+import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
+import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
 
 @Component({
     templateUrl: './analytics.view.html',
@@ -23,6 +25,9 @@ import {TraceService} from "../../service/trace.service";
         },
         {
             provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS
+        },
+        {
+            provide: MAT_DATE_RANGE_SELECTION_STRATEGY, useClass: CustomDateRangeSelectionStrategy
         }
     ]
 })
@@ -30,16 +35,15 @@ export class AnalyticsView implements OnDestroy {
     private readonly _sessionEventService = inject(EventSessionService);
     private readonly _activatedRoute = inject(ActivatedRoute);
     private readonly _router = inject(EnvRouter);
-    private readonly _mainSessionService = inject(MainSessionService);
     private readonly _pageTitleService = inject(PageTitleService);
     private readonly $destroy = new Subject<void>();
-    private readonly _traceService = inject(TraceService);
+    private readonly $cancelRequests = new Subject<void>();
     readonly filterForm = new FormGroup({
-        user: new FormControl('', [Validators.required]),
-        date: new FormControl(new Date(), [Validators.required])
+        range: new FormGroup({
+            start: new FormControl<Date | null>(null, [Validators.required]),
+            end: new FormControl<Date | null>(null, [Validators.required])
+        })
     });
-
-    $users: Observable<string[]>;
 
     sessions: AnalyticDto[] = [];
     private _allSessions: AnalyticDto[] = [];
@@ -55,30 +59,32 @@ export class AnalyticsView implements OnDestroy {
     private readonly _visibleDurations = new Map<string, number>();
     private _analysisTimestamp: number = Date.now() / 1000;
 
-    params: Partial<{namespace: string, user: string, instanceId: string, date: Date, offset: number, limit: number}> = {};
+    params: Partial<{namespace: string, instanceId: string, start: Date, end: Date, offset: number, limit: number}> = {};
 
     loading: boolean;
+    periodError = false;
+    loadError = false;
 
     constructor() {
         this.onRouteChange();
-        this.onChangeForm();
     }
 
     ngOnDestroy() {
         this.$destroy.next();
         this.$destroy.complete();
+        this.$cancelRequests.complete();
         this._pageTitleService.clear();
     }
 
     getUserActions() {
+        this.$cancelRequests.next();
         this.loading = true;
+        this.loadError = false;
 
-        const request$ = this.params.instanceId
-            ? this._sessionEventService.getUserActionsByInstance(this.params.instanceId, this.params.date)
-            : this._sessionEventService.getUserActionsByUser(this.params.user, this.params.date);
+        const request$ = this._sessionEventService.getUserActionsByInstance(this.params.instanceId, this.params.start, this.params.end);
 
         request$
-            .pipe(takeUntil(this.$destroy), finalize(() => this.loading = false))
+            .pipe(takeUntil(this.$cancelRequests), takeUntil(this.$destroy), finalize(() => this.loading = false))
             .subscribe({
                 next: result => {
                     this._allSessions = result.map(session => ({
@@ -91,6 +97,7 @@ export class AnalyticsView implements OnDestroy {
                     this.updateDisplayedSessions();
                 },
                 error: () => {
+                    this.loadError = true;
                     this._allSessions = [];
                     this.sessions = [];
                     this.totalSessions = 0;
@@ -218,62 +225,72 @@ export class AnalyticsView implements OnDestroy {
     }
 
 
-    getUsers() {
-        this.$users = this._mainSessionService.getUsersView({namespace: this.params.namespace, date: this.params.date});
-    }
-
-    private readonly _uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
     onRouteChange() {
         combineLatest([
             this._activatedRoute.params,
             this._activatedRoute.queryParams
         ]).pipe(
-            switchMap(([params, queryParams]) => {
-                const routeId: string = params.id;
-                if (this._uuidPattern.test(routeId)) {
-                    return this._traceService.getInstance(routeId).pipe(
-                        map(instance => ({ instanceId: routeId, user: instance.user, queryParams })),
-                        catchError(() => of({ instanceId: routeId, user: null, queryParams }))
-                    );
-                }
-                return of({ instanceId: null, user: routeId, queryParams });
-            })
-        ).subscribe({
-            next: ({ instanceId, user, queryParams }) => {
-                this.params.instanceId = instanceId;
-                this.params.user = user;
-                this._pageTitleService.set({
-                    icon: 'web_traffic',
-                    iconOutlined: true,
-                    title: 'Parcours de l\'utilisateur' + (user ? ' ' + user : '')
-                });
-                this.params.namespace = queryParams.namespace || app.defaultNamespace;
-                this.params.date = new Date(queryParams.date);
-                this.params.offset = 0;
-                this.filterForm.patchValue({
-                    date: this.params.date,
-                    user: this.params.user
-                });
-                this.getUserActions();
-                this.getUsers();
+            takeUntil(this.$destroy)
+        ).subscribe(([params, queryParams]) => {
+            this.params.instanceId = params.id;
+            this._pageTitleService.set({
+                icon: 'web_traffic',
+                iconOutlined: true,
+                title: 'Parcours client'
+            });
+            this.params.namespace = queryParams.namespace || app.defaultNamespace;
+            const period = this.resolvePeriod(queryParams);
+            const start = period.start;
+            const end = period.end;
+            if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start >= end) {
+                this.$cancelRequests.next();
+                this.loading = false;
+                this.periodError = true;
+                this._allSessions = [];
+                this.sessions = [];
+                this.totalSessions = 0;
+                return;
             }
+            this.periodError = false;
+            if (!queryParams.start || !queryParams.end || queryParams.date || queryParams.step || queryParams.from) {
+                this._router.navigate([], {
+                    relativeTo: this._activatedRoute,
+                    queryParams: {start: start.toISOString(), end: end.toISOString(), date: null, step: null, from: null},
+                    queryParamsHandling: 'merge',
+                    replaceUrl: true
+                });
+                return;
+            }
+            this.params.start = start;
+            this.params.end = end;
+            this.params.offset = 0;
+            this.filterForm.patchValue({range: {start, end: toDisplayedPeriodEnd(end)}}, {emitEvent: false});
+            this.getUserActions();
         });
     }
 
-    onChangeForm() {
-        this.filterForm.valueChanges.pipe(
-            filter(d => d.user != null && d.date != null),
-            distinctUntilChanged((prev, curr) => {
-                return (
-                    prev.user === curr.user &&
-                    prev.date.getTime() === curr.date.getTime()
-                );
-            })
-        ).subscribe(d => {
-            this._router.navigate(['/analytics', d.user], {
-                queryParams: {date: d.date.toISOString(), env: this.params.namespace}
-            });
+    private resolvePeriod(params: {[key: string]: string}): Period {
+        if (params.start && params.end) {
+            return new IPeriod(new Date(params.start), new Date(params.end));
+        }
+        if (params.date) {
+            const start = new Date(params.date);
+            return new IPeriod(start, new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1));
+        }
+        if (params.step) {
+            return params.from ? new IStepFrom(Number(params.step), Number(params.from)) : new IStep(Number(params.step));
+        }
+        return getDefaultTodayPeriod();
+    }
+
+    search(event: MouseEvent) {
+        const {start, end} = this.filterForm.controls.range.getRawValue();
+        if (!start || !end || this.filterForm.invalid || start > end) return;
+        const exclusiveEnd = new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1);
+        this._router.navigateOnClick(event, [], {
+            relativeTo: this._activatedRoute,
+            queryParams: {start: start.toISOString(), end: exclusiveEnd.toISOString(), date: null, step: null, from: null},
+            queryParamsHandling: 'merge'
         });
     }
 
@@ -290,4 +307,3 @@ export class AnalyticsView implements OnDestroy {
         this.updateDisplayedSessions();
     }
 }
-
