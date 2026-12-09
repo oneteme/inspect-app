@@ -40,7 +40,7 @@ const totalIndicator = (direction: Direction): ChartItem<IndicatorExtra> => ({
   selected: direction.key === 'all',
   group: direction.label,
   menu: {
-    label: 'Total'
+    label: 'Nombre d\'appels'
   },
   jquery: {
     value: () => 'count',
@@ -53,7 +53,7 @@ const totalIndicator = (direction: Direction): ChartItem<IndicatorExtra> => ({
   }
 });
 
-const sizeIndicator = (direction: Direction, key: 'min' | 'max', label: string): ChartItem<IndicatorExtra> => ({
+const sizeIndicator = (direction: Direction, key: 'sum' | 'avg' | 'min' | 'max', label: string, name: string): ChartItem<IndicatorExtra> => ({
   key: `${direction.key}_${key}`,
   selected: false,
   group: direction.label,
@@ -64,20 +64,23 @@ const sizeIndicator = (direction: Direction, key: 'min' | 'max', label: string):
   jquery: {
     value: (s: string) => `${s}.${key}`,
     buildAlias: (value) => `${key}_${value}`,
-    buildName: (serie) => `${label} par appel${serieSuffix(direction, serie)}`
+    buildName: (serie) => `${name}${serieSuffix(direction, serie)}`
   },
   extra: {
     series: direction.series
   }
 });
 
-// Indicateurs des graphiques de volumétrie : pour chaque direction, nombre d'appels puis tailles minimale et maximale.
+// Indicateurs des graphiques de volumétrie : pour chaque direction, nombre d'appels, volume total, puis taille moyenne, minimale et maximale.
+// Seuls les appels dont la taille est connue sont comptés (cf. getSizeCustom).
 export const VOLUMETRY_INDICATORS = (): ChartSection<IndicatorExtra> => ({
   optional: false,
   items: DIRECTIONS.flatMap(direction => [
     totalIndicator(direction),
-    sizeIndicator(direction, 'min', 'Minimum'),
-    sizeIndicator(direction, 'max', 'Maximum')
+    sizeIndicator(direction, 'sum', 'Volume total', 'Volume total'),
+    sizeIndicator(direction, 'avg', 'Moyenne', 'Taille moyenne par appel'),
+    sizeIndicator(direction, 'min', 'Minimum', 'Taille minimale par appel'),
+    sizeIndicator(direction, 'max', 'Maximum', 'Taille maximale par appel')
   ])
 });
 

@@ -94,6 +94,8 @@ export class RestRequestService {
                 'join': 'instance'
             };
             applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value(serie.jquery.buildAlias())}:${stackAlias}` : undefined);
+            // Taille inconnue = -1 : ces appels sont exclus pour ne pas fausser le nombre, la tranche, le minimum ni la moyenne.
+            args[`${serie.jquery.buildAlias()}.ge`] = 0;
             if (filters.hosts?.length && !args['host.in']) {
                 args['host.in'] = filters.hosts.map(value => `"${value}"`).join(',');
             }

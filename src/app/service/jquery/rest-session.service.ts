@@ -171,6 +171,8 @@ export class RestSessionService {
             const serieAlias = data.indicator.jquery.buildAlias(serie.jquery.buildAlias());
             const args = this._buildArgs(`${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${groupColumn(data.group, ctx.groupDateHour).replace(TRANCHE_SERIE_PLACEHOLDER, serie.jquery.buildAlias())}`, filters);
             applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value(serie.jquery.buildAlias())}:${stackAlias}` : undefined);
+            // Taille inconnue = -1 : ces appels sont exclus pour ne pas fausser le nombre, la tranche, le minimum ni la moyenne.
+            args[`${serie.jquery.buildAlias()}.ge`] = 0;
             if (filters.hosts?.length && !args['instance.app_name.in']) {
                 args['instance.app_name.in'] = filters.hosts.map(value => `"${value}"`).join(',');
             }
