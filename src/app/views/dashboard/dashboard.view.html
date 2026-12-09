@@ -68,7 +68,7 @@
             <div class="sbd-row" *ngIf="sub.countTotal > 0"
                  [class.sbd-row-selected]="selectedSummary?.category === s.category && selectedSummary?.type === sub.type"
                  [class.sbd-row-clickable]="true"
-                 [title]="(sub.countTotal | number: '1.0-0') + ' sessions · ' + (sub.countError | number: '1.0-0') + ' erreurs'"
+                 [title]="(sub.countTotal | number: '1.0-0') + (s.categoryLabel) +' · ' + (sub.countError | number: '1.0-0') + ' erreurs'"
                  tabindex="0"
                  (click)="onClickSummary(s.category, sub)"
                  (keydown.enter)="onClickSummary(s.category, sub)">

@@ -50,6 +50,7 @@ export interface Summary {
   label: string;
   subSummaries: SubSummary[];
   hasNoData: boolean;
+  categoryLabel: string
 }
 
 export interface SubSummary {
@@ -72,7 +73,8 @@ export const INIT_SUMMARIES: Summary[] = [
       {type: 'view', label: Constants.MAPPING_TYPE['view'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false},
       {type: 'test', label: Constants.MAPPING_TYPE['test'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false}
     ],
-    hasNoData: false
+    hasNoData: false,
+    categoryLabel: ' sessions'
   },
   {
     category: 'request',
@@ -84,7 +86,8 @@ export const INIT_SUMMARIES: Summary[] = [
       {type: 'ftp', label: Constants.REQUEST_MAPPING_TYPE['ftp'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false},
       {type: 'ldap', label: Constants.REQUEST_MAPPING_TYPE['ldap'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false}
     ],
-    hasNoData: false
+    hasNoData: false,
+    categoryLabel: ' requêtes'
   },
   {
     category: 'event',
@@ -93,7 +96,8 @@ export const INIT_SUMMARIES: Summary[] = [
       {type: 'log', label: Constants.MAPPING_TYPE['log'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false},
       {type: 'user', label: Constants.MAPPING_TYPE['user'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false}
     ],
-    hasNoData: false
+    hasNoData: false,
+    categoryLabel: ' événements'
   }
 ]
 
