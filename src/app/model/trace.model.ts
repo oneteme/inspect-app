@@ -159,7 +159,7 @@ export interface ExceptionInfo {
 
 export interface StackTraceRow {
   className: string;
-  methodName: string;
+  methodName?: string | null;
   lineNumber: number;
   fileName?: string | null;
 }
