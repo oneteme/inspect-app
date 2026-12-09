@@ -42,7 +42,7 @@ jquery-table.dov-table {
 .dov-app {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
   padding: 0;
   width: 100%;
   cursor: pointer;
@@ -81,7 +81,8 @@ jquery-table.dov-table {
 .dov-offline { background: #94a3b8; }
 .dov-legend { display: flex; gap: 8px; flex-shrink: 0; font-size: .72em; color: #475569; font-variant-numeric: tabular-nums; }
 .dov-legend-item { display: inline-flex; align-items: center; gap: 3px; &.dov-zero { opacity: .4; } }
-.dov-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dov-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
 .dov-dot-hit { display: inline-flex; padding: 6px; margin: -6px; cursor: pointer; }
 
 .dov-pod-popover {
