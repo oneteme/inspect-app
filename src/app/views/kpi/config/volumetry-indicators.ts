@@ -16,8 +16,8 @@ type Direction = typeof DIRECTIONS[number];
 
 const serieSuffix = (direction: Direction, serie?: ChartItem) => direction.series.length > 1 ? ` ${serie?.menu?.label ?? ''}` : '';
 
-// « Par tranche » : proposé dans « Grouper par », activé par défaut sur le nombre d'appels.
-const trancheStack = (direction: Direction): ChartSection => ({
+// « Par tranche » : proposé dans « Grouper par » et activé par défaut, pour tous les indicateurs.
+const trancheStack = (direction: Direction, name: string): ChartSection => ({
   optional: true,
   items: [{
     key: 'size_tranche',
@@ -29,7 +29,7 @@ const trancheStack = (direction: Direction): ChartSection => ({
     jquery: {
       value: (serieAlias: string = TRANCHE_SERIE_PLACEHOLDER) => serieAlias + '_tranche',
       buildAlias: () => 'size_tranche',
-      buildName: (serie, value) => 'Nombre d\'Appel ' + (SIZE_TRANCHE[value]?.label ?? value) + serieSuffix(direction, serie),
+      buildName: (serie, value) => `${name} ${SIZE_TRANCHE[value]?.label ?? value}${serieSuffix(direction, serie)}`,
       buildColor: (value) => SIZE_TRANCHE[value]?.color ?? '#94a3b8'
     }
   }]
@@ -49,10 +49,11 @@ const totalIndicator = (direction: Direction): ChartItem<IndicatorExtra> => ({
   },
   extra: {
     series: direction.series,
-    stacks: trancheStack(direction)
+    stacks: trancheStack(direction, 'Nombre d\'Appel')
   }
 });
 
+// Le volume total s'additionne d'une tranche à l'autre ; la moyenne, le minimum et le maximum se lisent côte à côte.
 const sizeIndicator = (direction: Direction, key: 'sum' | 'avg' | 'min' | 'max', label: string, name: string): ChartItem<IndicatorExtra> => ({
   key: `${direction.key}_${key}`,
   selected: false,
@@ -67,7 +68,9 @@ const sizeIndicator = (direction: Direction, key: 'sum' | 'avg' | 'min' | 'max',
     buildName: (serie) => `${name}${serieSuffix(direction, serie)}`
   },
   extra: {
-    series: direction.series
+    series: direction.series,
+    stacks: trancheStack(direction, name),
+    cumulative: key === 'sum'
   }
 });
 
