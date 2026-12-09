@@ -594,7 +594,7 @@ export const INSTANCE_TABLE_CONFIG: TableProvider<{appName: string, version: str
     { key: 'os', header: 'OS', icon: 'computer', optional: true, width: '13%', minWidth: 340 },
     { key: 're', header: 'RE', icon: 'sdk', optional: true, width: '8%', minWidth: 170 },
     { key: 'address', header: 'Adresse', icon: 'fingerprint', sliceable: false, groupable: false, optional: true, minWidth: 170 },
-    { key: 'collector', header: 'Collector', icon: 'sensors', optional: true, width: '17%', minWidth: 370 }
+    { key: 'collector', header: 'Collector', icon: 'sensors', optional: true, width: '17%', minWidth: 190 }
   ],
   defaultSort: { active: 'duration', direction: 'desc' },
   slices: [
