@@ -32,6 +32,7 @@ import { NavbarComponent } from './components/navbar/navbar.component';
 import { AboutDialogComponent } from './components/about/about-dialog.component';
 import { AddEnvironmentDialogComponent } from './components/environment/add-environment-dialog.component';
 import { SupervisionView } from "./views/supervision/supervision.view";
+import { SupervisionView as s } from "./views/supervision2/supervision.view";
 import { DiagnosticView } from "./views/diagnostic/diagnostic.view";
 import { RequestKpiView } from "./views/kpi/request/request-kpi.view";
 import { SessionKpiView } from "./views/kpi/session/session-kpi.view";
@@ -216,6 +217,11 @@ const routes: Route[] = [
       {
         path: 'supervision/server/:instance',
         component: SupervisionView,
+        title: 'Supervision • Application'
+      },
+      {
+        path: 'supervision2/server/:instance',
+        component:  s,
         title: 'Supervision • Application'
       },
       {

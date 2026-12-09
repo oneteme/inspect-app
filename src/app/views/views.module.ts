@@ -31,10 +31,10 @@ import {DetailTimelineComponent} from "./detail/session/_component/timeline/deta
 import {DetailRequestView} from "./detail/request/detail-request.view";
 import {DetailRestView} from "./detail/request/rest/detail-rest.view";
 import {MailTableComponent} from "./detail/request/smtp/_component/mail-table/mail-table.component";
-import {
-  InstanceSelectorDialogComponent
-} from "./supervision/component/instance-selector-dialog/instance-selector-dialog.component";
+import {InstanceSelectorDialogComponent} from "./supervision/component/instance-selector-dialog/instance-selector-dialog.component";
+import {InstanceSelectorDialogComponent as d} from "./supervision2/component/instance-selector-dialog/instance-selector-dialog.component";
 import {SupervisionView} from "./supervision/supervision.view";
+import {SupervisionView as s } from "./supervision2/supervision.view";
 import {DiagnosticView} from "./diagnostic/diagnostic.view";
 import {DatabaseInfoDialogComponent} from "./diagnostic/component/database-info-dialog/database-info-dialog.component";
 import {InstanceComponent} from './detail/instance/instance.component';
@@ -136,7 +136,8 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     DependentChartComponent,
     MediaTypeChartComponent,
     CompareView,
-    AnalyticsView
+    AnalyticsView,
+    s,d
   ]
 })
 export class ViewsModule { }
