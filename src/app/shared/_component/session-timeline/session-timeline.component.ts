@@ -114,7 +114,7 @@ export class SessionTimelineComponent implements OnDestroy {
 
     getItemIcon(item: TimelineItem): string {
         // chat_error n'est pas disponible dans la police Material chargée par l'application.
-        return item.kind === 'exception' ? 'chat_error' : this.getEventIcon(item.event?.type ?? '');
+        return item.kind === 'exception' ? 'chat_error' : this.getEventIcon(item);
     }
 
     getItemCategoryLabel(item: TimelineItem): string {
@@ -248,8 +248,8 @@ export class SessionTimelineComponent implements OnDestroy {
         }
     }
 
-    getEventIcon(type: string): string {
-        switch (type) {
+    getEventIcon(item: TimelineItem): string {
+        switch (item.event?.type) {
             case 'DOMContentLoaded':
             case 'Initialisation':
                 return 'language';
@@ -265,8 +265,8 @@ export class SessionTimelineComponent implements OnDestroy {
             case 'resize':
             case 'Resize':
                 return 'resize';
-            case 'zoom':
-                return 'zoom_in';
+            case 'Zoom':
+                return item.event?.value?.startsWith('-') ? 'zoom_out' : 'zoom_in';
             case 'DOC_HIDDEN':
             case 'Tab-blur':
                 return 'visibility_off';
