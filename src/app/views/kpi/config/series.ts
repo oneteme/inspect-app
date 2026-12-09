@@ -1,7 +1,7 @@
 import {ChartType, field} from "@oneteme/jquery-core";
 import {SerieProvider} from "@oneteme/jquery-core/lib/jquery-core.model";
 import {ASYNC_DURATION_UNIT, DURATION_UNIT} from "./common";
-import {ChartItem} from "./types";
+import {ChartItem, IndicatorExtra} from "./types";
 
 /**
  * Pivote le résultat brut :
@@ -28,9 +28,10 @@ export function pivotByStack(series: ChartItem[], indicator: ChartItem, group: C
   return Object.values(grouped);
 }
 
-/** Les durées ne se cumulent pas : avec un groupement, chaque groupe est tracé côte à côte. */
+/** Les durées, minimums, maximums et moyennes ne se cumulent pas : avec un groupement, chaque groupe est tracé côte à côte. */
 export function isStackable(indicator: ChartItem): boolean {
-  return indicator.unit !== DURATION_UNIT && indicator.unit !== ASYNC_DURATION_UNIT;
+  return indicator.unit !== DURATION_UNIT && indicator.unit !== ASYNC_DURATION_UNIT
+    && (indicator as ChartItem<IndicatorExtra>).extra?.cumulative !== false;
 }
 
 export function buildSeries(series: ChartItem[], indicator: ChartItem, group: ChartItem, stack: ChartItem, data: any[], stacked = true): SerieProvider<string, number>[] {

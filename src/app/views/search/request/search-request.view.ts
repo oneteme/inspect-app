@@ -14,6 +14,22 @@ import {FtpRequestService} from "../../../service/jquery/ftp-request.service";
 import {SmtpRequestService} from "../../../service/jquery/smtp-request.service";
 import {LdapRequestService} from "../../../service/jquery/ldap-request.service";
 import {PageTitleService} from "../../../service/page-title.service";
+import {getInitialLazyColumns, TableProvider} from "@oneteme/jquery-table";
+import {
+  DATABASE_REQUEST_TABLE_CONFIG,
+  FTP_REQUEST_TABLE_CONFIG,
+  LDAP_REQUEST_TABLE_CONFIG,
+  REST_REQUEST_TABLE_CONFIG,
+  SMTP_REQUEST_TABLE_CONFIG
+} from "../../../shared/_component/table/table.config";
+
+const REQUEST_TABLE_CONFIGS: Record<string, TableProvider<any>> = {
+  rest: REST_REQUEST_TABLE_CONFIG,
+  jdbc: DATABASE_REQUEST_TABLE_CONFIG,
+  ftp: FTP_REQUEST_TABLE_CONFIG,
+  smtp: SMTP_REQUEST_TABLE_CONFIG,
+  ldap: LDAP_REQUEST_TABLE_CONFIG
+};
 
 @Component({
   templateUrl: './search-request.view.html',
@@ -72,7 +88,7 @@ export class SearchRequestView implements OnInit, OnDestroy {
       ).subscribe({
       next: ([params, queryParams]) => {
           const type = params.type || 'rest';
-          if (type !== this.params.type) this._lazyColumns = [];
+          if (type !== this.params.type) this._lazyColumns = getInitialLazyColumns(REQUEST_TABLE_CONFIGS[type]);
           this.params.type = type;
           this._pageTitleService.set({
             icon: Constants.REQUEST_MAPPING_TYPE[this.params.type]?.icon || 'api',

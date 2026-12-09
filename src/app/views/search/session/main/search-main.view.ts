@@ -15,7 +15,8 @@ import {MainSessionDto} from "../../../../model/request.model";
 import {TableProvider} from "@oneteme/jquery-table";
 import {
   MAIN_SESSION_TABLE_CONFIG,
-  SCHEDULE_SESSION_TABLE_CONFIG
+  SCHEDULE_SESSION_TABLE_CONFIG,
+  withInitialLazyColumns
 } from "../../../../shared/_component/table/table.config";
 import {HttpErrorResponse} from "@angular/common/http";
 
@@ -70,8 +71,10 @@ export class SearchMainView implements OnDestroy {
       takeUntil(this._viewDestroyed)
     ).subscribe({
       next: ([params, queryParams]) => {
+        const firstEmission = !this.type;
         this.type = params.type_main;
         this.tableConfig = this.buildTableConfig(queryParams.q);
+        if (firstEmission) this._lazyColumns = [...(this.tableConfig.initialLazyColumns ?? [])];
         this._pageTitleService.set({
           icon: Constants.MAPPING_TYPE[this.type]?.icon || 'search',
           iconOutlined: true,
@@ -146,14 +149,14 @@ export class SearchMainView implements OnDestroy {
 
   private buildTableConfig(initialQuery?: string): TableProvider<MainSessionDto> {
     const config = this.type === 'schedule' ? SCHEDULE_SESSION_TABLE_CONFIG : MAIN_SESSION_TABLE_CONFIG;
-    return {
+    return withInitialLazyColumns({
       ...config,
       clearSearchInput: this.type || null,
       search: initialQuery
         ? { ...config.search, initialQuery, searchColumns: ['exception'] }
         : config.search,
       onRowSelected: (row, event) => this.selectedRequest(event, row)
-    };
+    });
   }
 
   private _lazyColumns: string[] = [];

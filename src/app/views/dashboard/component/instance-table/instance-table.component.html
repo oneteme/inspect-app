@@ -20,18 +20,23 @@
                    [cdkConnectedOverlayOpen]="(pinnedApp ?? hoveredApp) === row.appName"
                    (overlayOutsideClick)="onOutsideClick($event, row.appName, appCell)">
         <div class="dov-pod-popover" (mouseenter)="openHover(row.appName)" (mouseleave)="scheduleClose(row.appName)">
-          <div class="dov-menu-title">
-            <span>{{ podsOf(row.appName).length }} instance{{ pluralS(podsOf(row.appName).length) }}</span>
-            <span>(active{{ pluralS(podsOf(row.appName).length) }} / total)</span>
-          </div>
-          <div class="dov-menu-item" *ngFor="let p of podsOf(row.appName)">
-            <span class="dov-dot-hit" matTooltip="Ouvrir la supervision" matTooltipPosition="left"
-                  (click)="onNavigateSupervision.emit({event: $event, instanceId: p.id})">
-              <i class="dov-dot dov-{{ p.status }}"></i>
-            </span>
-            <span class="dov-menu-id dov-menu-id-link" matTooltip="Ouvrir le détail de l'instance" matTooltipPosition="right"
-                  (click)="onNavigateDetail.emit({event: $event, instanceId: p.id})">{{ p.id }}</span>
-          </div>
+          <ng-container *ngIf="podsOf(row.appName).length; else noInstance">
+            <div class="dov-menu-title">
+              <span>{{ podsOf(row.appName).length }} instance{{ pluralS(podsOf(row.appName).length) }}</span>
+              <span>(active{{ pluralS(podsOf(row.appName).length) }} / total)</span>
+            </div>
+            <div class="dov-menu-item" *ngFor="let p of podsOf(row.appName)">
+              <span class="dov-dot-hit" matTooltip="Ouvrir la supervision" matTooltipPosition="left"
+                    (click)="onNavigateSupervision.emit({event: $event, instanceId: p.id})">
+                <i class="dov-dot dov-{{ p.status }}"></i>
+              </span>
+              <span class="dov-menu-id dov-menu-id-link" matTooltip="Ouvrir le détail de l'instance" matTooltipPosition="right"
+                    (click)="onNavigateDetail.emit({event: $event, instanceId: p.id})">{{ p.id }}</span>
+            </div>
+          </ng-container>
+          <ng-template #noInstance>
+            <div class="dov-menu-empty">Aucune instance disponible</div>
+          </ng-template>
         </div>
       </ng-template>
     </ng-template>

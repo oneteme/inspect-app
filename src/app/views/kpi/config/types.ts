@@ -33,6 +33,8 @@ export interface ChartFilterSelection {
 
 export interface IndicatorExtra {
   stacks?: ChartSection;  // stacks disponibles pour cet indicateur
+  series?: string[];  // clés des séries tracées pour cet indicateur (toutes si absent)
+  cumulative?: boolean;  // false : les valeurs ne s'additionnent pas (min, max, moyenne), pas d'empilement
 }
 
 export interface ChartConfig {

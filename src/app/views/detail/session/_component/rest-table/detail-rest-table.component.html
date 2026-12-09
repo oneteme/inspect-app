@@ -41,10 +41,12 @@
   </ng-template>
 
   <ng-template jqtCellDef="action" let-row>
-    <button matTooltip="Détail de la session" [style.visibility]="row.linked || row.status < 100 ? 'visible' : 'hidden'" mat-icon-button color="primary"
-            (click)="selectedRemote($event, row.id); $event.stopPropagation()">
-      <mat-icon class="material-symbols-outlined">link</mat-icon>
-    </button>
+    <span [matTooltip]="row.linked || row.status < 100 ? 'Détail de la session' : 'Aucune session liée'">
+      <button mat-icon-button color="primary" [disabled]="!(row.linked || row.status < 100)"
+              (click)="selectedRemote($event, row.id); $event.stopPropagation()">
+        <mat-icon class="material-symbols-outlined">link</mat-icon>
+      </button>
+    </span>
   </ng-template>
 
 </jquery-table>

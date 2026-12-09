@@ -59,7 +59,7 @@ export class DiagnosticView implements OnDestroy {
   readonly anomalySystemTabConfig: TableProvider<LogEntry> = LOG_SYSTEM_TABLE_CONFIG;
   readonly anomalyTabs: TabData[] = [
     {label: 'Applicatives', icon: 'widgets', count: 0, visible: true, type: 'app', hasError: false, errorCount: 0},
-    {label: 'INSPECT', icon: '', imgIcon: './assets/inspect-loupe.svg', count: 0, visible: true, type: 'system', hasError: false, errorCount: 0}
+    {label: 'INSPECT', icon: '', imgIcon: './assets/inspect-right.svg', count: 0, visible: true, type: 'system', hasError: false, errorCount: 0}
   ];
   readonly formGroup = new FormGroup({
     range: new FormGroup({

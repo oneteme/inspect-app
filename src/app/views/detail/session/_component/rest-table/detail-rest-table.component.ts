@@ -1,7 +1,7 @@
 import {Component, EventEmitter, Input, Output} from "@angular/core";
 import {RestRequestDto} from "../../../../../model/request.model";
 import {TableProvider} from '@oneteme/jquery-table';
-import {REST_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/table.config";
+import {REST_REQUEST_TABLE_CONFIG, withInitialLazyColumns} from "../../../../../shared/_component/table/table.config";
 
 @Component({
   selector: 'rest-table',
@@ -10,7 +10,7 @@ import {REST_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/
 })
 export class DetailRestTableComponent {
   tableConfig: TableProvider<RestRequestDto> = {
-    ...REST_REQUEST_TABLE_CONFIG,
+    ...withInitialLazyColumns(REST_REQUEST_TABLE_CONFIG),
     onRowSelected: (row, event) => this.selectedRequest(event, row.id)
   };
 
