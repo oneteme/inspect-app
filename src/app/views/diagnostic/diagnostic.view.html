@@ -30,15 +30,37 @@
           <span class="kpi-accent-bar blue-bar"></span>
           <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">browse_activity</mat-icon>
           <h2 id="activity-traces-title" class="kpi-chart-title">Volume des opérations</h2>
+          <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: activityChart}"></ng-container>
         </div>
-        <span class="kpi-chart-badge" *ngIf="isLoadingDatabaseInfo" matTooltip="Chargement...">...</span>
-        <div class="kpi-chart-badge database" *ngIf="!isLoadingDatabaseInfo">
-            <span class="kpi-chart-badge database" (click)="openDatabaseInfo()" matTooltip="Nom du schéma : {{ schemaName }}&#10;Volume : {{ schemaSizeMb }}&#10;Volume de la base : {{ databaseSizeMb }}"> Stockage : {{ databaseRatio }}</span>
+        <div class="kpi-chart-header-end">
+          <span class="kpi-chart-badge database" *ngIf="isLoadingDatabaseInfo" matTooltip="Chargement...">...</span>
+          <button type="button" class="kpi-chart-badge database" *ngIf="!isLoadingDatabaseInfo" (click)="openDatabaseInfo()" matTooltip="Nom du schéma : {{ schemaName }}&#10;Volume : {{ schemaSizeMb }}&#10;Volume de la base : {{ databaseSizeMb }}">Stockage : {{ databaseRatio }}</button>
+          <organizer-button
+            [config]="activityChart.organizer.config"
+            [state]="activityChart.organizer.state"
+            [hideMenuValues]="true"
+            (viewChange)="activityChart.onViewChange($event)"
+            (sliceStateChange)="activityChart.onSliceChange($event)">
+          </organizer-button>
         </div>
       </div>
-      <div class="kpi-chart-body">
-        <chart type="line" [config]="USAGE_INSTANCE_TRACE_BY_PERIOD_LINE"
-               [data]="instanceTraceByPeriod" [isLoading]="isLoadingTrace"></chart>
+      <div class="kpi-chart-subheader">
+        <span class="kpi-chart-unit" *ngIf="activityChart.subheader as label">{{ label }}</span>
+      </div>
+      <div class="kpi-chart-body chart-body-with-organizer">
+        <slice-panel
+          *ngIf="activityChart.slice"
+          [sliceConfigs]="activityChart.slice.sliceConfigs"
+          [data]="activityChart.slice.tasks"
+          [showCounts]="false"
+          [alwaysShow]="true"
+          (activeKeysChange)="activityChart.onFilterChange($event)">
+        </slice-panel>
+        <chart #activityChartRef
+               [type]="activityChart.chartType"
+               [config]="activityChart.repartition.chartProvider || {series: []}"
+               [data]="activityChart.repartition.data"
+               [isLoading]="activityChart.repartition.loading"></chart>
       </div>
     </section>
 
@@ -48,11 +70,35 @@
           <span class="kpi-accent-bar orange-bar"></span>
           <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">sync_problem</mat-icon>
           <h2 id="activity-sequence-loss-title" class="kpi-chart-title">Indisponibilité</h2>
+          <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: sequenceLossChart}"></ng-container>
+        </div>
+        <div class="kpi-chart-header-end">
+          <organizer-button
+            [config]="sequenceLossChart.organizer.config"
+            [state]="sequenceLossChart.organizer.state"
+            [hideMenuValues]="true"
+            (viewChange)="sequenceLossChart.onViewChange($event)"
+            (sliceStateChange)="sequenceLossChart.onSliceChange($event)">
+          </organizer-button>
         </div>
       </div>
-      <div class="kpi-chart-body">
-        <chart type="bar" [config]="SEQUENCE_LOSS_BAR"
-               [data]="sequenceLossData" [isLoading]="isLoadingSequenceLosses"></chart>
+      <div class="kpi-chart-subheader">
+        <span class="kpi-chart-unit" *ngIf="sequenceLossChart.subheader as label">{{ label }}</span>
+      </div>
+      <div class="kpi-chart-body chart-body-with-organizer">
+        <slice-panel
+          *ngIf="sequenceLossChart.slice"
+          [sliceConfigs]="sequenceLossChart.slice.sliceConfigs"
+          [data]="sequenceLossChart.slice.tasks"
+          [showCounts]="false"
+          [alwaysShow]="true"
+          (activeKeysChange)="sequenceLossChart.onFilterChange($event)">
+        </slice-panel>
+        <chart #sequenceLossChartRef
+               [type]="sequenceLossChart.chartType"
+               [config]="sequenceLossChart.repartition.chartProvider || {series: []}"
+               [data]="sequenceLossChart.repartition.data"
+               [isLoading]="sequenceLossChart.repartition.loading"></chart>
       </div>
     </section>
   </div>
@@ -113,3 +159,17 @@
         </div>
     </section>
 </section>
+
+<ng-template #breadcrumb let-chart>
+  <nav class="kpi-breadcrumb" *ngIf="chart.groupLabel || chart.stackLabel">
+    <ng-container *ngIf="chart.groupLabel">
+      <span class="kpi-breadcrumb-label">Affiché par:</span>
+      <span class="kpi-breadcrumb-item teal">{{ chart.groupLabel }}</span>
+    </ng-container>
+    <ng-container *ngIf="chart.stackLabel">
+      <span class="kpi-breadcrumb-sep">·</span>
+      <span class="kpi-breadcrumb-label">{{ chart.stackBreadcrumbLabel }}</span>
+      <span class="kpi-breadcrumb-item purple">{{ chart.stackLabel }}</span>
+    </ng-container>
+  </nav>
+</ng-template>

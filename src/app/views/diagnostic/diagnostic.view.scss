@@ -14,11 +14,25 @@
     margin: 0;
   }
 
-  .kpi-chart-badge {
-    align-self: center;
-    &.database {
+  // Même gabarit que le bouton de l'organizer (hauteur, bordure, rayon) pour qu'ils s'alignent.
+  .kpi-chart-badge.database {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fff;
+    font-family: inherit;
+    white-space: nowrap;
+
+    &:is(button) {
       cursor: pointer;
-      text-align: center;
+
+      &:hover {
+        background: #f8fafc;
+        color: #334155;
+      }
     }
   }
 
@@ -31,6 +45,39 @@
   chart {
     display: block;
   }
+}
+
+.chart-body-with-organizer {
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  flex-direction: row !important;
+  gap: 0 !important;
+
+  chart {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  slice-panel {
+    flex: 0 0 260px;
+    width: 260px;
+    min-width: 0;
+    overflow: hidden;
+    transition: flex-basis 200ms ease, width 200ms ease;
+
+    &.collapsed {
+      flex: 0 0 42px;
+      width: 42px;
+    }
+  }
+}
+
+.kpi-chart-header-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .activity-reports {
