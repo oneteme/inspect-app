@@ -50,7 +50,7 @@ export interface Summary {
   label: string;
   subSummaries: SubSummary[];
   hasNoData: boolean;
-  categoryLabel: string
+  categoryLabel: string;
 }
 
 export interface SubSummary {
