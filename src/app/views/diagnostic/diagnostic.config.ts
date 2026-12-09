@@ -39,8 +39,9 @@ type ColumnResolver = (dimension: DiagnosticDimension) => string;
 const TRACE_COLUMN: ColumnResolver = d => d.column;
 const SEQUENCE_LOSS_COLUMN: ColumnResolver = d => `v1.${d.key}`;
 
+// Dans la CTE, un tri par alias fait ignorer le filtre `seq>0 or atm>0` par le serveur : on trie sur la colonne `v1.<clé>`.
 const dimensions = (column: ColumnResolver): ChartItem[] =>
-  DIAGNOSTIC_DIMENSIONS.map(d => dimension(d.key, d.label, column(d)));
+  DIAGNOSTIC_DIMENSIONS.map(d => dimension(d.key, d.label, column(d), column === TRACE_COLUMN ? {} : {order: `${column(d)}.asc`}));
 
 const dateItem = (groupedBy: string, prefix: string): ChartItem =>
   dimension('date', 'Date', `${prefix}start.${groupedBy}.varchar`, {selected: true, order: `${prefix}start.${groupedBy}.asc`});
