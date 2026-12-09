@@ -216,7 +216,7 @@
         </div>
       </div>
       <div class="kpi-chart-subheader">
-        <ng-container *ngIf="activeChartSubheaderLabel($volumetryRepartition.chartConfig, $volumetryDisplayUnit) as label">
+        <ng-container *ngIf="volumetrySubheader($volumetryRepartition.chartConfig, $volumetryDisplayUnit) as label">
           <span class="kpi-chart-unit">{{ label }}</span>
         </ng-container>
       </div>

@@ -33,6 +33,7 @@ export interface ChartFilterSelection {
 
 export interface IndicatorExtra {
   stacks?: ChartSection;  // stacks disponibles pour cet indicateur
+  series?: string[];  // clés des séries tracées pour cet indicateur (toutes si absent)
 }
 
 export interface ChartConfig {

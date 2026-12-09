@@ -2,7 +2,7 @@ import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {forkJoin, map, Observable} from "rxjs";
 import {ExceptionsByPeriodAndAppname} from "../../model/jquery.model";
-import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
+import {ChartFilterSelection, ChartItem, TRANCHE_SERIE_PLACEHOLDER} from "../../views/kpi/kpi.config";
 import {RestSessionDto} from "../../model/request.model";
 import {HttpSessionStage, RestSession} from "../../model/trace.model";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
@@ -169,7 +169,7 @@ export class RestSessionService {
         // Une requête par série (size_in, size_out, ...)
         const requests = data.series.map(serie => {
             const serieAlias = data.indicator.jquery.buildAlias(serie.jquery.buildAlias());
-            const args = this._buildArgs(`${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${groupColumn(data.group, ctx.groupDateHour)}`, filters);
+            const args = this._buildArgs(`${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${groupColumn(data.group, ctx.groupDateHour).replace(TRANCHE_SERIE_PLACEHOLDER, serie.jquery.buildAlias())}`, filters);
             applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value(serie.jquery.buildAlias())}:${stackAlias}` : undefined);
             if (filters.hosts?.length && !args['instance.app_name.in']) {
                 args['instance.app_name.in'] = filters.hosts.map(value => `"${value}"`).join(',');

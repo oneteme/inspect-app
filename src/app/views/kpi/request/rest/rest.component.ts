@@ -4,7 +4,7 @@ import {ChartComponent, selectBestScale} from "@oneteme/jquery-echarts";
 import {QueryParams} from "../../../../model/conf.model";
 import {RestRequestService} from "../../../../service/jquery/rest-request.service";
 import {finalize, Observable, of} from "rxjs";
-import {buildSeries,ChartConfig,buildFilterSelections,toFilterValues,pivotByStack,lineTypeOptions,AUDIENCE_CHART_CONFIG,REST_FILTERS_CONFIG,REST_GROUPS_CONFIG,REST_LATENCY_CHART_CONFIG,REST_PERFORMANCE_CHART_CONFIG,REST_STATUS_CHART_CONFIG,REST_VOLUMETRY_CHART_CONFIG} from "./../../kpi.config";
+import {buildSeries,ChartConfig,buildFilterSelections,toFilterValues,pivotByStack,lineTypeOptions,formatTrancheRows,volumetrySeries,volumetrySubheaderLabel,AUDIENCE_CHART_CONFIG,REST_FILTERS_CONFIG,REST_GROUPS_CONFIG,REST_LATENCY_CHART_CONFIG,REST_PERFORMANCE_CHART_CONFIG,REST_STATUS_CHART_CONFIG,REST_VOLUMETRY_CHART_CONFIG} from "./../../kpi.config";
 import {formatChartDates, periodManagement, PeriodGranularities, resolvePeriodSliceDisplay, resolveViewGranularity, volumeSubtitle} from "../../../../shared/util";
 import {ChartProvider, field, buildPeriodOptions, remapSliceKeys} from "@oneteme/jquery-core";
 import {OrganizerChartBinding, OrganizerChartBridgeOptions, OrganizerConfig, OrganizerButtonEvent, OrganizerSliceState, OrganizerState, OrganizerXOption, buildOrganizerChartBinding, handleOrganizerChartEvent} from "@oneteme/jquery-organizer";
@@ -43,6 +43,7 @@ export class RestComponent {
   $statusChartType = 'column';
   $performanceChartType = 'column';
   $volumetryChartType = 'column';
+  volumetrySubheader = volumetrySubheaderLabel;
   $latencyChartType = 'column';
   $audienceChartType = 'line';
 
@@ -409,16 +410,17 @@ export class RestComponent {
     const ind = cfg.indicators.items.find(i => i.selected);
     const grp = cfg.groups.items.find(g => g.selected);
     const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
+    const selectedSeries = volumetrySeries(cfg.series.items, ind);
 
     this.$volumetryRepartition.loading = true;
     this.$volumetryRepartition.data = [];
     this._httpRequestService.getSizeCustom(
-      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
+      { series: selectedSeries, indicator: ind, group: grp, stack: stk },
       { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.instanceType, groupedBy: this.$volumetryGranularity.axis, selections: buildFilterSelections(cfg, this.$volumetryFilterValues) }
     ).pipe(finalize(() => this.$volumetryRepartition.loading = false))
     .subscribe(data => {
-      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start) : data;
-      const selectedSeries = cfg.series.items.filter(s => s.selected);
+      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start)
+        : grp?.key === 'size_tranche' ? formatTrancheRows(data, grp.jquery.buildAlias()) : data;
       const series = buildSeries(selectedSeries, ind, grp, stk, formattedData, cfg.stacked);
       const pivoted = stk ? pivotByStack(selectedSeries, ind, grp, stk, formattedData) : formattedData;
       this.$volumetryRepartition.data = pivoted;

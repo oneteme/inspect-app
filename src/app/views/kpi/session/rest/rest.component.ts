@@ -10,8 +10,11 @@ import {buildFilterSelections, toFilterValues,
   REST_SESSION_STATUS_CHART_CONFIG,
   REST_SESSION_VOLUMETRY_CHART_CONFIG,
   buildSeries,
+  formatTrancheRows,
   lineTypeOptions,
-  pivotByStack
+  pivotByStack,
+  volumetrySeries,
+  volumetrySubheaderLabel
 } from "../../kpi.config";
 import {STATUS_CHART_PROVIDER_BASE, AUDIENCE_CHART_PROVIDER_BASE} from "../../kpi.constants";
 import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
@@ -89,6 +92,7 @@ export class RestComponent {
   $statusChartType = 'column';
   $performanceChartType = 'column';
   $volumetryChartType = 'column';
+  volumetrySubheader = volumetrySubheaderLabel;
   $audienceChartType = 'line';
 
   $statusRepartition: Partial<{data: any[], rawData: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true};
@@ -377,20 +381,22 @@ export class RestComponent {
     const ind = cfg.indicators.items.find(i => i.selected);
     const grp = cfg.groups.items.find(g => g.selected);
     const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
+    const selectedSeries = volumetrySeries(cfg.series.items, ind);
 
     this.$volumetryRepartition.loading = true;
     this.$volumetryRepartition.data = [];
     this._restSessionService.getSizeCustom(
-      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
+      { series: selectedSeries, indicator: ind, group: grp, stack: stk },
       { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$volumetryGranularity.axis, selections: buildFilterSelections(cfg, this.$volumetryFilterValues) }
     ).pipe(finalize(() => this.$volumetryRepartition.loading = false))
     .subscribe(data => {
-      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start) : data;
-            const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData, cfg.stacked);
-      const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
+      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start)
+        : grp?.key === 'size_tranche' ? formatTrancheRows(data, grp.jquery.buildAlias()) : data;
+      const series = buildSeries(selectedSeries, ind, grp, stk, formattedData, cfg.stacked);
+      const pivoted = stk ? pivotByStack(selectedSeries, ind, grp, stk, formattedData) : formattedData;
       this.$volumetryRepartition.rawData = formattedData;
       this.$volumetryRepartition.data = pivoted;
-      const yAlias = ind?.jquery.buildAlias(cfg.series.items.find(s => s.selected)?.jquery.buildAlias() ?? '') ?? '';
+      const yAlias = ind?.jquery.buildAlias(selectedSeries[0]?.jquery.buildAlias() ?? '') ?? '';
       this.$volumetryDisplayUnit = this._resolveDisplayUnit(ind?.unit, formattedData, yAlias);
       this.$volumetryRepartition.chartProvider = {
         ...this.STATUS_CHART_PROVIDER_BASE,
