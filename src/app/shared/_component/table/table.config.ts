@@ -618,7 +618,6 @@ export const SESSION_EVENT_TABLE_CONFIG: TableProvider<SessionEventDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
     { key: 'appName', header: 'Application', width: '13%', minWidth: 120, icon:'widgets' },
-    { key: 'type', header: 'Type', icon: 'question_exchange', iconFontSet: 'material-symbols-outlined', minWidth: 100, optional: true, groupable: true, sliceable: true },
     {
       key: 'instant', header: 'Date', icon: 'schedule', width: '10%', minWidth: 140, groupable: false, sliceable: false,
       searchValue: (row: SessionEventDto) => fmtStart(row.instant)
@@ -629,6 +628,7 @@ export const SESSION_EVENT_TABLE_CONFIG: TableProvider<SessionEventDto> = {
     },
     { key: 'scope', header: 'Thread', icon: 'call_split', width: '15%', minWidth: 150 },
     { key: 'action', width: '10%', minWidth: 60, sliceable: false, groupable: false, sortable: false, inFieldsMenu: false },
+    { key: 'type', header: 'Type', icon: 'question_exchange', iconFontSet: 'material-symbols-outlined', minWidth: 100, optional: true, groupable: true, sliceable: true },
   ],
   defaultSort: { active: 'instant', direction: 'desc' },
   rowClass: (row: SessionEventDto) => {
