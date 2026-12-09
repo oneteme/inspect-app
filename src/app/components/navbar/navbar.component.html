@@ -315,15 +315,15 @@
         <div class="user-menu-divider"></div>
         <button mat-menu-item class="user-menu-item"
                 [attr.data-inspect-location]="(pageTitle$ | async)?.title || 'Navigation'"
-                data-inspect-scope="Diagnostic"
-                data-inspect-track="Consulter diagnostic"
+                data-inspect-scope="Menu utilisateur"
+                data-inspect-track="Diagnostic"
                 (click)="openServerActivity($event)">
           <mat-icon class="material-symbols-outlined">troubleshoot</mat-icon>
           <span>Diagnostic</span>
         </button>
         <button mat-menu-item class="logout-item" (click)="logout()"
                 [attr.data-inspect-location]="(pageTitle$ | async)?.title || 'Navigation'"
-                data-inspect-scope="Terminer la session utilisateur"
+                data-inspect-scope="Menu utilisateur"
                 data-inspect-track="Se déconnecter">
           <mat-icon class="material-symbols-outlined">logout</mat-icon>
           <span>Se déconnecter</span>

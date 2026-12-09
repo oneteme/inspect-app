@@ -151,7 +151,7 @@ export class DetailSessionComponent implements OnChanges {
       {
         label: 'Événements',
         icon: Constants.MAPPING_TYPE['event'].icon,
-        count: this.sessionEvents?.length + this.sessionExceptions?.length,
+        count: (this.sessionEvents?.length ?? 0) + (this.sessionExceptions?.length ?? 0),
         visible: this.sessionEvents?.length > 0 || this.sessionExceptions?.length > 0,
         type: 'action',
         hasError: this.sessionExceptions?.length > 0,

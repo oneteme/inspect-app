@@ -100,13 +100,14 @@ export class StacktraceDialogComponent {
       }
       const frame = row as Record<string, unknown>;
       const lineNumber = Number(frame.lineNumber);
-      if (typeof frame.className !== 'string' || typeof frame.methodName !== 'string' ||
+      if (typeof frame.className !== 'string' ||
           (typeof frame.lineNumber !== 'number' && typeof frame.lineNumber !== 'string') ||
           !Number.isInteger(lineNumber) ||
           (frame.fileName != null && typeof frame.fileName !== 'string')) {
         throw new TypeError('Invalid StackTraceRow');
       }
-      const result: StackTraceRow = {className: frame.className, methodName: frame.methodName, lineNumber};
+      const methodName = typeof frame.methodName === 'string' ? frame.methodName : null;
+      const result: StackTraceRow = { className: frame.className, methodName, lineNumber };
       if (frame.fileName === null || typeof frame.fileName === 'string') {
         result.fileName = typeof frame.fileName === 'string' ? frame.fileName : null;
       }
