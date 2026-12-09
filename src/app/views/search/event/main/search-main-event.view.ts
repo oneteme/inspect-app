@@ -45,8 +45,8 @@ export class SearchMainEventView {
 
     private readonly _baseFilters: { icon: string; label: string; color: string; value: any }[] = [
         {icon: EVENT_LOG['INFO'].icon, label: 'INFO', color: EVENT_LOG['INFO'].color, value: 'INFO'},
-        {icon: EVENT_LOG['ERROR'].icon, label: 'ERROR', color: EVENT_LOG['ERROR'].color, value: 'ERROR'},
         {icon: EVENT_LOG['WARN'].icon, label: 'WARN', color: EVENT_LOG['WARN'].color, value: 'WARN'},
+        {icon: EVENT_LOG['ERROR'].icon, label: 'ERROR', color: EVENT_LOG['ERROR'].color, value: 'ERROR'}
     ];
 
     private readonly _userFilters: { icon?: string; label: string; color: string; value: any }[] =
