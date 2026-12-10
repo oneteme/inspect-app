@@ -29,12 +29,15 @@
         <div class="diagnostic-chart-title-group">
           <span class="diagnostic-accent-bar blue-bar"></span>
           <mat-icon class="diagnostic-chart-icon material-symbols-outlined" aria-hidden="true">browse_activity</mat-icon>
-          <h2 id="activity-traces-title" class="diagnostic-chart-title">Volume des opérations</h2>
-          <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: activityChart}"></ng-container>
+          <div class="diagnostic-chart-title-stack">
+            <h2 id="activity-traces-title" class="diagnostic-chart-title">Volume des opérations</h2>
+            <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: activityChart}"></ng-container>
+          </div>
         </div>
         <div class="diagnostic-chart-header-end">
           <span class="diagnostic-chart-badge database" *ngIf="isLoadingDatabaseInfo" matTooltip="Chargement...">...</span>
           <button type="button" class="diagnostic-chart-badge database" *ngIf="!isLoadingDatabaseInfo" (click)="openDatabaseInfo()" matTooltip="Nom du schéma : {{ schemaName }}&#10;Volume : {{ schemaSizeMb }}&#10;Volume de la base : {{ databaseSizeMb }}">Stockage : {{ databaseRatio }}</button>
+          <span class="diagnostic-chart-separator" aria-hidden="true"></span>
           <organizer-button
             [config]="activityChart.organizer.config"
             [state]="activityChart.organizer.state"
@@ -66,8 +69,10 @@
         <div class="diagnostic-chart-title-group">
           <span class="diagnostic-accent-bar orange-bar"></span>
           <mat-icon class="diagnostic-chart-icon material-symbols-outlined" aria-hidden="true">sync_problem</mat-icon>
-          <h2 id="activity-sequence-loss-title" class="diagnostic-chart-title">Indisponibilité</h2>
-          <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: sequenceLossChart}"></ng-container>
+          <div class="diagnostic-chart-title-stack">
+            <h2 id="activity-sequence-loss-title" class="diagnostic-chart-title">Indisponibilité</h2>
+            <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: sequenceLossChart}"></ng-container>
+          </div>
         </div>
         <div class="diagnostic-chart-header-end">
           <organizer-button

@@ -155,10 +155,40 @@
   text-overflow: ellipsis;
 }
 
+.diagnostic-chart-card .diagnostic-chart-header {
+  height: auto;
+  min-height: 48px;
+}
+
+.diagnostic-chart-title-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
 .diagnostic-chart-header-end {
   display: flex;
   align-items: center;
   gap: 8px;
+  --jqt-organizer-button-height: 26px;
+  --jqt-organizer-button-width: 26px;
+  --jqt-organizer-button-min-width: 26px;
+}
+
+.diagnostic-chart-header-end organizer-button ::ng-deep .organizer-btn-icon.mat-icon {
+  width: 14px !important;
+  height: 14px !important;
+  font-size: 14px !important;
+  line-height: 14px !important;
+}
+
+.diagnostic-chart-separator {
+  width: 1px;
+  height: 20px;
+  background: #e2e8f0;
+  flex-shrink: 0;
 }
 
 .diagnostic-breadcrumb {
