@@ -13,7 +13,7 @@ export {statusTrancheLabel} from "./config/common";
 export {statusColor, pickStatusColor} from "./config/colors";
 export {toFilterValues, buildFilterSelections, applyFilterSelections} from "./config/filter-selections";
 export {pivotByStack, isStackable, buildSeries, buildStackSeries, lineTypeOptions} from "./config/series";
-export {volumetrySeries, formatTrancheRows, volumetrySubheaderLabel, TRANCHE_SERIE_PLACEHOLDER} from "./config/volumetry-indicators";
+export {volumetrySeries, volumetryParts, volumetryChart, volumetryYAliases, formatTrancheRows, volumetrySubheaderLabel, TRANCHE_SERIE_PLACEHOLDER} from "./config/volumetry-indicators";
 export {PERFORMANCE_INDICATORS} from "./config/performance-indicators";
 
 export {

@@ -17,6 +17,7 @@ import {
   buildFilterSelections,
   buildSeries,
   ChartConfig,
+  ChartItem,
   lineTypeOptions,
   pivotByStack,
   toFilterValues,
@@ -53,6 +54,7 @@ export class DiagnosticChart {
 
   private filterValues: Record<string, string[]> = {};
   private granularity: PeriodGranularities = {axis: '', filter: ''};
+  private loaded?: {data: any[], indicator: ChartItem | undefined, group: ChartItem | undefined, stack: ChartItem | undefined};
   private subscription?: Subscription;
 
   constructor(
@@ -95,6 +97,8 @@ export class DiagnosticChart {
     this.organizer = withKpiChartTypes(result.binding, this.chartType);
     if (result.shouldRefetch) {
       this.fetch();
+    } else if (event.type === 'seriesToggled') {
+      this.render();
     }
   }
 
@@ -149,16 +153,26 @@ export class DiagnosticChart {
     ).subscribe({
       next: rows => {
         const data = group?.key === 'date' ? formatChartDates(rows, this.granularity.axis, undefined, start) : rows;
-        const series = buildSeries(volumetrySeries(cfg.series.items, indicator), indicator, group, stack, data, cfg.stacked);
-        this.repartition.data = stack ? pivotByStack(volumetrySeries(cfg.series.items, indicator), indicator, group, stack, data) : data;
-        this.repartition.chartProvider = {
-          ...this.providerBase(),
-          series,
-          optionsByType: this.lineOptions(series)
-        } as ChartProvider<string, number>;
+        this.loaded = {data, indicator, group, stack};
+        this.render();
       },
       error: () => this.repartition.data = []
     });
+  }
+
+  /** Trace les séries sélectionnées à partir des lignes déjà chargées, sans nouvelle requête. */
+  private render(): void {
+    if (!this.loaded) return;
+    const cfg = this.repartition.chartConfig;
+    const {data, indicator, group, stack} = this.loaded;
+    const series = volumetrySeries(cfg.series.items.filter(s => s.selected), indicator);
+    const chartSeries = buildSeries(series, indicator, group, stack, data, cfg.stacked);
+    this.repartition.data = stack ? pivotByStack(series, indicator, group, stack, data) : data;
+    this.repartition.chartProvider = {
+      ...this.providerBase(),
+      series: chartSeries,
+      optionsByType: this.lineOptions(chartSeries)
+    } as ChartProvider<string, number>;
   }
 
   private fetchSliceData(filterKey: string): Observable<any[]> {

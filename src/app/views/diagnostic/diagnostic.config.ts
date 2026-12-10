@@ -69,10 +69,11 @@ const stacks = (column: ColumnResolver): ChartSection => withMenuIcons(DIAGNOSTI
   }))
 });
 
-// Indicateur unique : il trace toutes les séries du graphique.
+// Indicateur unique : il trace toutes les séries du graphique, sans apparaître dans le menu Axe Y.
 const indicator = (label: string, column: ColumnResolver): ChartItem<IndicatorExtra> => ({
   key: 'all',
   selected: true,
+  hidden: true,
   menu: {label},
   jquery: {
     value: (s: string) => s,
