@@ -21,6 +21,12 @@ import {MY_DATE_FORMATS} from "../../../../shared/shared.module";
 import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
 import {CustomDateRangeSelectionStrategy} from "../../../../shared/material/custom-date-range-selection-strategy";
 
+const USER_EVENT_COLUMN_OVERRIDES: Record<string, { header?: string, icon?: string }> = {
+    resource: {header: 'Element', icon: 'ink_selection'},
+    type: {header: 'Action', icon: 'gesture_select'},
+    scope: {header: 'Section', icon: 'web'}
+};
+
 @Component({
     templateUrl: './search-main-event.view.html',
     styleUrls: ['./search-main-event.view.scss'],
@@ -65,7 +71,7 @@ export class SearchMainEventView {
     private buildTableConfig(initialQuery?: string): TableProvider<SessionEventDto> {
         const tableColumns = this._activatedRoute.snapshot.data['isLogRoute']
             ? SESSION_EVENT_TABLE_CONFIG.columns
-            : SESSION_EVENT_TABLE_CONFIG.columns.map(c => c.key === 'scope' ? {...c, header: 'Zone'} : c);
+            : SESSION_EVENT_TABLE_CONFIG.columns.map(c => USER_EVENT_COLUMN_OVERRIDES[c.key] ? {...c, ...USER_EVENT_COLUMN_OVERRIDES[c.key]} : c);
         return {
             ...SESSION_EVENT_TABLE_CONFIG,
             columns: tableColumns,
