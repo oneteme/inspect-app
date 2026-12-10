@@ -8,6 +8,23 @@ import {firstOrThrow, msToSeconds, parseJsonField} from "./request-detail";
 /** Colonnes de la page de détail d'une instance ; les alias donnent les clés du modèle `InstanceEnvironment`. */
 const INSTANCE_DETAIL_COLUMNS = 'id,type,start,end,app_name:name,version,address,os,re,user,collector,branch,hash,namespace,environement:env,resource,configuration,additionalProperties';
 
+export interface SupervisionInstancePeriod {
+  id: string;
+  version: string;
+  hash: string;
+  branch: string;
+  address: string;
+  start: number;
+  end: number | null;
+  collector: string;
+  configuration: InspectCollectorConfiguration | null;
+  additionalProperties: Record<string, unknown> | null;
+  os: string;
+  re: string;
+  appName?: string;
+  user?: string;
+}
+
 @Injectable({providedIn: 'root'})
 export class InstanceService {
   constructor(private http: HttpClient) {
@@ -124,6 +141,26 @@ export class InstanceService {
       args['address']= filters.address;
     }
     return this.getInstance<any>(args).pipe(map(res => res.map(r => ({...r, configuration: parseJsonField<InspectCollectorConfiguration>(r.configuration) ?? null}))));
+  }
+
+  getSupervisionInstancesPeriodsByAppName(filters: {namespace: string, appName: string, address: string | undefined}): Observable<SupervisionInstancePeriod[]> {
+    const args: Record<string, string> = {
+      select: 'id,start,end,version,address,branch,hash,os,re,collector,configuration,additionalProperties',
+      namespace: filters.namespace,
+      app_name: filters.appName,
+      order: 'start.asc'
+    };
+    if (filters.address) {
+      args.address = filters.address;
+    }
+    return this.getInstance<(Omit<SupervisionInstancePeriod, 'configuration' | 'additionalProperties'> & {
+      configuration: unknown;
+      additionalProperties: unknown;
+    })[]>(args).pipe(map(rows => rows.map(row => ({
+      ...row,
+      configuration: parseJsonField<InspectCollectorConfiguration>(row.configuration) ?? null,
+      additionalProperties: parseJsonField<Record<string, unknown>>(row.additionalProperties) ?? null
+    }))));
   }
 
   getInstancesByPeriod(filters: { namespace: string, start: Date, end: Date }): Observable<{

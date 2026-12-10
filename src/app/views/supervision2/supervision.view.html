@@ -1,0 +1,174 @@
+<page-panel panelTitle="Paramètres" panelIcon="tune">
+  <!-- Filtres -->
+  <div class="pp-filters">
+    <app-period-date-range [formGroup]="formGroup.controls.range"></app-period-date-range>
+    <mat-form-field style="width: 100%" class="no-subscript md-3 host-filter" [class.loading]="isLoadingInstances"
+                  appearance="outline">
+      <mat-label>Serveur</mat-label>
+      <mat-select [formControl]="formGroup.controls.server" (selectionChange)="onServerChange()" >
+          <mat-select-trigger>
+              {{ formGroup.controls.server?.value || '' }}
+          </mat-select-trigger>
+          <mat-option *ngFor="let serverName of servers" [value]="serverName">
+              <div style="display: flex; flex-direction: column;">
+                  {{ serverName }}
+              </div>
+          </mat-option>
+      </mat-select>
+      <mat-spinner *ngIf="isLoadingInstances" [diameter]="18"></mat-spinner>
+  </mat-form-field>
+    <div class="pp-actions">
+      <button mat-mini-fab color="primary" (click)="search()">
+        <mat-icon matSuffix>search</mat-icon>
+      </button>
+    </div>
+  </div>
+</page-panel>
+
+<div class="kpi-page">
+    <div class="instance-explorer">
+        <div class="selected-instance">
+                <div class="selected-instance-header" *ngIf="instance?.id; else pendingInstance" role="status">
+                    <div class="selected-instance-icon">
+                        <mat-icon class="material-symbols-outlined" aria-hidden="true">
+                            {{ instance.type === 'CLIENT' ? 'devices' : 'widgets' }}
+                        </mat-icon>
+                    </div>
+                    <div class="selected-instance-info">
+                        <div class="selected-instance-heading">
+                            <app-version-badge [version]="instance.version" [name]="instance.name"
+                                               [collector]="instance.collector"
+                                               [configuration]="instance.configuration"></app-version-badge>
+                        </div>
+                        <div class="selected-instance-details">
+                            <span class="meta-chip header-date" *ngIf="instance.instant != null">
+                                <mat-icon class="material-symbols-outlined meta-icon" aria-hidden="true">schedule</mat-icon>
+                                <span>{{ instance.instant * 1000 | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                            </span>
+                            <code>{{ instance.id }}</code>
+                        </div>
+                    </div>
+                </div>
+                <ng-template #pendingInstance>
+                    <div class="selected-instance-header" role="status">
+                        <span class="explorer-hint">{{ isLoading ? "Chargement de l'instance…" : 'Aucune instance sélectionnée' }}</span>
+                    </div>
+                </ng-template>
+                <div class="selected-instance-footer explorer-toolbar">
+                  <div class="selected-instance-meta" *ngIf="instance?.id">
+                    <span class="meta-chip" *ngIf="instance.os">
+                        <mat-icon class="material-symbols-outlined meta-icon" aria-hidden="true">computer</mat-icon>
+                        <span>OS : {{ instance.os }}</span>
+                    </span>
+                    <span class="meta-chip" *ngIf="instance.re">
+                        <mat-icon class="material-symbols-outlined meta-icon" aria-hidden="true">sdk</mat-icon>
+                        <span>RE : {{ instance.re }}</span>
+                    </span>
+                    <app-branch-chip *ngIf="instance.branch"
+                                     [branch]="instance.branch" [hash]="instance.hash"
+                                     [matTooltip]="instance.branch + (instance.hash ? ' / ' + instance.hash : '')">
+                    </app-branch-chip>
+                    <span class="meta-chip" *ngIf="instance.hash && !instance.branch">
+                        <mat-icon class="material-symbols-outlined meta-icon" aria-hidden="true">commit</mat-icon>
+                        <code>{{ instance.hash }}</code>
+                    </span>
+                  </div>
+                  <div class="explorer-switch" role="group" aria-label="Détails des instances">
+                      <button type="button" class="explorer-option" id="instances-toggle"
+                              [class.active]="activeInstancePanel === 'instances'"
+                              [attr.aria-expanded]="activeInstancePanel === 'instances'"
+                              aria-controls="instances-panel" (click)="toggleInstancePanel('instances')">
+                          <mat-icon aria-hidden="true">dns</mat-icon>
+                          <span>Instances</span>
+                          <mat-icon class="explorer-chevron" aria-hidden="true">expand_more</mat-icon>
+                      </button>
+                      <button type="button" class="explorer-option" id="timeline-toggle"
+                              [class.active]="activeInstancePanel === 'timeline'"
+                              [attr.aria-expanded]="activeInstancePanel === 'timeline'"
+                              aria-controls="timeline-panel" (click)="toggleInstancePanel('timeline')">
+                          <mat-icon aria-hidden="true">view_timeline</mat-icon>
+                          <span>Chronologie</span>
+                          <mat-icon class="explorer-chevron" aria-hidden="true">expand_more</mat-icon>
+                      </button>
+                  </div>
+                </div>
+        </div>
+        <div class="explorer-panel instances-content" id="instances-panel" role="region"
+             aria-labelledby="instances-toggle" [hidden]="activeInstancePanel !== 'instances'">
+            <supervision-instance-table [requests]="allInstance"
+                                       (instanceSelected)="onInstanceSelected($event)"></supervision-instance-table>
+        </div>
+        <div class="explorer-panel timeline-content" id="timeline-panel" role="region"
+             aria-labelledby="timeline-toggle" [hidden]="activeInstancePanel !== 'timeline'">
+            <app-timeline [options]="options"
+                          [groups]="dataGroups"
+                          [items]="dataItems"
+                          (onItemSelected)="onInstanceSelected($event)">
+            </app-timeline>
+        </div>
+    </div>
+  <div class="kpi-grid">
+  <div class="kpi-chart-card span-2">
+      <div class="kpi-chart-header">
+          <div class="kpi-chart-title-group">
+              <span class="kpi-accent-bar blue-bar"></span>
+              <mat-icon class="kpi-chart-icon material-symbols-outlined">speed</mat-icon>
+              <span class="kpi-chart-title">CPU</span>
+          </div>
+          <div class="chart-meta" *ngIf="chartResource?.availableProcessors != null">
+            <span class="chart-meta-item"><span>Cœurs</span><b>{{ chartResource.availableProcessors }}</b></span>
+          </div>
+      </div>
+      <div class="kpi-chart-body">
+          <chart type="line" [config]="USAGE_CPU_BY_PERIOD_LINE"
+                 [data]="usageResourceByPeriod" [isLoading]="isLoading"></chart>
+      </div>
+  </div>
+  <div class="kpi-chart-card span-2">
+      <div class="kpi-chart-header">
+          <div class="kpi-chart-title-group">
+              <span class="kpi-accent-bar green-bar"></span>
+              <mat-icon class="kpi-chart-icon material-symbols-outlined">call_split</mat-icon>
+              <span class="kpi-chart-title">Threads</span>
+          </div>
+      </div>
+      <div class="kpi-chart-body">
+          <chart type="line" [config]="USAGE_THREADS_BY_PERIOD_LINE"
+                 [data]="usageResourceByPeriod" [isLoading]="isLoading"></chart>
+      </div>
+  </div>
+    <div class="kpi-chart-card span-2">
+      <div class="kpi-chart-header">
+        <div class="kpi-chart-title-group">
+          <span class="kpi-accent-bar purple-bar"></span>
+          <mat-icon class="kpi-chart-icon material-symbols-outlined">memory</mat-icon>
+          <span class="kpi-chart-title">Mémoire</span>
+        </div>
+        <div class="chart-meta" *ngIf="chartResource">
+          <span class="chart-meta-item" *ngIf="chartResource.minHeap != null"><span>Min</span><b>{{ chartResource.minHeap | number }} Mo</b></span>
+          <span class="chart-meta-item" *ngIf="chartResource.maxHeap != null"><span>Max</span><b>{{ chartResource.maxHeap | number }} Mo</b></span>
+        </div>
+      </div>
+      <div class="kpi-chart-body">
+        <chart type="line" [config]="USAGE_RESOURCE_BY_PERIOD_LINE"
+               [data]="usageResourceByPeriod" [isLoading]="isLoading"></chart>
+      </div>
+    </div>
+    <div class="kpi-chart-card span-2">
+      <div class="kpi-chart-header">
+        <div class="kpi-chart-title-group">
+          <span class="kpi-accent-bar orange-bar"></span>
+          <mat-icon class="kpi-chart-icon material-symbols-outlined">hard_drive</mat-icon>
+          <span class="kpi-chart-title">Disque</span>
+        </div>
+        <div class="chart-meta" *ngIf="chartResource?.diskTotalSpace != null">
+          <span class="chart-meta-item"><span>Total</span><b>{{ chartResource.diskTotalSpace | number }} Mo</b></span>
+        </div>
+      </div>
+      <div class="kpi-chart-body">
+        <chart type="line" [config]="USAGE_DISK_BY_PERIOD_LINE"
+               [data]="usageResourceByPeriod" [isLoading]="isLoading"></chart>
+      </div>
+    </div>
+  </div>
+</div>
