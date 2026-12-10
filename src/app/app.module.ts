@@ -220,7 +220,7 @@ const routes: Route[] = [
         title: 'Supervision • Application'
       },
       {
-        path: 'supervision2/server/:instance',
+        path: 'supervision2/server/:nomserver',
         component:  s,
         title: 'Supervision • Application'
       },

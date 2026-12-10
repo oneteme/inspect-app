@@ -20,4 +20,3 @@ export type JdbcExceptionsByPeriodAndAppname = {countok: number, count: number, 
 
 
 
-

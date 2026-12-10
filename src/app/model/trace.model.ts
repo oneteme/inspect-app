@@ -197,6 +197,7 @@ export interface MachineResource {
   minMeta: number;
   maxMeta: number;
   diskTotalSpace: number;
+  availableProcessors?: number;
 }
 
 export interface SchedulingProperties {
