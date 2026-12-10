@@ -640,16 +640,43 @@ export const SESSION_EVENT_TABLE_CONFIG: TableProvider<SessionEventDto> = {
   }
 }
 
+const MB = 1000 ** 2;
+const GB = 1000 ** 3;
+
+/** Tranches de volumétrie (en octets, cf. `parseSizeToBytes`) pour les colonnes de taille des tables de base de données. */
+function sizeSliceConfig(title: string, columnKey: 'table_size' | 'indexes_size' | 'total_size'): SliceConfig {
+  const inRange = (min: number, max: number) => (row: DatabaseTableInfo) => {
+    const bytes = parseSizeToBytes(row[columnKey]);
+    return bytes >= min && bytes < max;
+  };
+  return {
+    title,
+    columnKey,
+    hidden: true,
+    categories: [
+      { key: '<1MB', label: '< 1 MB', filter: inRange(0, MB) },
+      { key: '1MB-10MB', label: '1 MB - 10 MB', filter: inRange(MB, 10 * MB) },
+      { key: '10MB-100MB', label: '10 MB - 100 MB', filter: inRange(10 * MB, 100 * MB) },
+      { key: '100MB-1GB', label: '100 MB - 1 GB', filter: inRange(100 * MB, GB) },
+      { key: '>1GB', label: '> 1 GB', filter: inRange(GB, Infinity) }
+    ]
+  };
+}
+
 export const DATABASE_MODAL_TABLE: TableProvider<DatabaseTableInfo> = {
   ...DEFAULT_TABLE_CONFIG,
-  view: { enabled: false },
+  slices: [
+    sizeSliceConfig('Données', 'table_size'),
+    sizeSliceConfig('Index', 'indexes_size'),
+    sizeSliceConfig('Total', 'total_size')
+  ],
   columns: [
-    { key: 'table_name', header: 'Table', icon: 'list' },
-    {key: 'table_size', header: 'Données', icon: 'table_rows',
+    { key: 'table_name', header: 'Table', icon: 'table_chart', iconFontSet: 'material-symbols-outlined', groupable: true, sliceable: true },
+    {key: 'table_size', header: 'Données', icon: 'database', iconFontSet: 'material-symbols-outlined', groupable: false, sliceable: true,
       sortValue: (row: DatabaseTableInfo) => parseSizeToBytes((row.table_size))},
-    { key: 'indexes_size', header: 'Index', icon: 'table',
+    { key: 'indexes_size', header: 'Index', icon: 'manage_search', iconFontSet: 'material-symbols-outlined', groupable: false, sliceable: true,
       sortValue: (row: DatabaseTableInfo) => parseSizeToBytes((row.indexes_size))},
-    { key: 'total_size', header: 'Total', icon: 'memory',
+    { key: 'total_size', header: 'Total', icon: 'functions', iconFontSet: 'material-symbols-outlined', groupable: false, sliceable: true,
       sortValue: (row: DatabaseTableInfo) => parseSizeToBytes((row.total_size))},
   ],
   defaultSort: { active: 'total_size', direction: 'desc' },
