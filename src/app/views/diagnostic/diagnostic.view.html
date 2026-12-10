@@ -128,10 +128,10 @@
             <span [title]="row.message">{{ row.message }}</span>
           </ng-template>
             <ng-template jqtCellDef="stack" let-row>
-                <span [matTooltip]="row.hasStack ? 'Consulter la Stack' : 'Aucune stack disponible'">
+                <span [matTooltip]="row.hasStack ? 'Consulter la Stacktrace' : 'Aucune stack disponible'">
                     <button mat-icon-button color="primary" [disabled]="!row.hasStack"
                             (click)="openLogStacktrace(row)">
-                        <mat-icon class="material-symbols-outlined">frame_inspect</mat-icon>
+                        <mat-icon class="material-symbols-outlined">convert_to_text</mat-icon>
                     </button>
                 </span>
             </ng-template>
@@ -146,10 +146,10 @@
             <span [title]="row.message">{{ row.message }}</span>
           </ng-template>
             <ng-template jqtCellDef="stack" let-row>
-                  <span [matTooltip]="row.hasStack ? 'Consulter la Stack' : 'Aucune stack disponible'">
+                  <span [matTooltip]="row.hasStack ? 'Consulter la Stacktrace' : 'Aucune stack disponible'">
                       <button mat-icon-button color="primary" [disabled]="!row.hasStack"
                               (click)="openLogStacktrace(row)">
-                          <mat-icon class="material-symbols-outlined">frame_inspect</mat-icon>
+                          <mat-icon class="material-symbols-outlined">convert_to_text</mat-icon>
                       </button>
                   </span>
             </ng-template>
