@@ -623,6 +623,7 @@ export const SESSION_EVENT_TABLE_CONFIG: TableProvider<SessionEventDto> = {
       searchValue: (row: SessionEventDto) => fmtStart(row.instant)
     },
     { key: 'resource', header: 'Action', groupable: false, sliceable: false, icon: 'action_key', iconFontSet: 'material-symbols-outlined', width: '52%', minWidth: 160,
+      value: (row: SessionEventDto) => row.value,
       sortValue: (row: SessionEventDto) => row.value,
       searchValue: (row: SessionEventDto) => fmtMethod(row.type) + ' ' + (row.value || '')
     },
