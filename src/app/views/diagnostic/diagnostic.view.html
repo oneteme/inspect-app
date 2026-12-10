@@ -22,19 +22,19 @@
   </div>
 </page-panel>
 
-<section class="kpi-page activity-page" aria-label="Activité" [attr.aria-busy]="isLoading">
-  <div class="kpi-grid activity-grid">
-    <section class="kpi-chart-card" aria-labelledby="activity-traces-title">
-      <div class="kpi-chart-header">
-        <div class="kpi-chart-title-group">
-          <span class="kpi-accent-bar blue-bar"></span>
-          <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">browse_activity</mat-icon>
-          <h2 id="activity-traces-title" class="kpi-chart-title">Volume des opérations</h2>
+<section class="diagnostic-page activity-page" aria-label="Activité" [attr.aria-busy]="isLoading">
+  <div class="diagnostic-grid">
+    <section class="diagnostic-chart-card" aria-labelledby="activity-traces-title">
+      <div class="diagnostic-chart-header">
+        <div class="diagnostic-chart-title-group">
+          <span class="diagnostic-accent-bar blue-bar"></span>
+          <mat-icon class="diagnostic-chart-icon material-symbols-outlined" aria-hidden="true">browse_activity</mat-icon>
+          <h2 id="activity-traces-title" class="diagnostic-chart-title">Volume des opérations</h2>
           <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: activityChart}"></ng-container>
         </div>
-        <div class="kpi-chart-header-end">
-          <span class="kpi-chart-badge database" *ngIf="isLoadingDatabaseInfo" matTooltip="Chargement...">...</span>
-          <button type="button" class="kpi-chart-badge database" *ngIf="!isLoadingDatabaseInfo" (click)="openDatabaseInfo()" matTooltip="Nom du schéma : {{ schemaName }}&#10;Volume : {{ schemaSizeMb }}&#10;Volume de la base : {{ databaseSizeMb }}">Stockage : {{ databaseRatio }}</button>
+        <div class="diagnostic-chart-header-end">
+          <span class="diagnostic-chart-badge database" *ngIf="isLoadingDatabaseInfo" matTooltip="Chargement...">...</span>
+          <button type="button" class="diagnostic-chart-badge database" *ngIf="!isLoadingDatabaseInfo" (click)="openDatabaseInfo()" matTooltip="Nom du schéma : {{ schemaName }}&#10;Volume : {{ schemaSizeMb }}&#10;Volume de la base : {{ databaseSizeMb }}">Stockage : {{ databaseRatio }}</button>
           <organizer-button
             [config]="activityChart.organizer.config"
             [state]="activityChart.organizer.state"
@@ -44,10 +44,7 @@
           </organizer-button>
         </div>
       </div>
-      <div class="kpi-chart-subheader">
-        <span class="kpi-chart-unit" *ngIf="activityChart.subheader as label">{{ label }}</span>
-      </div>
-      <div class="kpi-chart-body chart-body-with-organizer">
+      <div class="diagnostic-chart-body chart-body-with-organizer">
         <slice-panel
           *ngIf="activityChart.slice"
           [sliceConfigs]="activityChart.slice.sliceConfigs"
@@ -64,15 +61,15 @@
       </div>
     </section>
 
-    <section class="kpi-chart-card" aria-labelledby="activity-sequence-loss-title">
-      <div class="kpi-chart-header">
-        <div class="kpi-chart-title-group">
-          <span class="kpi-accent-bar orange-bar"></span>
-          <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">sync_problem</mat-icon>
-          <h2 id="activity-sequence-loss-title" class="kpi-chart-title">Indisponibilité</h2>
+    <section class="diagnostic-chart-card" aria-labelledby="activity-sequence-loss-title">
+      <div class="diagnostic-chart-header">
+        <div class="diagnostic-chart-title-group">
+          <span class="diagnostic-accent-bar orange-bar"></span>
+          <mat-icon class="diagnostic-chart-icon material-symbols-outlined" aria-hidden="true">sync_problem</mat-icon>
+          <h2 id="activity-sequence-loss-title" class="diagnostic-chart-title">Indisponibilité</h2>
           <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: sequenceLossChart}"></ng-container>
         </div>
-        <div class="kpi-chart-header-end">
+        <div class="diagnostic-chart-header-end">
           <organizer-button
             [config]="sequenceLossChart.organizer.config"
             [state]="sequenceLossChart.organizer.state"
@@ -82,10 +79,7 @@
           </organizer-button>
         </div>
       </div>
-      <div class="kpi-chart-subheader">
-        <span class="kpi-chart-unit" *ngIf="sequenceLossChart.subheader as label">{{ label }}</span>
-      </div>
-      <div class="kpi-chart-body chart-body-with-organizer">
+      <div class="diagnostic-chart-body chart-body-with-organizer">
         <slice-panel
           *ngIf="sequenceLossChart.slice"
           [sliceConfigs]="sequenceLossChart.slice.sliceConfigs"
@@ -104,11 +98,11 @@
   </div>
 
   <section class="activity-reports" aria-labelledby="activity-reports-title">
-    <div class="kpi-chart-header">
-      <div class="kpi-chart-title-group">
-        <span class="kpi-accent-bar orange-bar"></span>
-        <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">bug_report</mat-icon>
-        <h2 id="activity-reports-title" class="kpi-chart-title">Anomalies</h2>
+    <div class="diagnostic-chart-header">
+      <div class="diagnostic-chart-title-group">
+        <span class="diagnostic-accent-bar orange-bar"></span>
+        <mat-icon class="diagnostic-chart-icon material-symbols-outlined" aria-hidden="true">bug_report</mat-icon>
+        <h2 id="activity-reports-title" class="diagnostic-chart-title">Anomalies</h2>
       </div>
     </div>
         <div class="tabs-container">
@@ -161,15 +155,15 @@
 </section>
 
 <ng-template #breadcrumb let-chart>
-  <nav class="kpi-breadcrumb" *ngIf="chart.groupLabel || chart.stackLabel">
+  <nav class="diagnostic-breadcrumb" *ngIf="chart.groupLabel || chart.stackLabel">
     <ng-container *ngIf="chart.groupLabel">
-      <span class="kpi-breadcrumb-label">Affiché par:</span>
-      <span class="kpi-breadcrumb-item teal">{{ chart.groupLabel }}</span>
+        <span class="diagnostic-breadcrumb-label">Affiché par:</span>
+        <span class="diagnostic-breadcrumb-item teal">{{ chart.groupLabel }}</span>
     </ng-container>
     <ng-container *ngIf="chart.stackLabel">
-      <span class="kpi-breadcrumb-sep">·</span>
-      <span class="kpi-breadcrumb-label">{{ chart.stackBreadcrumbLabel }}</span>
-      <span class="kpi-breadcrumb-item purple">{{ chart.stackLabel }}</span>
+        <span class="diagnostic-breadcrumb-sep">·</span>
+        <span class="diagnostic-breadcrumb-label">{{ chart.stackBreadcrumbLabel }}</span>
+        <span class="diagnostic-breadcrumb-item purple">{{ chart.stackLabel }}</span>
     </ng-container>
   </nav>
 </ng-template>

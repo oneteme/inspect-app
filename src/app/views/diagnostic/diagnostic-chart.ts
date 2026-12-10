@@ -114,10 +114,6 @@ export class DiagnosticChart {
     this.fetch();
   }
 
-  get subheader(): string {
-    return this.selectedIndicator()?.menu?.label ?? '';
-  }
-
   get groupLabel(): string {
     return this.repartition.chartConfig?.groups?.items?.find(g => g.selected)?.menu?.label || '';
   }
