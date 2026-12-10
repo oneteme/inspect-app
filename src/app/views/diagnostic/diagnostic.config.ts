@@ -69,11 +69,12 @@ const stacks = (column: ColumnResolver): ChartSection => withMenuIcons(DIAGNOSTI
   }))
 });
 
-// Indicateur unique : il trace toutes les séries du graphique, sans apparaître dans le menu Axe Y.
-const indicator = (label: string, column: ColumnResolver): ChartItem<IndicatorExtra> => ({
-  key: 'all',
+// Indicateur porteur d'une seule série : il est un champ de l'axe Y à part entier, activable avec les autres (multi).
+const indicator = (key: string, label: string, column: ColumnResolver, series: string): ChartItem<IndicatorExtra> => ({
+  key,
   selected: true,
-  hidden: true,
+  multi: true,
+  series: [series],
   menu: {label},
   jquery: {
     value: (s: string) => s,
@@ -97,7 +98,10 @@ export const ACTIVITY_CHART_CONFIG = (groupedBy: string): ChartConfig => chart(
     serie('traceCount', 'Opérations finalisées', 'trace_count.sum'),
     serie('pending', 'Opérations en cours', 'pending.sum')
   ],
-  [indicator('Opérations', TRACE_COLUMN)],
+  [
+    indicator('activity_finalized', 'Opérations finalisées', TRACE_COLUMN, 'traceCount'),
+    indicator('activity_pending', 'Opérations en cours', TRACE_COLUMN, 'pending')
+  ],
   TRACE_COLUMN, groupedBy, '');
 
 // Indisponibilité : ruptures de séquence et échecs de connexion déduits de chaque trace d'instance (cf. SEQUENCE_LOSS_CTE_COLUMNS).
@@ -106,5 +110,8 @@ export const SEQUENCE_LOSS_CHART_CONFIG = (groupedBy: string): ChartConfig => ch
     serie('seq', 'Ruptures d\'envoi', 'v1.sequence.minus(v1.prev_seq).minus(1)', '#6366f1'),
     serie('atm', 'Échecs de connexion', 'v1.attempts.minus(1)', '#f59e0b')
   ],
-  [indicator('Ruptures envoi / Échecs', SEQUENCE_LOSS_COLUMN)],
+  [
+    indicator('sequence_loss', 'Ruptures d\'envoi', SEQUENCE_LOSS_COLUMN, 'seq'),
+    indicator('sequence_attempts', 'Échecs de connexion', SEQUENCE_LOSS_COLUMN, 'atm')
+  ],
   SEQUENCE_LOSS_COLUMN, groupedBy, 'v1.');

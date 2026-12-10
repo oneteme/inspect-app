@@ -47,7 +47,6 @@ export const REST_VOLUMETRY_CHART_CONFIG = (groupedBy: string, filterGroupedBy: 
     items: [{
       key: 'size_out',
       selected: true,
-      hidden: true,
       menu: {
         label: '↑'
       },
@@ -58,7 +57,6 @@ export const REST_VOLUMETRY_CHART_CONFIG = (groupedBy: string, filterGroupedBy: 
     }, {
       key: 'size_in',
       selected: true,
-      hidden: true,
       menu: {
         label: '↓'
       },

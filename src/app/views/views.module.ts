@@ -47,7 +47,6 @@ import {RequestKpiView} from "./kpi/request/request-kpi.view";
 import {RestComponent as RequestRestComponent} from "./kpi/request/rest/rest.component";
 import {RestComponent as SessionRestComponent} from "./kpi/session/rest/rest.component";
 import {StatusChartComponent} from "./kpi/_component/status-chart/status-chart.component";
-import {VolumetryChartComponent} from "./kpi/_component/volumetry-chart/volumetry-chart.component";
 import {ChartMenuComponent} from "./kpi/_component/chart-menu/chart-menu.component";
 import {LatencyChartComponent} from "./kpi/_component/latency-chart/latency-chart.component";
 import {TableComponent} from "@oneteme/jquery-table";
@@ -129,7 +128,6 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     LdapComponent,
     SmtpComponent,
     StatusChartComponent,
-    VolumetryChartComponent,
     LatencyChartComponent,
     ChartMenuComponent,
     SessionKpiView,

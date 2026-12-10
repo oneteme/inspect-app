@@ -1,6 +1,6 @@
 import {Component, inject, Input, ViewChild} from "@angular/core";
 import {QueryParams} from "../../../../model/conf.model";
-import {finalize, forkJoin, Observable, of} from "rxjs";
+import {finalize, Observable, of} from "rxjs";
 import {buildFilterSelections, toFilterValues,
   AUDIENCE_CHART_CONFIG,
   ChartConfig,
@@ -16,7 +16,8 @@ import {buildFilterSelections, toFilterValues,
   volumetryChart,
   volumetryParts,
   volumetryYAliases,
-  volumetrySubheaderLabel
+  volumetrySubheaderLabel,
+  VolumetryRowCache
 } from "../../kpi.config";
 import {STATUS_CHART_PROVIDER_BASE, AUDIENCE_CHART_PROVIDER_BASE} from "../../kpi.constants";
 import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
@@ -115,6 +116,7 @@ export class RestComponent {
   $volumetryOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
   $volumetrySlice: OrganizerSliceState | null = null;
   $volumetryFilterValues: Record<string, string[]> = {};
+  private readonly $volumetryRows = new VolumetryRowCache();
   $volumetryDisplayUnit = '';
 
   $audienceRepartition: Partial<{data: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true };
@@ -386,7 +388,7 @@ export class RestComponent {
 
     this.$volumetryRepartition.loading = true;
     this.$volumetryRepartition.data = [];
-    forkJoin(parts.map(({indicator, series, stack}) => this._restSessionService.getSizeCustom({ series, indicator, group: grp, stack }, filters)))
+    this.$volumetryRows.load(parts, JSON.stringify({filters, group: grp?.key}), ({indicator, series, stack}) => this._restSessionService.getSizeCustom({ series, indicator, group: grp, stack }, filters))
     .pipe(finalize(() => this.$volumetryRepartition.loading = false))
     .subscribe(results => {
       const rowSets = results.map(data => grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start)
@@ -400,6 +402,7 @@ export class RestComponent {
       this.$volumetryRepartition.chartProvider = {
         ...this.STATUS_CHART_PROVIDER_BASE,
         series: chart.series,
+        yUnit: unit,
         optionsByType: lineTypeOptions(chart.series)
       } as ChartProvider<string, number>;
     });

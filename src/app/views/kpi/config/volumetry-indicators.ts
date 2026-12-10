@@ -1,3 +1,4 @@
+import {forkJoin, Observable, of, tap} from "rxjs";
 import {SIZE_TRANCHE} from "./colors";
 import {SIZE_UNIT} from "./common";
 import {buildSeries, pivotByStack} from "./series";
@@ -55,6 +56,7 @@ const sizeIndicator = (
   selected: key === 'sum' && (multi || direction === DIRECTIONS[0]),
   ...(multi ? {multi: true} : {}),
   group: direction.label,
+  series: direction.series,
   unit: SIZE_UNIT,
   menu: {
     label
@@ -65,7 +67,6 @@ const sizeIndicator = (
     buildName: (serie) => `${name}${serieSuffix(multi, serie)}`
   },
   extra: {
-    series: direction.series,
     stacks: trancheStack(name, multi),
     cumulative: key === 'sum'
   }
@@ -85,7 +86,7 @@ export const VOLUMETRY_INDICATORS = (options: VolumetryOptions = {}): ChartSecti
 
 /** Séries tracées pour l'indicateur sélectionné (toutes si l'indicateur ne restreint pas). */
 export function volumetrySeries(series: ChartItem[], indicator: ChartItem<IndicatorExtra>): ChartItem[] {
-  const keys = indicator?.extra?.series;
+  const keys = indicator?.series;
   return keys ? series.filter(s => keys.includes(s.key)) : series;
 }
 
@@ -102,9 +103,37 @@ export function volumetryParts(chartConfig: ChartConfig): VolumetryPart[] {
   const indicators = selected.some(i => i.multi) ? selected : selected.slice(0, 1);
   return indicators.map(indicator => ({
     indicator,
-    series: volumetrySeries(chartConfig.series.items, indicator),
+    series: volumetrySeries(chartConfig.series.items.filter(s => s.selected), indicator),
     stack: indicator.extra?.stacks?.items?.find(s => s.selected)
   }));
+}
+
+const volumetryPartKey = ({indicator, series, stack}: VolumetryPart): string =>
+  [indicator.key, ...series.map(s => s.key), stack?.key ?? ''].join('|');
+
+/**
+ * Lignes déjà demandées par indicateur pour un même contexte (période, filtres, groupe) :
+ * un indicateur Y activé ne relance que ses propres requêtes.
+ */
+export class VolumetryRowCache {
+  private context?: string;
+  private readonly rows = new Map<string, any[]>();
+
+  load(parts: VolumetryPart[], context: string, fetchPart: (part: VolumetryPart) => Observable<any[]>): Observable<any[][]> {
+    if (context !== this.context) {
+      this.context = context;
+      this.rows.clear();
+    }
+    return forkJoin(parts.map(part => {
+      const key = volumetryPartKey(part);
+      const cached = this.rows.get(key);
+      if (cached) return of(cached);
+      // Une réponse d'un ancien contexte n'est pas mise en cache.
+      return fetchPart(part).pipe(tap(rows => {
+        if (context === this.context) this.rows.set(key, rows);
+      }));
+    }));
+  }
 }
 
 /** Fusionne les lignes de plusieurs indicateurs sur une même clé : les colonnes de chacun se complètent. */

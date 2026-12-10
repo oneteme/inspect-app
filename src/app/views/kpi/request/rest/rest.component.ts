@@ -3,8 +3,8 @@ import {DatePipe} from "@angular/common";
 import {ChartComponent, selectBestScale} from "@oneteme/jquery-echarts";
 import {QueryParams} from "../../../../model/conf.model";
 import {RestRequestService} from "../../../../service/jquery/rest-request.service";
-import {finalize, forkJoin, Observable, of} from "rxjs";
-import {buildSeries,ChartConfig,buildFilterSelections,toFilterValues,pivotByStack,lineTypeOptions,formatTrancheRows,volumetryChart,volumetryParts,volumetryYAliases,volumetrySubheaderLabel,AUDIENCE_CHART_CONFIG,REST_FILTERS_CONFIG,REST_GROUPS_CONFIG,REST_LATENCY_CHART_CONFIG,REST_PERFORMANCE_CHART_CONFIG,REST_STATUS_CHART_CONFIG,REST_VOLUMETRY_CHART_CONFIG} from "./../../kpi.config";
+import {finalize, Observable, of} from "rxjs";
+import {buildSeries,ChartConfig,buildFilterSelections,toFilterValues,pivotByStack,lineTypeOptions,formatTrancheRows,volumetryChart,volumetryParts,volumetryYAliases,volumetrySubheaderLabel,VolumetryRowCache,AUDIENCE_CHART_CONFIG,REST_FILTERS_CONFIG,REST_GROUPS_CONFIG,REST_LATENCY_CHART_CONFIG,REST_PERFORMANCE_CHART_CONFIG,REST_STATUS_CHART_CONFIG,REST_VOLUMETRY_CHART_CONFIG} from "./../../kpi.config";
 import {formatChartDates, periodManagement, PeriodGranularities, resolvePeriodSliceDisplay, resolveViewGranularity, volumeSubtitle} from "../../../../shared/util";
 import {ChartProvider, field, buildPeriodOptions, remapSliceKeys} from "@oneteme/jquery-core";
 import {OrganizerChartBinding, OrganizerChartBridgeOptions, OrganizerConfig, OrganizerButtonEvent, OrganizerSliceState, OrganizerState, OrganizerXOption, buildOrganizerChartBinding, handleOrganizerChartEvent} from "@oneteme/jquery-organizer";
@@ -65,6 +65,7 @@ export class RestComponent {
   $volumetryOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
   $volumetrySlice: OrganizerSliceState | null = null;
   $volumetryFilterValues: Record<string, string[]> = {};
+  private readonly $volumetryRows = new VolumetryRowCache();
   $volumetryDisplayUnit = '';
 
   $latencyRepartition: Partial<{data: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true };
@@ -413,7 +414,7 @@ export class RestComponent {
 
     this.$volumetryRepartition.loading = true;
     this.$volumetryRepartition.data = [];
-    forkJoin(parts.map(({indicator, series, stack}) => this._httpRequestService.getSizeCustom({ series, indicator, group: grp, stack }, filters)))
+    this.$volumetryRows.load(parts, JSON.stringify({filters, group: grp?.key}), ({indicator, series, stack}) => this._httpRequestService.getSizeCustom({ series, indicator, group: grp, stack }, filters))
     .pipe(finalize(() => this.$volumetryRepartition.loading = false))
     .subscribe(results => {
       const rowSets = results.map(data => grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start)

@@ -15,13 +15,12 @@ import {InstanceTraceService, DiagnosticChartRequest, DiagnosticFilters} from ".
 import {activityPeriodManagement, formatChartDates, PeriodGranularities, resolvePeriodSliceDisplay, resolveViewGranularity} from "../../shared/util";
 import {
   buildFilterSelections,
-  buildSeries,
   ChartConfig,
   ChartItem,
   lineTypeOptions,
-  pivotByStack,
   toFilterValues,
-  volumetrySeries
+  volumetryChart,
+  volumetryParts
 } from "../kpi/kpi.config";
 import {STATUS_CHART_PROVIDER_BASE} from "../kpi/kpi.constants";
 import {kpiStackBreadcrumbLabel, withKpiChartTypes} from "../kpi/kpi-chart-type";
@@ -54,7 +53,7 @@ export class DiagnosticChart {
 
   private filterValues: Record<string, string[]> = {};
   private granularity: PeriodGranularities = {axis: '', filter: ''};
-  private loaded?: {data: any[], indicator: ChartItem | undefined, group: ChartItem | undefined, stack: ChartItem | undefined};
+  private loaded?: {data: any[], group: ChartItem | undefined, stack: ChartItem | undefined, config: ChartConfig};
   private subscription?: Subscription;
 
   constructor(
@@ -95,9 +94,9 @@ export class DiagnosticChart {
     }
     const result = handleOrganizerChartEvent(event, this.repartition.chartConfig, this.organizer, this.organizerOptions());
     this.organizer = withKpiChartTypes(result.binding, this.chartType);
-    if (result.shouldRefetch) {
+    if (result.shouldRefetch && !this.keepsLoadedRows(event)) {
       this.fetch();
-    } else if (event.type === 'seriesToggled') {
+    } else if (result.shouldRefetch || event.type === 'seriesToggled') {
       this.render();
     }
   }
@@ -123,29 +122,25 @@ export class DiagnosticChart {
   }
 
   get stackLabel(): string {
-    return this.selectedIndicator()?.extra?.stacks?.items?.find(s => s.selected)?.menu?.label || '';
+    return volumetryParts(this.repartition.chartConfig)[0]?.stack?.menu?.label || '';
   }
 
   get stackBreadcrumbLabel(): string {
     return kpiStackBreadcrumbLabel(this.organizer.state);
   }
 
-  private selectedIndicator() {
-    return this.repartition.chartConfig?.indicators?.items?.find(i => i.selected);
-  }
-
   private fetch(): void {
     const cfg = this.repartition.chartConfig;
-    const indicator = this.selectedIndicator();
+    const parts = volumetryParts(cfg);
     const group = cfg.groups.items.find(g => g.selected);
-    const stack = indicator?.extra?.stacks?.items?.find(s => s.selected);
+    // Une seule requête couvre toutes les séries : les indicateurs partagent la même colonne, donc la même tranche.
+    const stack = parts[0]?.stack;
     const {start} = this.context.filters();
 
     this.subscription?.unsubscribe();
     this.repartition.loading = true;
     this.repartition.data = [];
-    // Toutes les séries sont demandées au serveur ; l'indicateur choisi restreint seulement celles qui sont tracées.
-    this.subscription = this.definition.fetch(this.service, {series: cfg.series.items, indicator, group, stack}, {
+    this.subscription = this.definition.fetch(this.service, {series: cfg.series.items, indicator: parts[0]?.indicator, group, stack}, {
       ...this.context.filters(),
       selections: buildFilterSelections(cfg, this.filterValues)
     }).pipe(
@@ -153,25 +148,36 @@ export class DiagnosticChart {
     ).subscribe({
       next: rows => {
         const data = group?.key === 'date' ? formatChartDates(rows, this.granularity.axis, undefined, start) : rows;
-        this.loaded = {data, indicator, group, stack};
+        this.loaded = {data, group, stack, config: cfg};
         this.render();
       },
       error: () => this.repartition.data = []
     });
   }
 
-  /** Trace les séries sélectionnées à partir des lignes déjà chargées, sans nouvelle requête. */
+  /** Un changement d'indicateur Y n'exige pas de requête tant que groupe, pile et configuration sont inchangés : toutes les séries sont déjà chargées. */
+  private keepsLoadedRows(event: OrganizerButtonEvent): boolean {
+    const cfg = this.repartition.chartConfig;
+    if (event.type !== 'ySelected' || !this.loaded || this.repartition.loading || this.loaded.config !== cfg) return false;
+    const group = cfg.groups.items.find(g => g.selected);
+    const stack = volumetryParts(cfg)[0]?.stack;
+    return group?.key === this.loaded.group?.key && stack?.key === this.loaded.stack?.key;
+  }
+
+  /** Trace les indicateurs sélectionnés à partir des lignes déjà chargées, sans nouvelle requête. */
   private render(): void {
     if (!this.loaded) return;
     const cfg = this.repartition.chartConfig;
-    const {data, indicator, group, stack} = this.loaded;
-    const series = volumetrySeries(cfg.series.items.filter(s => s.selected), indicator);
-    const chartSeries = buildSeries(series, indicator, group, stack, data, cfg.stacked);
-    this.repartition.data = stack ? pivotByStack(series, indicator, group, stack, data) : data;
+    const {data, group} = this.loaded;
+    const parts = volumetryParts(cfg);
+    const chart = group && parts.length
+      ? volumetryChart(parts, parts.map(() => data), group, cfg.stacked)
+      : {data: [], series: []};
+    this.repartition.data = chart.data;
     this.repartition.chartProvider = {
       ...this.providerBase(),
-      series: chartSeries,
-      optionsByType: this.lineOptions(chartSeries)
+      series: chart.series,
+      optionsByType: this.lineOptions(chart.series)
     } as ChartProvider<string, number>;
   }
 

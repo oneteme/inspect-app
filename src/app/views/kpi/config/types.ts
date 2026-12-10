@@ -16,6 +16,7 @@ export interface ChartItem<TExtra = {}> {
   group?: string;  // regroupement indicateurs ex "Durées"
   implicit?: boolean;  // pile portée par l'indicateur seul : appliquée aux séries, absente de X et « Grouper par »
   hidden?: boolean;  // indicateur absent du menu Axe Y (il reste celui tracé)
+  series?: string[];  // clés des séries rattachées à cet indicateur : une case par série dans son sous-menu Axe Y (absent = aucune)
   multi?: boolean;  // plusieurs agrégats actifs à la fois, un par groupe (ex. « Appels sortants » et « Appels entrants »)
   submenu?: SubmenuConfig;  // sous-menu commun dans « Grouper par » / « Filtrer par »
   unit?: string | UnitConfig;  // unité simple ('ms', 'o', '%') ou config dynamique avec auto-scaling
@@ -35,7 +36,6 @@ export interface ChartFilterSelection {
 
 export interface IndicatorExtra {
   stacks?: ChartSection;  // stacks disponibles pour cet indicateur
-  series?: string[];  // clés des séries tracées pour cet indicateur (toutes si absent)
   cumulative?: boolean;  // false : les valeurs ne s'additionnent pas (min, max, moyenne), pas d'empilement
 }
 
