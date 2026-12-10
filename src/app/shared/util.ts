@@ -302,9 +302,12 @@ const SERVER_GROUP_BY_PERIOD_OPTION: Record<string, string> = {
     monthDayHour: 'dateHour',
 };
 
-/** Granularité serveur (groupedBy) correspondant à une variante choisie ; « Automatique » suit la période. */
-export function resolvePeriodGranularity(optionId: string | undefined, start: Date, end: Date): string {
-    if (!optionId || optionId === PERIOD_AUTO_OPTION_ID) return periodManagement(start, end);
+/** Choix de la granularité « Automatique » à partir de la période. */
+export type AutoPeriodResolver = (start: Date, end: Date) => string;
+
+/** Granularité serveur (groupedBy) correspondant à une variante choisie ; « Automatique » suit la période (`auto`, `periodManagement` par défaut). */
+export function resolvePeriodGranularity(optionId: string | undefined, start: Date, end: Date, auto: AutoPeriodResolver = periodManagement): string {
+    if (!optionId || optionId === PERIOD_AUTO_OPTION_ID) return auto(start, end);
     return SERVER_GROUP_BY_PERIOD_OPTION[optionId] ?? optionId;
 }
 
@@ -323,13 +326,13 @@ export interface PeriodGranularityState {
 }
 
 /** Chaque menu garde sa propre variante ; une variante non choisie vaut « Automatique ». */
-export function resolvePeriodGranularities(state: PeriodGranularityState, start: Date, end: Date): PeriodGranularities {
+export function resolvePeriodGranularities(state: PeriodGranularityState, start: Date, end: Date, auto: AutoPeriodResolver = periodManagement): PeriodGranularities {
     const axisIsDate = state.selectedX === 'date' || state.selectedGroupBy === 'date';
     const axisOption = state.selectedX === 'date'
         ? state.selectedXOption
         : (state.selectedGroupBy === 'date' ? state.selectedGroupByOption : undefined);
-    const axis = resolvePeriodGranularity(axisOption, start, end);
-    const filter = resolvePeriodGranularity(state.selectedSliceOptions?.['date'], start, end);
+    const axis = resolvePeriodGranularity(axisOption, start, end, auto);
+    const filter = resolvePeriodGranularity(state.selectedSliceOptions?.['date'], start, end, auto);
     // Le filtre Date→Heure reste en couples jour/heure (cf. dateHourCriteria) ; un axe Date en « Automatique » suit ce bucket composite.
     const promoteAxis = axisIsDate && axis === 'hour' && filter === 'dateHour';
     return { axis: promoteAxis ? 'dateHour' : axis, filter };
@@ -364,8 +367,8 @@ export function buildPeriodSliceDisplay(groupedBy: string, from?: Date): { forma
 }
 
 /** Renvoie `current` à l'identique si la granularité n'a pas changé, pour éviter de reconstruire le graphique. */
-export function resolveViewGranularity(state: PeriodGranularityState, current: PeriodGranularities, start: Date, end: Date): PeriodGranularities {
-    const next = resolvePeriodGranularities(state, start, end);
+export function resolveViewGranularity(state: PeriodGranularityState, current: PeriodGranularities, start: Date, end: Date, auto: AutoPeriodResolver = periodManagement): PeriodGranularities {
+    const next = resolvePeriodGranularities(state, start, end, auto);
     return next.axis === current.axis && next.filter === current.filter ? current : next;
 }
 
@@ -532,4 +535,24 @@ export function equalArraysOrString(a: string | string[], b: string | string[]) 
         return aSorted.every((val, index) => bSorted[index] === val);
     }
     return a === b;
+}
+
+export function convertScheduleInterval(interval: number | string): string {
+    if (typeof interval === 'number') {
+        return String(interval);
+    }
+
+    const match = /^(-)?P(?=\d|T\d)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:[.,]\d+)?)S)?)?$/.exec(interval);
+
+    if (!match) {
+        throw new Error(`Durée invalide : ${interval}`);
+    }
+
+    const seconds =
+     Number(match[2] ?? 0) * 86400 +
+     Number(match[3] ?? 0) * 3600 +
+     Number(match[4] ?? 0) * 60 +
+     Number((match[5] ?? '0').replace(',', '.'));
+
+    return String(match[1] ? -seconds : seconds);
 }

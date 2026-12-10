@@ -19,17 +19,10 @@ export class EventSessionService {
     constructor(private http: HttpClient) {
     }
 
-    getUserActionsByUser(user: string, date: Date, offset?: number, limit?: number): Observable<AnalyticDto[]> {
+    getUserActionsByInstance(instanceId: string, date: Date, end: Date, offset?: number, limit?: number): Observable<AnalyticDto[]> {
         let params: any = {
-            'date': date.toISOString()
-        }
-        if(offset) params['offset'] = offset;
-        if(limit) params['limit'] = limit;
-        return this.http.get<AnalyticDto[]>(`${this.server}/session/user/${user}/action`, { params: params });
-    }
-    getUserActionsByInstance(instanceId: string, date: Date, offset?: number, limit?: number): Observable<AnalyticDto[]> {
-        let params: any = {
-            'date': date.toISOString()
+            'date': date.toISOString(),
+            'end': end.toISOString()
         }
         if(offset) params['offset'] = offset;
         if(limit) params['limit'] = limit;

@@ -50,7 +50,6 @@ export class RequestKpiView implements OnInit, OnDestroy {
     { value: 'SERVER', label: 'Backend to backend' },
     { value: 'CLIENT', label: 'Frontend to backend' }
   ];
-  readonly DEFAULT_INSTANCE_TYPE = 'SERVER';
   hostSubscription: Subscription;
   params: Partial<{type: 'jdbc' | 'ftp' | 'smtp' | 'ldap' | 'rest', queryParams: QueryParams}> = {};
   serviceType: { [key: string]: {service : RestRequestService | DatabaseRequestService | FtpRequestService | SmtpRequestService | LdapRequestService }  } =

@@ -1,14 +1,14 @@
 import {DecimalPipe} from '@angular/common';
-import {Component, inject, OnDestroy} from '@angular/core';
+import {Component, inject, OnDestroy, ViewChild} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {ActivatedRoute} from '@angular/router';
 import {MatDialog} from '@angular/material/dialog';
-import {ChartProvider, field} from '@oneteme/jquery-core';
 import {TableProvider} from '@oneteme/jquery-table';
+import {ChartComponent} from '@oneteme/jquery-echarts';
 import {catchError, EMPTY, finalize, merge, Subject, switchMap, takeUntil, tap} from 'rxjs';
 import {LogEntry} from '../../model/trace.model';
 import {LogEntryService} from '../../service/jquery/log-entry.service';
-import {InstanceTraceService, SequenceLossEvent} from '../../service/jquery/instance-trace.service';
+import {InstanceTraceService} from '../../service/jquery/instance-trace.service';
 import {PageTitleService} from '../../service/page-title.service';
 import {InstanceService} from '../../service/jquery/instance.service';
 import {
@@ -19,24 +19,13 @@ import {LOG_TABLE_CONFIG, LOG_SYSTEM_TABLE_CONFIG} from '../../shared/_component
 import {app} from '../../../environments/environment';
 import {getDefaultRelativePeriod} from '../../shared/period-filter';
 import {IPeriod, IStep, IStepFrom, QueryParams} from '../../model/conf.model';
-import {ActivityPeriodGroup, activityPeriodManagement, parseSizeToBytes} from '../../shared/util';
+import {parseSizeToBytes} from '../../shared/util';
 import {DatabaseInfo} from "../../model/request.model";
 import {DatabaseRequestService} from "../../service/jquery/database-request.service";
 import {TabData} from "../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {EnvRouter} from "../../service/router.service";
-
-interface PeriodTraceRow {
-  date: string | number;
-  year?: string | number;
-  traceCount: number | null;
-  pending: number | null;
-}
-
-interface SequenceLossRow {
-  date: string;
-  seq: number;
-  atm: number;
-}
+import {DiagnosticChart, DiagnosticChartContext} from './diagnostic-chart';
+import {ACTIVITY_CHART_CONFIG, SEQUENCE_LOSS_CHART_CONFIG} from './diagnostic.config';
 
 @Component({
   templateUrl: './diagnostic.view.html',
@@ -55,6 +44,9 @@ export class DiagnosticView implements OnDestroy {
   private readonly _dialog = inject(MatDialog);
   private readonly _destroy$ = new Subject<void>();
 
+  @ViewChild('activityChartRef') private readonly _activityChartRef: ChartComponent<any, any>;
+  @ViewChild('sequenceLossChartRef') private readonly _sequenceLossChartRef: ChartComponent<any, any>;
+
   readonly anomalyAppTabConfig: TableProvider<LogEntry> = LOG_TABLE_CONFIG;
   readonly anomalySystemTabConfig: TableProvider<LogEntry> = LOG_SYSTEM_TABLE_CONFIG;
   readonly anomalyTabs: TabData[] = [
@@ -71,15 +63,9 @@ export class DiagnosticView implements OnDestroy {
   appNames: string[] = [];
   isLoadingApps = false;
   params: Partial<QueryParams> = {};
-  groupedBy: ActivityPeriodGroup = 'hourMinute';
-  instanceTraceByPeriod: PeriodTraceRow[] = [];
-  sequenceLossData: SequenceLossRow[] = [];
   logEntryByPeriod: LogEntry[] = [];
   logSystemByPeriod: LogEntry[] = [];
-  traceStat = 0;
   isLoading = false;
-  isLoadingTrace = false;
-  isLoadingSequenceLosses = false;
   isLoadingLogs = false;
 
   databaseInfo: DatabaseInfo | null = null;
@@ -92,59 +78,20 @@ export class DiagnosticView implements OnDestroy {
   databaseRatio = '...';
   selectedTabIndex: number = 0;
 
-  readonly USAGE_INSTANCE_TRACE_BY_PERIOD_LINE: ChartProvider<string, number> = {
-    height: 335,
-    group: 'sync',
-    groupSync: ['tooltip', 'datazoom'],
-    stacked: false,
-    ytitle: '',
-    series: [
-      {data: {x: field('date'), y: field('traceCount')}, name: 'Opérations finalisées'},
-      {data: {x: field('date'), y: field('pending')}, name: 'Opérations en cours'}
-    ],
-    options: {
-      animation: false,
-      dataZoom: [{type: 'inside', xAxisIndex: 0}],
-      xAxis: {axisLabel: {hideOverlap: true, rotate: 45}},
-      yAxis: {axisLabel: {formatter: (value: number) => this._decimalPipe.transform(value)}},
-      // Marqueurs visibles : une seule période (ex. une journée) reste affichée sur la courbe
-      series: [{symbolSize: 6}, {symbolSize: 6}]
-    }
-  };
+  readonly activityChart = new DiagnosticChart({
+    name: 'activity',
+    chartType: 'line',
+    createConfig: ACTIVITY_CHART_CONFIG,
+    // « Opérations en cours » est un arriéré : cumulé dans le temps, sinon c'est la variation nette par période
+    fetch: (service, request, filters) => service.getActivityCustom(request, {...filters, cumulative: ['pending']})
+  }, this.chartContext(() => this._activityChartRef), this._instanceTraceService);
 
-  readonly SEQUENCE_LOSS_BAR: ChartProvider<string, number> = {
-    height: 335,
-    series: [
-      {data: {x: field('date'), y: field('seq')}, name: 'Ruptures d\'envoi '},
-      {data: {x: field('date'), y: field('atm')}, name: 'Échecs de connexion'}
-    ],
-    options: {
-      animation: false,
-      xAxis: {type: 'category', name: 'Période', axisLabel: {hideOverlap: true, rotate: 45}},
-      yAxis: {
-        type: 'value',
-        name: 'Nombre',
-        minInterval: 1,
-        axisLabel: {formatter: (value: number) => this._decimalPipe.transform(value)}
-      },
-      legend: {show: true},
-      series: [
-        {type: 'bar', itemStyle: {color: '#6366f1', borderRadius: [4, 4, 0, 0]}},
-        {type: 'bar', itemStyle: {color: '#f59e0b', borderRadius: [4, 4, 0, 0]}}
-      ],
-      tooltip: {
-        trigger: 'axis',
-        formatter: (params: any) => {
-          const item = Array.isArray(params) ? params[0] : params;
-          const period = String(item?.axisValue ?? item?.name ?? '');
-          const row = this.sequenceLossData.find(item => item.date === period);
-          return `Période : ${period || '—'}<br/>` +
-              `Ruptures d'envoi  : ${row?.seq ?? 0}<br/>` +
-              `Échecs de connexion : ${row?.atm ?? 0}`;
-        }
-      }
-    }
-  };
+  readonly sequenceLossChart = new DiagnosticChart({
+    name: 'sequence-loss',
+    chartType: 'column',
+    createConfig: SEQUENCE_LOSS_CHART_CONFIG,
+    fetch: (service, request, filters) => service.getSequenceLossCustom(request, filters)
+  }, this.chartContext(() => this._sequenceLossChartRef), this._instanceTraceService);
 
   constructor() {
     this._pageTitleService.set({icon: 'troubleshoot', iconOutlined: true, title: 'Diagnostic'});
@@ -169,38 +116,18 @@ export class DiagnosticView implements OnDestroy {
     this._route.queryParams.pipe(
         switchMap(queryParams => {
           this.params = new QueryParams(this.resolvePeriod(queryParams), queryParams.namespace || app.defaultNamespace, !queryParams.server ? [] : Array.isArray(queryParams.server) ? queryParams.server : [queryParams.server]);
-          this.groupedBy = activityPeriodManagement(this.params.period.start, this.params.period.end);
           this.formGroup.patchValue({
             range: {start: this.params.period.start, end: new Date(this.params.period.end.getFullYear(), this.params.period.end.getMonth(), this.params.period.end.getDate(), this.params.period.end.getHours(), this.params.period.end.getMinutes(), this.params.period.end.getSeconds(), this.params.period.end.getMilliseconds() - 1)},
             appName: this.params.appname
           }, {emitEvent: false});
           this.isLoadingApps = true;
           this.resetActivityData();
-          this.syncActivityChartCategories([]);
-          this.syncSequenceLossCategories();
+          this.activityChart.reset();
+          this.sequenceLossChart.reset();
           this.isLoading = true;
-          this.isLoadingTrace = true;
-          this.isLoadingSequenceLosses = true;
           this.isLoadingLogs = true;
 
           return merge(
-              this._instanceTraceService.getActivityByPeriod({...this.args, groupedBy: this.groupedBy}).pipe(
-                  tap(trace => {
-                    this.instanceTraceByPeriod = this.aggregateTraceByPeriod(trace);
-                    this.syncActivityChartCategories(this.instanceTraceByPeriod);
-                    this.traceStat = this.instanceTraceByPeriod.reduce((total, row) => total + (row.traceCount ?? 0), 0);
-                  }),
-                  catchError(() => EMPTY),
-                  finalize(() => this.isLoadingTrace = false)
-              ),
-              this._instanceTraceService.getSequenceLossesByPeriod({...this.args, groupedBy: this.groupedBy}).pipe(
-                  tap(sequenceLosses => {
-                    this.sequenceLossData = this.aggregateSequenceLossByPeriod(sequenceLosses);
-                    this.syncSequenceLossCategories();
-                  }),
-                  catchError(() => EMPTY),
-                  finalize(() => this.isLoadingSequenceLosses = false)
-              ),
               this._logEntryService.getActivityByPeriod(this.args).pipe(
                   tap(logs => {
                     this.logEntryByPeriod = logs;
@@ -233,6 +160,8 @@ export class DiagnosticView implements OnDestroy {
   ngOnDestroy(): void {
     this._destroy$.next();
     this._destroy$.complete();
+    this.activityChart.destroy();
+    this.sequenceLossChart.destroy();
     this._pageTitleService.clear();
   }
 
@@ -272,12 +201,9 @@ export class DiagnosticView implements OnDestroy {
 
   private resetActivityData(): void {
     this.appNames = [];
-    this.instanceTraceByPeriod = [];
-    this.sequenceLossData = [];
     this.logEntryByPeriod = [];
     this.logSystemByPeriod = [];
     this.syncAnomalyTabCounts();
-    this.traceStat = 0;
   }
 
   private syncAnomalyTabCounts(): void {
@@ -299,84 +225,16 @@ export class DiagnosticView implements OnDestroy {
     return period;
   }
 
-  private getChartCategories(rows: {date: string | number}[]): string[] {
-    // Conserver uniquement les dates reçues, dans l'ordre des résultats API.
-    return [...new Set(rows
-        .map(row => row.date)
-        .filter(date => date !== null && date !== undefined && String(date).trim() !== '')
-        .map(String))];
-  }
-
-  private finiteNumber(value: unknown): number {
-    const number = Number(value);
-    return Number.isFinite(number) ? number : 0;
-  }
-
-  private aggregateTraceByPeriod(rows: PeriodTraceRow[]): PeriodTraceRow[] {
-    const periods = new Map<string, PeriodTraceRow>();
-    rows.forEach(row => {
-      if (row.date === null || row.date === undefined || String(row.date).trim() === '') return;
-      const period = String(row.date);
-      const current = periods.get(period) ?? {date: period, traceCount: null, pending: null};
-      current.traceCount = (current.traceCount ?? 0) + this.finiteNumber(row.traceCount);
-      if (row.pending !== null && row.pending !== undefined) {
-        current.pending = (current.pending ?? 0) + this.finiteNumber(row.pending);
-      }
-      periods.set(period, current);
-    });
-    let cumulativePending = 0;
-    let hasPendingValue = false;
-    return [...periods.values()].map(row => {
-      if (row.pending !== null) {
-        cumulativePending += row.pending;
-        hasPendingValue = true;
-      }
-      return {...row, pending: hasPendingValue ? cumulativePending : null};
-    });
-  }
-
-  private aggregateSequenceLossByPeriod(events: SequenceLossEvent[]): SequenceLossRow[] {
-    const periods = new Map<string, SequenceLossRow>();
-    events.forEach(event => {
-      if (event.date === null || event.date === undefined || String(event.date).trim() === '') return;
-      // Une valeur négative correspond à un reset de séquence, pas à une perte
-      const seq = Math.max(0, this.finiteNumber(event.seq));
-      const atm = Math.max(0, this.finiteNumber(event.atm));
-      if (seq === 0 && atm === 0) return;
-      const period = String(event.date);
-      const current = periods.get(period) ?? {date: period, seq: 0, atm: 0};
-      current.seq += seq;
-      current.atm += atm;
-      periods.set(period, current);
-    });
-    return [...periods.values()];
-  }
-
-  private syncActivityChartCategories(rows: PeriodTraceRow[]): void {
-    const categories = this.getChartCategories(rows);
-    const xAxis = {type: 'category', data: categories};
-    this.USAGE_INSTANCE_TRACE_BY_PERIOD_LINE.series = [
-      {data: {x: field('date'), y: field('traceCount')}, name: 'Opérations finalisées'},
-      {data: {x: field('date'), y: field('pending')}, name: 'Opérations en cours'}
-    ];
-    this.USAGE_INSTANCE_TRACE_BY_PERIOD_LINE.options = {
-      ...this.USAGE_INSTANCE_TRACE_BY_PERIOD_LINE.options,
-      xAxis: {...(this.USAGE_INSTANCE_TRACE_BY_PERIOD_LINE.options?.xAxis as any), ...xAxis}
-    };
-  }
-
-
-  private syncSequenceLossCategories(): void {
-    this.SEQUENCE_LOSS_BAR.series = [
-      {data: {x: field('date'), y: field('seq')}, name: 'Ruptures d\'envoi '},
-      {data: {x: field('date'), y: field('atm')}, name: 'Échecs de connexion'}
-    ];
-    this.SEQUENCE_LOSS_BAR.options = {
-      ...this.SEQUENCE_LOSS_BAR.options,
-      xAxis: {
-        ...(this.SEQUENCE_LOSS_BAR.options?.xAxis as any),
-        data: this.getChartCategories(this.sequenceLossData)
-      }
+  private chartContext(chart: () => ChartComponent<any, any> | undefined): DiagnosticChartContext {
+    return {
+      filters: () => ({
+        namespace: this.params.namespace,
+        start: this.params.period.start,
+        end: this.params.period.end,
+        appNames: this.params.appname
+      }),
+      chart,
+      decimalPipe: this._decimalPipe
     };
   }
 }

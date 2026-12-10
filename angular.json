@@ -25,6 +25,8 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
+              "src/favicon-clair.ico",
+              "src/favicon-sombre.ico",
               "src/assets",
               "src/logout.html",
               {
@@ -134,6 +136,8 @@
             "scripts": [],
             "assets": [
               "src/favicon.ico",
+              "src/favicon-clair.ico",
+              "src/favicon-sombre.ico",
               "src/assets",
               "src/logout.html"
             ]
