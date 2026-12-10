@@ -1,4 +1,5 @@
 import {Component, inject, Input, OnDestroy} from '@angular/core';
+import {finalize, Subject, takeUntil} from 'rxjs';
 import {ExceptionInfo, SessionEvent} from '../../../model/trace.model';
 import {MatDialog} from '@angular/material/dialog';
 import {StacktraceDialogComponent} from '../exception-display/stacktrace-dialog/stacktrace-dialog.component';
@@ -24,6 +25,9 @@ export class SessionTimelineComponent implements OnDestroy {
     copySucceeded = false;
     private readonly expandedExceptionMessages = new Set<TimelineItem>();
     private readonly exceptionMessageLengthThreshold = 120;
+    private readonly _destroy$ = new Subject<void>();
+    private readonly _stacktraceCache = new Map<string, {stacktrace: string, cause: string}>();
+    private readonly _pendingStacktraceKeys = new Set<string>();
     private copyTimer?: ReturnType<typeof setTimeout>;
 
     constructor(private dialog: MatDialog) {}
@@ -161,25 +165,50 @@ export class SessionTimelineComponent implements OnDestroy {
     }
 
     showExceptionStacktrace(exception: ExceptionInfo): void {
+        const cacheKey = `${exception.traceId}|${exception.offset}|${exception.traceType}`;
+        const cached = this._stacktraceCache.get(cacheKey);
+
+        if (cached) {
+            this.openStacktraceDialog(exception, cached);
+            return;
+        }
+
+        if (this._pendingStacktraceKeys.has(cacheKey)) {
+            return;
+        }
+
+        this._pendingStacktraceKeys.add(cacheKey);
         this._exceptionService.getStacktrace(exception.traceId, exception.offset, exception.traceType)
+            .pipe(
+                takeUntil(this._destroy$),
+                finalize(() =>
+                    this._pendingStacktraceKeys.delete(cacheKey))
+            )
             .subscribe({
                 next: res => {
-                    this.dialog.open(StacktraceDialogComponent, {
-                        width: '80vw',
-                        height: '60vh',
-                        data: {
-                            type: exception.type,
-                            message: exception.message,
-                            stack: res.stacktrace,
-                            cause: res.cause
-                        }
-                    });
+                    this._stacktraceCache.set(cacheKey, res);
+                    this.openStacktraceDialog(exception, res);
                 }
-            })
+            });
+    }
+
+    private openStacktraceDialog(exception: ExceptionInfo, res: {stacktrace: string, cause: string}): void {
+        this.dialog.open(StacktraceDialogComponent, {
+            width: '80vw',
+            height: '60vh',
+            data: {
+                type: exception.type,
+                message: exception.message,
+                stack: res.stacktrace,
+                cause: res.cause
+            }
+        });
     }
 
     ngOnDestroy(): void {
         clearTimeout(this.copyTimer);
+        this._destroy$.next();
+        this._destroy$.complete();
     }
 
     getElapsedTimeBetween(current: TimelineItem, next?: TimelineItem): string | null {
