@@ -253,7 +253,7 @@ export class DetailTimelineComponent implements OnChanges {
                 return 'ads_click';
             case 'scroll':
             case 'Scroll':
-                return 'swap_vert';
+                return 'swipe_vertical';
             case 'resize':
             case 'Resize':
                 return 'resize';

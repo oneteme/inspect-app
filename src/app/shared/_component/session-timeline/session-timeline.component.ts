@@ -261,7 +261,7 @@ export class SessionTimelineComponent implements OnDestroy {
                 return 'ads_click';
             case 'scroll':
             case 'Scroll':
-                return 'swap_vert';
+                return 'swipe_vertical';
             case 'resize':
             case 'Resize':
                 return 'resize';
