@@ -7,9 +7,6 @@ import {EnvRouter} from "../../../../../service/router.service";
 
 const ONE_HOUR_MS = 3600000;
 
-// Hauteur explicite : sans elle, vis-timeline se mesure à 2 px dans l'onglet Chronologie.
-const TIMELINE_HEIGHT = '300px';
-
 const SEARCH_FIELDS = [
     'id', 'name', 'value', 'type', 'typeTimeline', 'threadName', 'scope', 'thread', 'nodeName', 'location',
     'host', 'protocol', 'scheme', 'path', 'method', 'command', 'schema', 'productName', 'level', 'message'
@@ -87,7 +84,6 @@ export class DetailTimelineComponent implements OnChanges {
             : [];
 
         return {
-            height: TIMELINE_HEIGHT,
             item: {
                 id: (r: any, idx: number) => `${r.typeTimeline}_${idx}`,
                 start: (r: any) => r.start * 1000,
@@ -118,13 +114,11 @@ export class DetailTimelineComponent implements OnChanges {
             },
             search: {
                 enabled: true,
-                placeholder: 'Filtrer...',
                 searchFields: SEARCH_FIELDS
             },
             inProgress: {enabled: true},
             customTimes,
             options: {
-                clickToUse: true,
                 selectable: false,
                 tooltip: {followMouse: true},
                 margin: {item: {horizontal: -1}},
