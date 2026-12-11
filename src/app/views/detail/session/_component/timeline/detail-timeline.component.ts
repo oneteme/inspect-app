@@ -1,11 +1,21 @@
 import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core";
-import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineFieldDef, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
+import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
 import {EVENT_USER} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
 import {InstanceEnvironment} from "../../../../../model/trace.model";
 import {EnvRouter} from "../../../../../service/router.service";
 
 const ONE_HOUR_MS = 3600000;
+
+/** Attribut affiché dans « Champs », « Grouper par » et « Filtrer par ». */
+interface OrganizerAttribute {
+    key: string;
+    label: string;
+    icon: string;
+    value: (r: any) => string | undefined;
+    group: (r: any) => string | undefined;
+    groupLabel?: (v: unknown) => string;
+}
 
 const SEARCH_FIELDS = [
     'id', 'name', 'value', 'type', 'typeTimeline', 'threadName', 'scope', 'thread', 'nodeName', 'location',
@@ -74,6 +84,7 @@ export class DetailTimelineComponent implements OnChanges {
     private buildConfig(): TimelineProvider {
         const start = this.request.start * 1000;
         const requestEnd = this.request.end ? this.request.end * 1000 : null;
+        const attributes = this.buildAttributes();
         let end = requestEnd ?? start + ONE_HOUR_MS;
         for (const row of this.dataArray.filter(r => this.isRequestRow(r))) {
             end = Math.max(end, row.end ? row.end * 1000 : Date.now());
@@ -101,12 +112,10 @@ export class DetailTimelineComponent implements OnChanges {
             },
             organizer: {
                 enabled: true,
-                fields: this.buildOrganizerFields(),
-                groupBy: [
-                    {key: 'thread', label: 'Thread', icon: 'call_split', group: (r: any) => this.getThreadGroup(r)},
-                    {key: 'server', label: 'Serveur', icon: 'dns', group: (r: any) => this.getServerGroup(r)},
-                    {key: 'type', label: 'Type', icon: 'category', group: (r: any) => this.getTypeGroup(r), groupLabel: (v: unknown) => String(v).toUpperCase()}
-                ],
+                fields: attributes.map((a, i) => ({key: a.key, label: a.label, icon: a.icon, target: 'label', value: (r: any) => a.value(r) ?? (this.isRequestRow(r) ? 'N/A' : undefined), visible: i === 0})),
+                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
+                // La clé « type » remplace le filtre de la légende, à cette position.
+                filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
                 defaultGroupBy: 'thread'
             },
             search: {
@@ -126,14 +135,14 @@ export class DetailTimelineComponent implements OnChanges {
         };
     }
 
-    /** Champs proposés dans « Champs » : seulement ceux qui ont une valeur dans au moins une ligne. Ils remplacent le libellé de la barre, sans tooltip. */
-    private buildOrganizerFields(): TimelineFieldDef<any>[] {
-        const fields: TimelineFieldDef<any>[] = [
-            {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', target: 'label', value: (r: any) => this.getServerOrName(r), visible: true},
-            {key: 'thread', label: 'Thread', icon: 'call_split', target: 'label', value: (r: any) => this.getThread(r), visible: false},
-            {key: 'type', label: 'Type', icon: 'category', target: 'label', value: (r: any) => this.getTypeField(r), visible: false}
+    /** Attributs communs aux champs, aux groupes et aux filtres, dans le même ordre. Seuls ceux qui ont une valeur dans au moins une ligne sont retenus. */
+    private buildAttributes(): OrganizerAttribute[] {
+        const attributes: OrganizerAttribute[] = [
+            {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r), group: (r: any) => this.getServerGroup(r)},
+            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r)},
+            {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r), group: (r: any) => this.getTypeGroup(r), groupLabel: (v: unknown) => String(v).toUpperCase()}
         ];
-        return fields.filter(f => this.dataArray.some((r, idx) => f.value(r, idx)));
+        return attributes.filter(a => this.dataArray.some(r => a.value(r)));
     }
 
     private isRequestRow(row: any): boolean {
