@@ -102,8 +102,9 @@ export class DetailTimelineComponent implements OnChanges {
             organizer: {
                 enabled: true,
                 fields: [
-                    {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), visible: false, target: 'tooltip'},
-                    {key: 'server', label: 'Serveur', icon: 'dns', value: (r: any) => this.getServer(r), visible: false, target: 'tooltip'}
+                    {key: 'server', label: 'Serveur', icon: 'dns', value: (r: any) => this.getServerField(r), visible: true},
+                    {key: 'name', label: 'Nom', icon: 'label', value: (r: any) => this.getNameField(r), visible: false},
+                    {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), visible: false}
                 ],
                 groupBy: [
                     {key: 'thread', label: 'Thread', icon: 'call_split', group: (r: any) => this.getThreadGroup(r)},
@@ -211,6 +212,18 @@ export class DetailTimelineComponent implements OnChanges {
 
     private getServer(r: any): string | undefined {
         return r.nodeName || r.location || r.host;
+    }
+
+    /** Serveur (host) des appels réseau ; le contenu reste celui par défaut pour les autres types. */
+    private getServerField(r: any): string | undefined {
+        return ['rest', 'ftp', 'smtp', 'ldap'].includes(r.typeTimeline) ? r.host : undefined;
+    }
+
+    /** Schéma pour JDBC lorsqu'il est renseigné, sinon nom de la ressource (JDBC, LOCAL). */
+    private getNameField(r: any): {label: string, value: string} | undefined {
+        if (r.typeTimeline === 'jdbc' && r.schema) return {label: 'Schéma', value: r.schema};
+        if (r.typeTimeline === 'jdbc' || r.typeTimeline === 'local') return {label: 'Nom', value: r.name};
+        return undefined;
     }
 
     private getThreadGroup(r: any): string | undefined {
