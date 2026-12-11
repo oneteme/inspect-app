@@ -7,6 +7,9 @@ import {EnvRouter} from "../../../../../service/router.service";
 
 const ONE_HOUR_MS = 3600000;
 
+/** Hauteur fixe : la fenêtre moins l'en-tête de la page (207px), la barre d'outils de la timeline (42px) et une marge basse (8px). */
+const TIMELINE_HEIGHT = 'calc(100vh - 257px)';
+
 /** Attribut affiché dans « Champs », « Grouper par » et « Filtrer par ». */
 interface OrganizerAttribute {
     key: string;
@@ -95,6 +98,7 @@ export class DetailTimelineComponent implements OnChanges {
             : [];
 
         return {
+            height: TIMELINE_HEIGHT,
             item: {
                 id: (r: any, idx: number) => `${r.typeTimeline}_${idx}`,
                 start: (r: any) => r.start * 1000,
