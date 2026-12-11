@@ -111,7 +111,7 @@
         <stage-table [requests]="stages"></stage-table>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'timeline'" class="tab-panel">
-        <app-timeline [options]="options" [groups]="dataGroups" [items]="dataItems"></app-timeline>
+        <request-timeline requestType="rest" [request]="request" [stages]="stages"></request-timeline>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'action'" class="tab-panel">
         <session-timeline

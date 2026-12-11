@@ -8,12 +8,9 @@ import {EnvRouter} from "../../../../service/router.service";
 import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {RequestType} from "../../../../model/request.model";
-import {getErrorClassName, Utils} from "../../../../shared/util";
-import {Constants, INFINITY, STATUS} from "../../../constants";
+import {Utils} from "../../../../shared/util";
+import {Constants, STATUS} from "../../../constants";
 import {ExceptionInfo, HttpRequestStage, InstanceEnvironment, RestRequest} from "../../../../model/trace.model";
-import {DataGroup, DataItem, TimelineOptions} from "vis-timeline";
-import {DatePipe} from "@angular/common";
-import {DurationPipe} from "../../../../shared/pipe/duration.pipe";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {MatDialog} from "@angular/material/dialog";
 import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/pulse-dialog.component";
@@ -29,8 +26,6 @@ export class DetailRestView implements OnInit, OnDestroy {
   private readonly _restRequestService: RestRequestService = inject(RestRequestService);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly $destroy = new Subject<void>();
-  private readonly pipe = new DatePipe('fr-FR');
-  private readonly durationPipe = new DurationPipe();
   private readonly _dialog = inject(MatDialog);
   private readonly _pageTitleService = inject(PageTitleService);
 
@@ -38,9 +33,6 @@ export class DetailRestView implements OnInit, OnDestroy {
   REQUEST_TYPE = Constants.REQUEST_MAPPING_TYPE;
   tabs: TabData[] = [];
   selectedTabIndex: number = 0;
-  options: TimelineOptions;
-  dataItems: DataItem[];
-  dataGroups: DataGroup[];
 
   request: RestRequest;
   stages: HttpRequestStage[];
@@ -130,52 +122,8 @@ export class DetailRestView implements OnInit, OnDestroy {
         this.stages = result.stages;
         this.exceptions = result.request.bodyContent ? [{ message: result.request.bodyContent, type: null, cause: null, stackTraceRows: null }] : result.stages.filter(s => s.exception).map(s => s.exception);
         this.initTabs();
-        this.createTimeline();
       }
     });
-  }
-
-  createTimeline() {
-    let timelineStart = Math.trunc(this.request.start * 1000);
-    let timelineEnd = this.request.end ? Math.trunc(this.request.end * 1000) : timelineStart + 3600000;
-
-    let items = this.stages.map((a: HttpRequestStage, i: number) => {
-      let start= Math.trunc(a.start * 1000);
-      let end = a.end? Math.trunc(a.end * 1000) : INFINITY;
-      return {
-        group: `${i}`,
-        start: start,
-        end: end,
-        type: end <= start ? 'point' : 'range',
-        content: '',
-        className: `rest ${getErrorClassName(a)}`,
-        title: `<span>${this.pipe.transform(start, 'HH:mm:ss.SSS')} - ${this.pipe.transform(end , 'HH:mm:ss.SSS')}</span> (⏱ ${this.durationPipe.transform(a.end - a.start)})<br>`
-      };
-    });
-    items.splice(0,0,{
-      title: "",
-      group: this.request.method,
-      start: timelineStart,
-      end: timelineEnd,
-      content: (this.request.host || 'N/A'),
-      className: "overflow",
-      type: "background"
-    });
-
-    let groups: any[] = this.stages.map((a:HttpRequestStage, i:number) => ({ id: i, content: a?.name, treeLevel: 2}));
-    groups.splice(0, 0, {id: this.request.method, content: this.request.method, treeLevel: 1, nestedGroups:groups.map(g=>(g.id))});
-    let padding = (Math.ceil((timelineEnd - timelineStart)*0.01));
-    this.dataItems = items;
-    this.dataGroups = groups;
-    this.options = {
-      start: timelineStart - padding,
-      end: timelineEnd + padding,
-      selectable : false,
-      clickToUse: true,
-      tooltip: {
-        followMouse: true
-      }
-    };
   }
 
   getSessionUrl() {

@@ -67,9 +67,7 @@
         <stage-table [requests]="stages"></stage-table>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'timeline'" class="tab-panel">
-        <app-timeline [options]="options" [groups]="dataGroups" [items]="dataItems"
-                      (onTimelineCreated)="onTimelineCreate($event)">
-        </app-timeline>
+        <request-timeline requestType="smtp" [request]="request" [stages]="stages"></request-timeline>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'mail'" class="tab-panel">
         <request-mail-table [mails]="request.mails"></request-mail-table>

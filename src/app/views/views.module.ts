@@ -29,6 +29,7 @@ import {DetailLocalTableComponent} from "./detail/session/_component/local-table
 import {CompactNumberPipe} from '../shared/pipe/number.pipe';
 import {SearchRequestView} from "./search/request/search-request.view";
 import {DetailTimelineComponent} from "./detail/session/_component/timeline/detail-timeline.component";
+import {RequestTimelineComponent} from "./detail/request/_component/timeline/request-timeline.component";
 import {DetailRequestView} from "./detail/request/detail-request.view";
 import {DetailRestView} from "./detail/request/rest/detail-rest.view";
 import {MailTableComponent} from "./detail/request/smtp/_component/mail-table/mail-table.component";
@@ -100,6 +101,7 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     DetailLdapTableComponent,
     DetailLocalTableComponent,
     DetailTimelineComponent,
+    RequestTimelineComponent,
     DetailSessionComponent,
     ArchitectureView,
     TreeView,
