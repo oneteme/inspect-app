@@ -64,6 +64,18 @@ page-panel .pp-body {
     }
   }
 
+ // Erreur (prioritaire sur hover/focus)
+  .mat-mdc-form-field.mat-form-field-invalid .mdc-text-field--outlined.mdc-text-field--invalid {
+    background: rgba(211, 47, 47, .04) !important;
+
+    .mdc-notched-outline__leading,
+    .mdc-notched-outline__notch,
+    .mdc-notched-outline__trailing {
+      border-color: #d32f2f !important;
+      border-width: 1px !important;
+    }
+  }
+
  // Label flottant
   .mdc-text-field--outlined .mdc-floating-label {
     font-size: 13px !important;

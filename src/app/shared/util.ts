@@ -1,6 +1,8 @@
+import { ChartPeriodGranularity, comparePeriodLabels, formatPeriodLabel, PERIOD_AUTO_OPTION_ID } from "@oneteme/jquery-core";
 import { DatePipe } from "@angular/common";
 import {ChartGroup} from "../model/chart.model";
 import { Filter, FilterMap, Operation } from "../views/constants";
+import { statusTrancheLabel } from "../views/kpi/kpi.config";
 import { makeDateTimePeriod, makeDateTimePeriodFrom } from "src/environments/environment";
 
 export class Utils {
@@ -63,6 +65,30 @@ export class Utils {
             return { 'box-shadow': '4px 0px 0px 0px ' + this.getStateColorBool(completed) + ' inset' };
         }
         return { 'box-shadow': '4px 0px 0px 0px ' + this.getStateColor(completed) + ' inset' };
+    }
+
+    static getContentTypeIcon(contentType?: string): string {
+        const type = contentType?.split(';', 1)[0].trim().toLowerCase() ?? '';
+
+        if (type.includes('json')) return 'file_json';
+        if (type.includes('xml')) return 'code_xml';
+        if (type.includes('html')) return 'html';
+        if (type.includes('css')) return 'css';
+        if (type.includes('js'))return 'javascript';
+        if (type.includes('csv')) return 'csv';
+        if (/tsv|tab-separated/.test(type)) return 'tsv';
+        if (/excel|xls/.test(type)) return 'table_view';
+        if (/docx|doc/.test(type)) return 'docs';
+        if (type.includes('png')) return 'file_png';
+        if (/jpeg|jpg/.test(type)) return 'image';
+        if (type.includes('gif')) return 'gif_box';
+        if (type.includes('zip')) return 'folder_zip';
+        if (type.includes('markdown')) return 'markdown';
+        if (type.includes('pdf')) return 'picture_as_pdf';
+        if (type.includes('txt')) return 'description';
+        if (type.includes('form')) return 'list_alt';
+        if (type.includes('stream')) return 'deployed_code';
+        return 'text_snippet';
     }
 
     convertSeconds = (seconds: number): string => {
@@ -174,10 +200,15 @@ export function recreateDate(chartGroup: string, row: any, start: Date): {start:
     }
 }
 
+function isSameLocalDay(a: Date, b: Date): boolean {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
 export function periodManagement(start: Date, end: Date): string {
     var dayDiff = (end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000);
 
-    if (dayDiff <= 1) { // 24 heures
+    // Une fenêtre de moins de 24 h à cheval sur deux jours garde les jours : les heures ne doivent pas fusionner.
+    if (dayDiff <= 1 && isSameLocalDay(start, new Date(end.getTime() - 1))) { // 24 heures
         return ChartGroup.byHour;
     }
     if (dayDiff <= 24) {
@@ -192,6 +223,19 @@ export function periodManagement(start: Date, end: Date): string {
     return ChartGroup.byYear;
 }
 
+export type ActivityPeriodGroup = 'yearMonth' | 'yearWeek' | 'monthDay' | 'hour' | 'hourMinute';
+
+export function activityPeriodManagement(start: Date, end: Date): ActivityPeriodGroup {
+    const group = periodManagement(start, end);
+    if (group === ChartGroup.byHour) {
+        const durationMinutes = (end.getTime() - start.getTime()) / (60 * 1000);
+        return durationMinutes <= 24 ? 'hourMinute' : 'hour';
+    }
+    if (group === ChartGroup.monthDay) return 'monthDay';
+    if (group === ChartGroup.yearWeek) return 'yearWeek';
+    return 'yearMonth';
+}
+
 export const formatters: any = {
 
     year: function byYear(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
@@ -201,16 +245,16 @@ export const formatters: any = {
         });
     },
 
-    month: function byMonth(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
+    yearMonth: function byMonth(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
             var date = new Date(e['year'], e['date'] - 1, 1);
             e[nameOutput] = _datePipe.transform(date, 'MMM yy');
         });
     },
 
-    week: function byWeek(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
+    yearWeek: function byWeek(r: any[], _datePipe: DatePipe, nameOutput: string = 'date') {
         r.forEach(e => {
-            e[nameOutput] = `sem. ${e['date']}, ${e['year']}`
+            e[nameOutput] = `${e['date']}`
         });
     },
 
@@ -242,15 +286,98 @@ export const formatters: any = {
     }
 }
 
-export function formatChartDates(data: any[], groupedBy: string, datePipe: DatePipe): any[] {
-    if (!data || data.length === 0) return data;
-    if (!formatters[groupedBy]) {
+/** `dateHour` est un bucket composite (jour + heure) construit par `rest-session.service.ts` : il évite de fusionner les heures de plusieurs jours. */
+const PERIOD_GRANULARITY_BY_GROUP: Record<string, ChartPeriodGranularity> = {
+    hour: 'hour',
+    dateHour: 'monthDayHour',
+    date: 'date',
+    monthDay: 'monthDay',
+    yearWeek: 'yearWeek',
+    yearMonth: 'yearMonth',
+    year: 'year',
+};
+
+/** Granularité core (`monthDayHour`) → groupedBy serveur, quand les deux noms diffèrent. */
+const SERVER_GROUP_BY_PERIOD_OPTION: Record<string, string> = {
+    monthDayHour: 'dateHour',
+};
+
+/** Choix de la granularité « Automatique » à partir de la période. */
+export type AutoPeriodResolver = (start: Date, end: Date) => string;
+
+/** Granularité serveur (groupedBy) correspondant à une variante choisie ; « Automatique » suit la période (`auto`, `periodManagement` par défaut). */
+export function resolvePeriodGranularity(optionId: string | undefined, start: Date, end: Date, auto: AutoPeriodResolver = periodManagement): string {
+    if (!optionId || optionId === PERIOD_AUTO_OPTION_ID) return auto(start, end);
+    return SERVER_GROUP_BY_PERIOD_OPTION[optionId] ?? optionId;
+}
+
+/** Granularités serveur d'un graphique : `axis` pour la Date de l'axe (X ou Grouper par, jamais les deux) et `filter` pour le filtre Date. */
+export interface PeriodGranularities {
+    axis: string;
+    filter: string;
+}
+
+export interface PeriodGranularityState {
+    selectedX?: string;
+    selectedXOption?: string;
+    selectedGroupBy?: string;
+    selectedGroupByOption?: string;
+    selectedSliceOptions?: Record<string, string>;
+}
+
+/** Chaque menu garde sa propre variante ; une variante non choisie vaut « Automatique ». */
+export function resolvePeriodGranularities(state: PeriodGranularityState, start: Date, end: Date, auto: AutoPeriodResolver = periodManagement): PeriodGranularities {
+    const axisIsDate = state.selectedX === 'date' || state.selectedGroupBy === 'date';
+    const axisOption = state.selectedX === 'date'
+        ? state.selectedXOption
+        : (state.selectedGroupBy === 'date' ? state.selectedGroupByOption : undefined);
+    const axis = resolvePeriodGranularity(axisOption, start, end, auto);
+    const filter = resolvePeriodGranularity(state.selectedSliceOptions?.['date'], start, end, auto);
+    // Le filtre Date→Heure reste en couples jour/heure (cf. dateHourCriteria) ; un axe Date en « Automatique » suit ce bucket composite.
+    const promoteAxis = axisIsDate && axis === 'hour' && filter === 'dateHour';
+    return { axis: promoteAxis ? 'dateHour' : axis, filter };
+}
+
+/**
+ * Formate les libellés de période (buckets UTC renvoyés par le serveur) en français et les trie chronologiquement.
+ * `datePipe` n'est plus utilisé, il reste accepté pour les appelants existants.
+ * `from` ancre le tri des périodes `monthDay` (plages à cheval sur le 1er janvier).
+ */
+export function formatChartDates(data: any[], groupedBy: string, _datePipe?: DatePipe, from?: Date): any[] {
+    const granularity = PERIOD_GRANULARITY_BY_GROUP[groupedBy];
+    if (!data || data.length === 0 || !granularity) {
         return data;
     }
-    
-    const cloned = JSON.parse(JSON.stringify(data));
-    formatters[groupedBy](cloned, datePipe);
-    return cloned;
+
+    return [...data]
+        .sort((a, b) => comparePeriodLabels(a.date, b.date, granularity, from))
+        .map(row => ({ ...row, date: row.date == null ? row.date : formatPeriodLabel(row.date, granularity) }));
+}
+
+/** Libellés et tri des valeurs de tranche « date » (valeurs brutes du serveur). */
+export function buildPeriodSliceDisplay(groupedBy: string, from?: Date): { formatLabel: (raw: string) => string; compareKeys: (a: string, b: string) => number } | undefined {
+    const granularity = PERIOD_GRANULARITY_BY_GROUP[groupedBy];
+    if (!granularity) {
+        return undefined;
+    }
+    return {
+        formatLabel: raw => formatPeriodLabel(raw, granularity),
+        compareKeys: (a, b) => comparePeriodLabels(a, b, granularity, from),
+    };
+}
+
+/** Renvoie `current` à l'identique si la granularité n'a pas changé, pour éviter de reconstruire le graphique. */
+export function resolveViewGranularity(state: PeriodGranularityState, current: PeriodGranularities, start: Date, end: Date, auto: AutoPeriodResolver = periodManagement): PeriodGranularities {
+    const next = resolvePeriodGranularities(state, start, end, auto);
+    return next.axis === current.axis && next.filter === current.filter ? current : next;
+}
+
+/** Libellés et tri des tranches d'un menu : statut (`status_tranche`) ou date selon la granularité du menu. */
+export function resolvePeriodSliceDisplay(filterKey: string, granularity: string, from?: Date) {
+    if (filterKey === 'status_tranche') {
+        return { formatLabel: statusTrancheLabel, compareKeys: (a: string, b: string) => a.localeCompare(b) };
+    }
+    return filterKey === 'date' ? buildPeriodSliceDisplay(granularity, from) : undefined;
 }
 
 
@@ -352,4 +479,80 @@ export function groupByColor<T>(array: T[], fn: (o: T) => any): { [name: string]
 
 export function   getStringOrCall(o?: any | (() => any)) {
     return typeof o === "function" ? o() : o;
+}
+
+export function volumeSubtitle(rows: any[], distinctSingular: string, distinctPlural: string): string {
+  if (!rows?.length) return '';
+  const distinct = rows.length;
+  return `${distinct} ${distinct > 1 ? distinctPlural : distinctSingular}`;
+}
+
+const SIZE_UNIT_MULTIPLIERS: Record<string, number> = {
+    B: 1,
+    KB: 1000,
+    MB: 1000 ** 2,
+    GB: 1000 ** 3,
+    TB: 1000 ** 4
+};
+
+export function parseSizeToBytes(value: string): number {
+    const match = /^([\d.,]+)\s*([A-Za-z]+)$/.exec(value?.trim() ?? '');
+    if (!match) return 0;
+    const amount = Number(match[1].replace(',', '.'));
+    const unit = match[2].toUpperCase();
+    const multiplier = SIZE_UNIT_MULTIPLIERS[unit] ?? 1;
+    return Number.isFinite(amount) ? amount * multiplier : 0;
+}
+
+export function shallowEqual(
+    a: {[key: string | symbol]: any},
+    b: {[key: string | symbol]: any},
+): boolean {
+    const k1 = a ? getDataKeys(a) : undefined;
+    const k2 = b ? getDataKeys(b) : undefined;
+    if (!k1 || !k2 || k1.length != k2.length) {
+        return false;
+    }
+    let key: string | symbol;
+    for (let i = 0; i < k1.length; i++) {
+        key = k1[i];
+        if (!equalArraysOrString(a[key], b[key])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+export function getDataKeys(obj: Object): Array<string | symbol> {
+    return [...Object.keys(obj), ...Object.getOwnPropertySymbols(obj)];
+}
+
+export function equalArraysOrString(a: string | string[], b: string | string[]) {
+    if (Array.isArray(a) && Array.isArray(b)) {
+        if (a.length !== b.length) return false;
+        const aSorted = [...a].sort();
+        const bSorted = [...b].sort();
+        return aSorted.every((val, index) => bSorted[index] === val);
+    }
+    return a === b;
+}
+
+export function convertScheduleInterval(interval: number | string): string {
+    if (typeof interval === 'number') {
+        return String(interval);
+    }
+
+    const match = /^(-)?P(?=\d|T\d)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:[.,]\d+)?)S)?)?$/.exec(interval);
+
+    if (!match) {
+        throw new Error(`Durée invalide : ${interval}`);
+    }
+
+    const seconds =
+     Number(match[2] ?? 0) * 86400 +
+     Number(match[3] ?? 0) * 3600 +
+     Number(match[4] ?? 0) * 60 +
+     Number((match[5] ?? '0').replace(',', '.'));
+
+    return String(match[1] ? -seconds : seconds);
 }

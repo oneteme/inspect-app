@@ -7,11 +7,8 @@ import {DatePipe} from "@angular/common";
 import {DurationPipe} from "../../../shared/pipe/duration.pipe";
 import {InstanceService} from "../../../service/jquery/instance.service";
 import {groupByColor} from "../../../shared/util";
-import {TabData} from "../session/_component/detail-session.component";
-import {EnvRouter} from "../../../service/router.service";
-import {TraceService} from "../../../service/trace.service";
+import {TabData} from "../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {PageTitleService} from "../../../service/page-title.service";
-import {Constants} from "../../constants";
 
 @Component({
   selector: 'app-instance',
@@ -21,7 +18,6 @@ import {Constants} from "../../constants";
 export class InstanceComponent implements OnInit, OnDestroy {
   private readonly _activatedRoute = inject(ActivatedRoute);
   private readonly _instanceService = inject(InstanceService);
-  private readonly _traceService = inject(TraceService);
   private readonly _pageTitleService = inject(PageTitleService);
 
   params: Partial<{id: string, namespace: string}> = {};
@@ -42,6 +38,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
   selectedTabIndex: number = 0;
   resourceData: { key: string; value: any }[] = [];
   propertiesData: { key: string; value: any }[] = [];
+  additionalPropertiesData: { key: string; value: unknown }[] = [];
   versionColor: any;
 
   ngOnDestroy() {
@@ -57,7 +54,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
       next: ([params, queryParams]) => {
         this.params.id = params.id_instance;
         this.params.namespace = queryParams.namespace;
-        this._pageTitleService.set({ icon: 'history', iconOutlined: true, title: 'Instance • ' + this.params.id, subtitle: 'Historique des démarrages' });
+        this._pageTitleService.set({ icon: 'history', iconOutlined: true, title: 'Instance', copyValue: this.params.id, subtitle: 'Historique des démarrages' });
         this.getRequest();
       }
     });
@@ -67,7 +64,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
     this.instance = null;
     this.isLoading = true;
 
-    this._traceService.getInstance(this.params.id)
+    this._instanceService.getInstanceDetail(this.params.id)
     .pipe(
       takeUntil(this.$destroy),
       switchMap(instance => {
@@ -75,6 +72,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
         this.versionColor = groupByColor([instance], (v: any) => v.version)
         this.resourceData = this.toKeyValueArray( this.instance.resource);
         this.propertiesData = this.toKeyValueArray( this.instance.properties);
+        this.additionalPropertiesData = this.toKeyValueArray(this.instance.additionalProperties);
         return this._instanceService.getInstancesPeriodsByAppName({
           namespace: this.params.namespace,
           appName: this.instance.name,
@@ -114,20 +112,31 @@ export class InstanceComponent implements OnInit, OnDestroy {
         errorCount: 0
       },
       {
-        label: 'Chronologie',
-        icon: 'view_timeline',
-        count: 0,
-        visible: true,
-        type: 'timeline',
-        hasError: false,
-        errorCount: 0
-      },
-      {
-        label: 'Paramètres ',
+        label: 'Détails techniques',
         icon: 'tune',
         count: 0,
+        visible: !!this.instance.resource || !!this.instance.additionalProperties,
+        type: 'technical',
+        hasError: false,
+        errorCount: 0,
+      },
+      {
+        label: 'Configuration',
+        icon: 'settings',
+        count: 0,
         visible: !!this.instance.resource,
-        type: 'resource',
+        type: 'configuration',
+        parent: 'technical',
+        hasError: false,
+        errorCount: 0,
+      },
+      {
+        label: 'Environnement',
+        icon: 'computer',
+        count: 0,
+        visible: !!this.instance.additionalProperties,
+        type: 'environment',
+        parent: 'technical',
         hasError: false,
         errorCount: 0,
       },
@@ -139,11 +148,24 @@ export class InstanceComponent implements OnInit, OnDestroy {
         type: 'property',
         hasError: false,
         errorCount: 0,
+      },
+      {
+        label: 'Chronologie',
+        icon: 'view_timeline',
+        count: 0,
+        visible: true,
+        type: 'timeline',
+        hasError: false,
+        errorCount: 0
       }
     ]
   }
   getDate(start: number) {
     return new Date(start);
+  }
+
+  onTabSelect(index: number) {
+    this.selectedTabIndex = index;
   }
 
   createTimeline() {

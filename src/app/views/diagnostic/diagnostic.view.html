@@ -1,0 +1,175 @@
+<page-panel panelTitle="Paramètres">
+  <div class="pp-filters">
+    <app-period-date-range [formGroup]="formGroup.controls.range"></app-period-date-range>
+    <mat-form-field class="no-subscript md-3 host-filter" [class.loading]="isLoadingApps" appearance="outline">
+      <mat-label>Application</mat-label>
+      <mat-select [formControl]="formGroup.controls.appName" [disabled]="isLoadingApps" multiple>
+        <mat-select-trigger>
+          {{ formGroup.controls.appName.value.length ? formGroup.controls.appName.value[0] : 'Toutes les applications' }}
+          <span *ngIf="formGroup.controls.appName.value.length > 1">
+            (+{{ formGroup.controls.appName.value.length - 1 }} {{ formGroup.controls.appName.value.length === 2 ? 'autre' : 'autres' }})
+          </span>
+        </mat-select-trigger>
+        <mat-option *ngFor="let appName of appNames" [value]="appName">{{ appName }}</mat-option>
+      </mat-select>
+      <mat-spinner *ngIf="isLoadingApps" matSuffix [diameter]="18"></mat-spinner>
+    </mat-form-field>
+    <div class="pp-actions">
+      <button mat-mini-fab color="primary" (click)="search($event)" [disabled]="formGroup.invalid || isLoadingApps" matTooltip="Appliquer les filtres">
+        <mat-icon matSuffix>search</mat-icon>
+      </button>
+    </div>
+  </div>
+</page-panel>
+
+<section class="kpi-page activity-page" aria-label="Activité" [attr.aria-busy]="isLoading">
+  <div class="kpi-grid activity-grid">
+    <section class="kpi-chart-card" aria-labelledby="activity-traces-title">
+      <div class="kpi-chart-header">
+        <div class="kpi-chart-title-group">
+          <span class="kpi-accent-bar blue-bar"></span>
+          <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">browse_activity</mat-icon>
+          <h2 id="activity-traces-title" class="kpi-chart-title">Volume des opérations</h2>
+          <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: activityChart}"></ng-container>
+        </div>
+        <div class="kpi-chart-header-end">
+          <span class="kpi-chart-badge database" *ngIf="isLoadingDatabaseInfo" matTooltip="Chargement...">...</span>
+          <button type="button" class="kpi-chart-badge database" *ngIf="!isLoadingDatabaseInfo" (click)="openDatabaseInfo()" matTooltip="Nom du schéma : {{ schemaName }}&#10;Volume : {{ schemaSizeMb }}&#10;Volume de la base : {{ databaseSizeMb }}">Stockage : {{ databaseRatio }}</button>
+          <organizer-button
+            [config]="activityChart.organizer.config"
+            [state]="activityChart.organizer.state"
+            [hideMenuValues]="true"
+            (viewChange)="activityChart.onViewChange($event)"
+            (sliceStateChange)="activityChart.onSliceChange($event)">
+          </organizer-button>
+        </div>
+      </div>
+      <div class="kpi-chart-subheader">
+        <span class="kpi-chart-unit" *ngIf="activityChart.subheader as label">{{ label }}</span>
+      </div>
+      <div class="kpi-chart-body chart-body-with-organizer">
+        <slice-panel
+          *ngIf="activityChart.slice"
+          [sliceConfigs]="activityChart.slice.sliceConfigs"
+          [data]="activityChart.slice.tasks"
+          [showCounts]="false"
+          [alwaysShow]="true"
+          (activeKeysChange)="activityChart.onFilterChange($event)">
+        </slice-panel>
+        <chart #activityChartRef
+               [type]="activityChart.chartType"
+               [config]="activityChart.repartition.chartProvider || {series: []}"
+               [data]="activityChart.repartition.data"
+               [isLoading]="activityChart.repartition.loading"></chart>
+      </div>
+    </section>
+
+    <section class="kpi-chart-card" aria-labelledby="activity-sequence-loss-title">
+      <div class="kpi-chart-header">
+        <div class="kpi-chart-title-group">
+          <span class="kpi-accent-bar orange-bar"></span>
+          <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">sync_problem</mat-icon>
+          <h2 id="activity-sequence-loss-title" class="kpi-chart-title">Indisponibilité</h2>
+          <ng-container *ngTemplateOutlet="breadcrumb; context: {$implicit: sequenceLossChart}"></ng-container>
+        </div>
+        <div class="kpi-chart-header-end">
+          <organizer-button
+            [config]="sequenceLossChart.organizer.config"
+            [state]="sequenceLossChart.organizer.state"
+            [hideMenuValues]="true"
+            (viewChange)="sequenceLossChart.onViewChange($event)"
+            (sliceStateChange)="sequenceLossChart.onSliceChange($event)">
+          </organizer-button>
+        </div>
+      </div>
+      <div class="kpi-chart-subheader">
+        <span class="kpi-chart-unit" *ngIf="sequenceLossChart.subheader as label">{{ label }}</span>
+      </div>
+      <div class="kpi-chart-body chart-body-with-organizer">
+        <slice-panel
+          *ngIf="sequenceLossChart.slice"
+          [sliceConfigs]="sequenceLossChart.slice.sliceConfigs"
+          [data]="sequenceLossChart.slice.tasks"
+          [showCounts]="false"
+          [alwaysShow]="true"
+          (activeKeysChange)="sequenceLossChart.onFilterChange($event)">
+        </slice-panel>
+        <chart #sequenceLossChartRef
+               [type]="sequenceLossChart.chartType"
+               [config]="sequenceLossChart.repartition.chartProvider || {series: []}"
+               [data]="sequenceLossChart.repartition.data"
+               [isLoading]="sequenceLossChart.repartition.loading"></chart>
+      </div>
+    </section>
+  </div>
+
+  <section class="activity-reports" aria-labelledby="activity-reports-title">
+    <div class="kpi-chart-header">
+      <div class="kpi-chart-title-group">
+        <span class="kpi-accent-bar orange-bar"></span>
+        <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">bug_report</mat-icon>
+        <h2 id="activity-reports-title" class="kpi-chart-title">Anomalies</h2>
+      </div>
+    </div>
+        <div class="tabs-container">
+          <app-vertical-tabs [tabs]="anomalyTabs" [(selectedIndex)]="selectedTabIndex"></app-vertical-tabs>
+          <div class="tab-content">
+        <jquery-table *ngIf="selectedTabIndex === 0" class="flex-table" [config]="anomalyAppTabConfig" [data]="logEntryByPeriod" [isLoading]="isLoadingLogs">
+          <ng-template jqtCellDef="instant" let-row>
+            {{ row.instant * 1000 | date:'dd/MM/yyyy' }}
+            <br>
+            {{ row.instant * 1000 | date:'HH:mm:ss.SSS' }}
+          </ng-template>
+
+          <ng-template jqtCellDef="appName" let-row>
+            {{ row.appName || '—' }}
+          </ng-template>
+
+          <ng-template jqtCellDef="message" let-row>
+            <span [title]="row.message">{{ row.message }}</span>
+          </ng-template>
+            <ng-template jqtCellDef="stack" let-row>
+                <span [matTooltip]="row.hasStack ? 'Consulter la Stack' : 'Aucune stack disponible'">
+                    <button mat-icon-button color="primary" [disabled]="!row.hasStack"
+                            (click)="openLogStacktrace(row)">
+                        <mat-icon class="material-symbols-outlined">frame_inspect</mat-icon>
+                    </button>
+                </span>
+            </ng-template>
+        </jquery-table>
+        <jquery-table *ngIf="selectedTabIndex === 1" class="flex-table" [config]="anomalySystemTabConfig" [data]="logSystemByPeriod" [isLoading]="isLoadingLogs">
+          <ng-template jqtCellDef="instant" let-row>
+            {{ row.instant * 1000 | date:'dd/MM/yyyy' }}
+            <br>
+            {{ row.instant * 1000 | date:'HH:mm:ss.SSS' }}
+          </ng-template>
+          <ng-template jqtCellDef="message" let-row>
+            <span [title]="row.message">{{ row.message }}</span>
+          </ng-template>
+            <ng-template jqtCellDef="stack" let-row>
+                  <span [matTooltip]="row.hasStack ? 'Consulter la Stack' : 'Aucune stack disponible'">
+                      <button mat-icon-button color="primary" [disabled]="!row.hasStack"
+                              (click)="openLogStacktrace(row)">
+                          <mat-icon class="material-symbols-outlined">frame_inspect</mat-icon>
+                      </button>
+                  </span>
+            </ng-template>
+        </jquery-table>
+          </div>
+        </div>
+    </section>
+</section>
+
+<ng-template #breadcrumb let-chart>
+  <nav class="kpi-breadcrumb" *ngIf="chart.groupLabel || chart.stackLabel">
+    <ng-container *ngIf="chart.groupLabel">
+      <span class="kpi-breadcrumb-label">Affiché par:</span>
+      <span class="kpi-breadcrumb-item teal">{{ chart.groupLabel }}</span>
+    </ng-container>
+    <ng-container *ngIf="chart.stackLabel">
+      <span class="kpi-breadcrumb-sep">·</span>
+      <span class="kpi-breadcrumb-label">{{ chart.stackBreadcrumbLabel }}</span>
+      <span class="kpi-breadcrumb-item purple">{{ chart.stackLabel }}</span>
+    </ng-container>
+  </nav>
+</ng-template>

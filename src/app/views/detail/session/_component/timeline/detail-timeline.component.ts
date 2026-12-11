@@ -2,10 +2,12 @@ import {DatePipe} from "@angular/common";
 import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core";
 import {DataGroup, DataItem, Timeline, TimelineOptions} from "vis-timeline";
 import {DurationPipe} from "../../../../../shared/pipe/duration.pipe";
-import {ANALYTIC_MAPPING} from "../../../../constants";
+import {EVENT_USER} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
 import {InstanceEnvironment} from "../../../../../model/trace.model";
 import {EnvRouter} from "../../../../../service/router.service";
+
+type TimelineGroupBy = 'threadName' | 'nodeName' | 'typeTimeline';
 
 let options: any = {
     clickToUse: true,
@@ -41,18 +43,37 @@ export class DetailTimelineComponent implements OnChanges {
     private readonly durationPipe = new DurationPipe();
     private readonly _router: EnvRouter = inject(EnvRouter);
     private readonly pipe = new DatePipe('fr-FR');
-    protected readonly ANALYTIC_MAPPING = ANALYTIC_MAPPING;
     maptype : {
         [key: string]: (c:any,i:number)=> DataItem
     } = {
         'session-stage': (c:any,i:number) => this.mapSessionStage(c,i),
-        'action'       : (c:any,i:number) => this.mapother(c,i),
-        'rest'         : (c:any,i:number) => this.mapother(c,i),
-        'ftp'          : (c:any,i:number) => this.mapother(c,i),
-        'smtp'         : (c:any,i:number) => this.mapother(c,i),
-        'ldap'         : (c:any,i:number) => this.mapother(c,i),
-        'jdbc'         : (c:any,i:number) => this.mapother(c,i),
-        'local'        : (c:any,i:number) => this.mapother(c,i),
+        'rest'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+            content:  o.host || 'N/A',
+            title: o.path,
+        })),
+        'ftp'          : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+            content:  o.host || 'N/A',
+            title: o.command,
+        })),
+        'smtp'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+            content:  o.host || 'N/A',
+            title: o.command,
+        })),
+        'ldap'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+            content:  o.host || 'N/A',
+            title: o.command,
+        })),
+        'jdbc'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
+
+            content: o.schema || o.name || 'N/A',
+            title: o.command,
+        })),
+        'event'        : (c:any,i:number) => this.mapEvent(c,i),
+        'local'        : (c:any,i:number) =>this.mapOb(c,i, (o: any) => ({
+
+            content: o.name || 'N/A',
+            title: o.type,
+        })),
         'log'          : (c:any,i:number) => this.mapLog(c,i)
     }
     options: TimelineOptions;
@@ -65,10 +86,31 @@ export class DetailTimelineComponent implements OnChanges {
     timelineEnd: number;
 
     private visTimeline: Timeline | null = null;
-    activeFilters = new Set<string>(['rest', 'ftp', 'smtp', 'ldap', 'jdbc', 'local', 'action']);
+    groupBy: TimelineGroupBy = 'threadName';
+    readonly groupingOptions: { value: TimelineGroupBy, label: string, icon: string }[] = [
+        {value: 'threadName', label: 'Thread', icon: 'call_split'},
+        {value: 'nodeName', label: 'Serveur', icon: 'dns'},
+        {value: 'typeTimeline', label: 'Type', icon: 'category'}
+    ];
+    activeFilters = new Set<string>(['rest', 'ftp', 'smtp', 'ldap', 'jdbc', 'local', 'event']);
+    searchTerm = '';
 
     isFilterActive(type: string): boolean {
         return this.activeFilters.has(type);
+    }
+
+    changeGroupBy(groupBy: TimelineGroupBy): void {
+        this.groupBy = groupBy;
+        const groups = this.buildDataGroups();
+        const items = this.computeDataItems();
+
+        if (this.visTimeline) {
+            this.visTimeline.setGroups(groups);
+            this.visTimeline.setItems(items);
+        } else {
+            this.dataGroups = groups;
+            this.dataItems = items;
+        }
     }
 
     toggleFilter(type: string): void {
@@ -85,10 +127,59 @@ export class DetailTimelineComponent implements OnChanges {
         }
     }
 
+    updateSearchTerm(searchTerm: string): void {
+        this.searchTerm = searchTerm;
+        const items = this.computeDataItems();
+        if (this.visTimeline) {
+            this.visTimeline.setItems(items);
+        } else {
+            this.dataItems = items;
+        }
+    }
+
+    clearSearch(): void {
+        this.updateSearchTerm('');
+    }
+
     private getFilteredArray(): any[] {
         const alwaysVisible = ['session-stage', 'log'];
         return this.dataArray.filter(c =>
-            alwaysVisible.includes(c.typeTimeline) || this.activeFilters.has(c.typeTimeline)
+            (alwaysVisible.includes(c.typeTimeline) || this.activeFilters.has(c.typeTimeline))
+            && this.matchesSearch(c)
+        );
+    }
+
+    private matchesSearch(item: any): boolean {
+        const term = this.searchTerm.trim().toLowerCase();
+        if (!term) {
+            return true;
+        }
+
+        const searchableValues = [
+            item.id,
+            item.name,
+            item.value,
+            item.type,
+            item.typeTimeline,
+            item.threadName,
+            item.scope,
+            item.thread,
+            item.nodeName,
+            item.location,
+            item.host,
+            item.protocol,
+            item.scheme,
+            item.path,
+            item.method,
+            item.command,
+            item.schema,
+            item.productName,
+            item.level,
+            item.message
+        ];
+
+        return searchableValues.some(value =>
+            value != null && String(value).toLowerCase().includes(term)
         );
     }
 
@@ -101,6 +192,50 @@ export class DetailTimelineComponent implements OnChanges {
         return filtered.map((c: any, i: number) => this.maptype[c.typeTimeline](c, i));
     }
 
+    private buildDataGroups(): DataGroup[] {
+        if (this.isWebApp && this.groupBy === 'threadName') {
+            return [{id: 0, content: this.instance.re}];
+        }
+        const groupIds = [...new Set(
+            this.dataArray
+                .filter(c => c.typeTimeline !== 'session-stage' && c.typeTimeline !== 'log')
+                .map(c => this.getGroupId(c))
+        )];
+
+        return groupIds.map(id => ({
+            id,
+            content: this.getGroupLabel(id)
+        }));
+    }
+
+    private getGroupId(item: any): string | number {
+        if (this.isWebApp && this.groupBy === 'threadName') {
+            return 0;
+        }
+
+        switch (this.groupBy) {
+            case 'nodeName':
+                return item.nodeName || item.location || item.host || '?';
+            case 'typeTimeline':
+                return item.typeTimeline || '?';
+            case 'threadName':
+            default:
+                return item.threadName || item.thread || this.request.threadName || '?';
+        }
+    }
+
+    private getGroupLabel(id: string | number): string {
+        if (id === 0 && this.isWebApp && this.groupBy === 'threadName') {
+            return this.instance.re;
+        }
+
+        if (this.groupBy === 'typeTimeline') {
+            return String(id).toUpperCase();
+        }
+
+        return String(id);
+    }
+
     @Input() instance: InstanceEnvironment;
     @Input() request: MainSessionView | RestSessionView;
 
@@ -111,22 +246,17 @@ export class DetailTimelineComponent implements OnChanges {
                 this.timelineEnd = this.request.end ? this.request.end * 1000 : this.timelineStart + 3600000;
                 let padding = (Math.ceil((this.timelineEnd - this.timelineStart) * 0.01))
                 this.dataArray = [].concat(
-                    (this.request.hasOwnProperty('userActions') ? (<MainSessionView>this.request).userActions ?? [] : []).map(r => ({...r, typeTimeline: 'action'})),
+                    (this.request.sessionEvents ?? []).map(r => ({...r, start: r.instant, name: r.value, nodeName: r.location, threadName: r.scope, typeTimeline: 'event'})),
                     (this.request.restRequests ?? []).map(r => ({...r, typeTimeline: 'rest'})),
                     (this.request.ftpRequests ?? []).map(r => ({...r, typeTimeline: 'ftp'})),
                     (this.request.mailRequests ?? []).map(r => ({...r, typeTimeline: 'smtp'})),
                     (this.request.ldapRequests ?? []).map(r => ({...r, typeTimeline: 'ldap'})),
                     (this.request.databaseRequests ?? []).map(r => ({...r, typeTimeline: 'jdbc'})),
                     (this.request.localRequests ?? []).map(r => ({...r, typeTimeline: 'local'})),
-                    (this.request.logEntries ?? []).map(r => ({...r, typeTimeline: 'log'})),
                     (this.request.httpSessionStages ?? []).map(r => ({...r, typeTimeline: 'session-stage'})));
                 this.sortInnerArrayByDate(this.dataArray);
-                if (this.request['type'] != null && this.request['type'] === "VIEW") {
-                    this.dataGroups = [{ id: 0, content: this.instance.re }];
-                    this.isWebApp = true;
-                } else {
-                    this.dataGroups = [...new Set(this.dataArray.filter(c => c.typeTimeline != 'session-stage' && c.typeTimeline != 'log').map(c => c.threadName || '?'))].map((c: any) => ({ id: c, content: c }))
-                }
+                this.isWebApp = this.request['type'] === "VIEW";
+                this.dataGroups = this.buildDataGroups();
                 if(this.dataArray.length > 50 ){
                     this.timelineEnd = (this.dataArray[51].start || this.dataArray[51].instant) * 1000;
                 }
@@ -155,17 +285,10 @@ export class DetailTimelineComponent implements OnChanges {
     }
 
     getErrorClassName(o: any): string{
-        if(o.typeTimeline === "rest"){
-            if(o.status >=400 && o.status <500)
-                return  "client-error"
-            if(o.end && (o.status >=500 || o.status ==0))
-                return "error"
-        } else {
-            if(o.exception) {
-                return "error";
-            }
-        }
-        return '';
+            if(o.status >= 500) return "error"
+            if(o.status >= 400 && o.status < 500) return "client-error"
+            if(o.status >= 200 && o.status < 400) return ""
+        return "unreachable";
     }
 
     getDataForRange(arr: any[], start: number, end: number){
@@ -176,27 +299,41 @@ export class DetailTimelineComponent implements OnChanges {
             || (c.instant>= start && c.instant <= end))
     }
 
-    mapother(c:any, id:number) : DataItem{
-        const isInProgress = !c.end && c.typeTimeline != 'action';
-        let end = c.typeTimeline == 'action' ? c.start * 1000 :
-            c.end ? c.end * 1000 :  new Date().getTime();
+    mapEvent(c:any, id:number) : DataItem{
 
+        const label = EVENT_USER[c.type]?.label ?? c.type;
+        const suffix = c.scope ? `, scope: ${c.scope}` : '';
+        const text = c.name ? `${label}:"${c.name}"${suffix}` : `${label}${suffix}`;
+       let o = {
+            id: c.id ?`${c.id}_${c.typeTimeline}_${id}`: id,
+            group: this.getGroupId(c),
+            content: this.buildActionContent(c),
+            start: c.start * 1000,
+            end: c.start * 1000,
+            title: `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')}</span><br>
+                     <h4>${text}</h4>`,
+           className: c.typeTimeline + ' level-icon',
+           type: 'point'
+       }
+       id++;
+       // @ts-ignore
+        return o;
+    }
+
+    mapOb(c:any, id:number, callback: (o: DataItem) => any) : DataItem{
         let o = {
             id: c.id ?`${c.id}_${c.typeTimeline}_${id}`: id,
-            group: this.isWebApp ? 0 : c.threadName || '?',
-            content: c.typeTimeline == 'action' ? this.ANALYTIC_MAPPING[c.type].label : (c.schema || c.name || c.host || c.level || 'N/A'),
+            group: this.getGroupId(c),
+            content: callback(c).content,
             start: c.start * 1000,
-            end: end,
-            title: c.typeTimeline == 'action' ?
-                `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')}</span><br>
-                     <h4>${this.ANALYTIC_MAPPING[c['type']].text(c)}</h4>` :
-                `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')} - ${c.end ? this.pipe.transform(new Date(end), 'HH:mm:ss.SSS'):"En cours..."}</span> ${c.end ? `(${this.durationPipe.transform({start: c.start, end: end / 1000})})`:""}<br>
-                 <h4>${c['path'] || ''}</h4>`,
+            end: c.end ? c.end * 1000 : new Date().getTime(),
+            title: `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')} - ${c.end ? this.pipe.transform(new Date(c.end * 1000), 'HH:mm:ss.SSS'):"En cours..."}</span> ${c.end ? `(${this.durationPipe.transform({start: c.start, end: c.end})})`:""}<br>
+                    <h4>${callback(c).title}</h4>`,
             className: c.typeTimeline,
             type: ''
         }
         o.type = o.end == o.start ? 'point' : 'range';
-        if (isInProgress) {
+        if (!o.end) {
             o.className += ' in-progress';
         }
         if (o.end > this.timelineEnd) {
@@ -209,12 +346,76 @@ export class DetailTimelineComponent implements OnChanges {
         return o;
     }
 
+
+    private readonly LEVEL_ICONS: {[k: string]: {icon: string, color: string}} = {
+        warn:  {icon: 'error',  color: '#9a5b00'},
+        error: {icon: 'cancel', color: '#b42318'},
+        info:  {icon: 'info',   color: '#1769aa'}
+    };
+    getEventIcon(type: string): string {
+        switch (type) {
+            case 'Initialisation':
+            case 'DOMContentLoaded':
+                return 'language';
+            case 'click':
+            case 'Click':
+                return 'left_click';
+            case 'dblclick':
+            case 'Dblclick':
+                return 'ads_click';
+            case 'scroll':
+            case 'Scroll':
+                return 'swap_vert';
+            case 'resize':
+            case 'Resize':
+                return 'resize';
+            case 'zoom':
+                return 'zoom_in';
+            case 'DOC_HIDDEN':
+            case 'Tab-blur':
+                return 'visibility_off';
+            case 'DOC_VISIBLE':
+            case 'Tab-focus':
+                return 'visibility';
+            case 'Change':
+                return 'edit';
+            case 'info':
+            case 'INFO':
+                return 'info';
+            case 'warn':
+            case 'WARN':
+                return 'error';
+            case 'error':
+            case 'ERROR':
+                return 'cancel';
+            default:
+                return 'radio_button_checked';
+        }
+    }
+
+
+    buildActionContent(c: any): HTMLElement {
+        const conf = this.LEVEL_ICONS[(c.type ?? '').toLowerCase()];
+        const icon = document.createElement('span');
+
+        icon.textContent = this.getEventIcon(c.type ?? '');
+        icon.style.display = 'inline-flex';
+        icon.style.alignItems = 'center';
+        icon.style.fontFamily = "'Material Symbols Outlined'";
+        icon.style.fontVariationSettings = "'FILL' 1, 'wght' 600";
+        icon.style.fontSize = '20px';
+        icon.style.lineHeight = '1';
+        icon.style.color = conf?.color ?? '#1769aa';
+
+        return icon;
+    }
+
     mapLog(le: any, id: number): DataItem {
         const el = document.createElement('span');
         el.innerHTML = `<span class="material-icons ${le.level.toLowerCase()}" >${le.level.toLowerCase()}</span>`
         return {
             id: le.id ?`${le.id}_${le.typeTimeline}` : `${id}_log`,
-            group:  this.isWebApp ? 0 : this.dataArray[0].threadName,
+            group: this.getGroupId(le),
             content: el as unknown as any,
             start: le.instant * 1000,
             title: `${this.pipe.transform(new Date(le.instant * 1000), 'HH:mm:ss.SSS')}</span><br><h4>${le.message || ''}</h4>`,

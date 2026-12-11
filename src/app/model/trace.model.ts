@@ -66,16 +66,15 @@ export interface LocalRequest extends AbstractRequest {
 }
 
 export interface DatabaseRequestStage extends AbstractStage {
-  count: number[];
-  args: string[];
+  payload?: StagePayload;
 }
 
 export interface DirectoryRequestStage extends AbstractStage {
-  args: string[];
+  payload?: StagePayload;
 }
 
 export interface FtpRequestStage extends AbstractStage {
-  args: string[];
+  payload?: StagePayload;
 }
 
 export interface HttpRequestStage extends AbstractStage {
@@ -103,12 +102,24 @@ export interface UserAction {
   name: string;
   nodeName: string;
   type: string;
+  scope?: string;
   start: Date;
+}
+
+export interface SessionEvent {
+  '@type': string;
+  instant: number;
+  type: string;
+  sessionId: string;
+  value?: string;
+  scope?: string;
+  location?: string;
 }
 
 export interface AbstractSession {
   requestsMask: number;
   instanceId: string;
+  asyncDuration?: number;
 }
 
 export interface AbstractRequest {
@@ -138,14 +149,19 @@ export interface AbstractStage {
 export interface ExceptionInfo {
   type: string;
   message: string;
-  stackTraceRows: StackTraceRow[];
-  cause: ExceptionInfo;
+  offset?: number;
+  stackTraceRows?: StackTraceRow[];
+  cause?: ExceptionInfo;
+  hasStack?: boolean;
+  traceId?: string;
+  traceType?: number;
 }
 
 export interface StackTraceRow {
   className: string;
-  methodName: string;
+  methodName?: string | null;
   lineNumber: number;
+  fileName?: string | null;
 }
 
 export interface InstanceEnvironment {
@@ -167,6 +183,7 @@ export interface InstanceEnvironment {
   resource: MachineResource;
   configuration: InspectCollectorConfiguration;
   properties:any;
+  additionalProperties?: Record<string, unknown> | null;
 }
 
 export interface InspectCollectorConfiguration {
@@ -180,6 +197,7 @@ export interface MachineResource {
   minMeta: number;
   maxMeta: number;
   diskTotalSpace: number;
+  availableProcessors?: number;
 }
 
 export interface SchedulingProperties {
@@ -192,7 +210,29 @@ export interface TracingProperties {
 
 export interface LogEntry {
   instant: number;
+  appName: string;
   level: string;
   message: string;
-  stackRows: StackTraceRow[];
+  thread: string;
+  action: string;
+  instanceEnv: string;
+  startMs: number;
+  hasStack: boolean;
+}
+
+export interface StagePayload {
+  args: string[];
+  count: number[];
+}
+
+export interface BrowserConfigDto {
+  deviceDisplayResolution: string;
+  deviceOrientation: string;
+  deviceConnectivity: string;
+  saveData: boolean;
+  windowViewportBounds: string;
+  windowZoomLevel: string;
+  userLanguage: string;
+  userTheme: string;
+  instanceId: string;
 }

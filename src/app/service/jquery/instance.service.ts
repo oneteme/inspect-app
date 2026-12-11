@@ -2,7 +2,28 @@ import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {map, Observable} from "rxjs";
 import {LastServerStart} from "src/app/model/jquery.model";
-import {InspectCollectorConfiguration} from "../../model/trace.model";
+import {InspectCollectorConfiguration, InstanceEnvironment} from "../../model/trace.model";
+import {firstOrThrow, msToSeconds, parseJsonField} from "./request-detail";
+
+/** Colonnes de la page de détail d'une instance ; les alias donnent les clés du modèle `InstanceEnvironment`. */
+const INSTANCE_DETAIL_COLUMNS = 'id,type,start,end,app_name:name,version,address,os,re,user,collector,branch,hash,namespace,environement:env,resource,configuration,additionalProperties';
+
+export interface SupervisionInstancePeriod {
+  id: string;
+  version: string;
+  hash: string;
+  branch: string;
+  address: string;
+  start: number;
+  end: number | null;
+  collector: string;
+  configuration: InspectCollectorConfiguration | null;
+  additionalProperties: Record<string, unknown> | null;
+  os: string;
+  re: string;
+  appName?: string;
+  user?: string;
+}
 
 @Injectable({providedIn: 'root'})
 export class InstanceService {
@@ -15,9 +36,25 @@ export class InstanceService {
     return this.http.get<T>(url, {params: params});
   }
 
+  /** Instance par identifiant pour la page de détail ; `instant` reprend le début en secondes, comme dans le modèle. */
+  getInstanceDetail(id: string): Observable<InstanceEnvironment> {
+    return this.getInstance<any[]>({'id.eq': id, select: INSTANCE_DETAIL_COLUMNS}).pipe(
+      map(rows => {
+        const row = msToSeconds(firstOrThrow(rows, 'Instance introuvable'));
+        return {
+          ...row,
+          instant: row.start,
+          resource: parseJsonField(row.resource),
+          configuration: parseJsonField(row.configuration),
+          additionalProperties: parseJsonField(row.additionalProperties)
+        };
+      })
+    );
+  }
+
   getNamespaces(): Observable<{ namespace: string }[]> {
     let args = {
-      'column': 'namespace',
+      'select': 'namespace',
       'distinct': true,
       'namespace.notNull': '',
       'order': 'namespace.asc'
@@ -25,29 +62,50 @@ export class InstanceService {
     return this.getInstance(args);
   }
 
-  getApplications(type: string, namespace: string): Observable<{ appName: string }[]> {
+  getApplications(type: string[], namespace: string): Observable<{ appName: string }[]> {
     let args = {
-      'column': 'app_name:appName',
+      'select': 'app_name:appName',
       'distinct': true,
       'app_name.notNull': '',
       'namespace': namespace,
-      'type': type,
+      'type.in': type,
       'order': 'app_name.asc'
     }
     return this.getInstance(args);
   }
 
-  getLastServerStart(filters: { namespace: string }): Observable<LastServerStart[]> {
+  getLastServerStart(namespace: string): Observable<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[]> {
     return this.getInstance<any>({
-      'column': `view1.id,view1.namespace:namespace,view1.type,view1.appName,view1.version,view1.branch,view1.hash,view1.start,view1.end,view1.collector,view1.configuration,view1.restart,view1.minStart,view1.lastStart,view1.os,view1.re,view1.address,view1.user`,
-      'cte': `select(id,namespace,type,app_name,version,branch,hash,start,end,collector,configuration,os,re,user,address,start.min.over(partition(namespace,app_name,version)):minStart,rank.over(partition(namespace,app_name).order(end.coalesce(9999-12-31T00:00:00.000Z).desc,start.desc)):rk,count.over(partition(namespace,app_name,version)):restart,start.max.over(partition(namespace,app_name)):lastStart).criteria(type.eq(SERVER).and(namespace.eq(${filters.namespace}))):view1`,
-      'view1.rk': '1', 'order': 'view1.start.desc'
-    }).pipe(map(res => { return res.map(r => ({...r, configuration: r.configuration?.value ? JSON.parse(r.configuration?.value) : null})) }));
+      'select': `v1.appName,v1.version,v1.branch,v1.hash,v1.start,v1.end,v1.collector,v1.os,v1.re,v1.address,v1.user`,
+      'cte': `select(branch,hash,start,end,collector,os,re,user,address,app_name,version,rank.over(partition(namespace,app_name).order(start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace}))):v1`,
+      'v1.rk': '1', 'order': 'v1.start.desc'
+    });
+  }
+
+  getInstanceState(namespace: string, since: Date): Observable<{id: string, appName: string, address: string, start: number, end: number, lastTrace: number}[]> {
+    let param = {
+      'select': 'id,app_name:appName,v1.lastTrace',
+      'namespace': namespace,
+      'type': 'SERVER',
+      'end.isNull': '', // Only consider instances that have no end time (still running or not stopped properly)
+      'join': 'innerJoin(v1).criteria(id.eq(v1.instanceEnv))',
+      'cte': `instance_trace.select(instance_env,start.max:lastTrace).criteria(start.ge(${since.toISOString()})):v1`,
+      'order': 'app_name.asc,v1.lastTrace.desc', //TODO innerjoin : no need for ordering by lastTrace
+    };
+    return this.getInstance(param);
+  }
+
+  getLastServerConfiguration(namespace: string, appName: string): Observable<InspectCollectorConfiguration | null> {
+    return this.getInstance<any[]>({
+      'select': `v1.configuration.varchar:conf`, //cast json to string : h2 & pg compatible
+      'cte': `select(configuration,rank.over(partition(namespace,app_name).order(start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace})).and(app_name.eq(${appName}))):v1`,
+      'v1.rk': '1'
+    }).pipe(map(res => res?.length > 0 ? JSON.parse(res[0].conf) : null));
   }
 
   getMainSessionApplication(start: Date, end: Date, namespace: string): Observable<{ appName: string, type: string }[]> {
     let args = {
-      'column': 'app_name:appName,main_session.type',
+      'select': 'app_name:appName,main_session.type',
       'distinct': true,
       'id': 'main_session.instance_env',
       'main_session.start.ge': start.toISOString(),
@@ -74,7 +132,7 @@ export class InstanceService {
     re:string,
   }[]> {
     let args: any = {
-      'column': 'id,start,end,version,address,branch,hash,os,re,collector,configuration',
+      'select': 'id,start,end,version,address,branch,hash,os,re,collector,configuration',
       'namespace': filters.namespace,
       'app_name': filters.appName,
       'order': 'start.asc'
@@ -82,7 +140,27 @@ export class InstanceService {
     if(filters.address){
       args['address']= filters.address;
     }
-    return this.getInstance<any>(args).pipe(map(res => { return res.map(r => ({...r, configuration: r.configuration?.value ? JSON.parse(r.configuration?.value) : null})) }));
+    return this.getInstance<any>(args).pipe(map(res => res.map(r => ({...r, configuration: parseJsonField<InspectCollectorConfiguration>(r.configuration) ?? null}))));
+  }
+
+  getSupervisionInstancesPeriodsByAppName(filters: {namespace: string, appName: string, address: string | undefined}): Observable<SupervisionInstancePeriod[]> {
+    const args: Record<string, string> = {
+      select: 'id,start,end,version,address,branch,hash,os,re,collector,configuration,additionalProperties',
+      namespace: filters.namespace,
+      app_name: filters.appName,
+      order: 'start.asc'
+    };
+    if (filters.address) {
+      args.address = filters.address;
+    }
+    return this.getInstance<(Omit<SupervisionInstancePeriod, 'configuration' | 'additionalProperties'> & {
+      configuration: unknown;
+      additionalProperties: unknown;
+    })[]>(args).pipe(map(rows => rows.map(row => ({
+      ...row,
+      configuration: parseJsonField<InspectCollectorConfiguration>(row.configuration) ?? null,
+      additionalProperties: parseJsonField<Record<string, unknown>>(row.additionalProperties) ?? null
+    }))));
   }
 
   getInstancesByPeriod(filters: { namespace: string, start: Date, end: Date }): Observable<{
@@ -93,27 +171,8 @@ export class InstanceService {
   }[]> {
     let criteria = `start.le(${filters.end.toISOString()}).and(end.ge(${filters.start.toISOString()}).or(end.isNull))`;
     let args: any = {
-      'column': 'id,app_name:appName,start,end',
+      'select': 'id,app_name:appName,start,end',
       'namespace': filters.namespace,
-      'type': 'SERVER',
-      [criteria]: '',
-      'order': 'app_name.asc,start.desc'
-    }
-    return this.getInstance(args);
-  }
-
-  getClientInstanceByPeriodAndAddress(filters: { namespace: string, start: Date, end: Date}): Observable<{
-    id: string,
-    appName: string,
-    address: string,
-    start: number,
-    end: number
-  }[]> {
-    let criteria = `start.le(${filters.end.toISOString()}).and(end.ge(${filters.start.toISOString()}).or(end.isNull))`;
-    let args: any = {
-      'column': 'id,app_name:appName,address,start,end',
-      'namespace': filters.namespace,
-      'type': 'CLIENT',
       [criteria]: '',
       'order': 'app_name.asc,start.desc'
     }

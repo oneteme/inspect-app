@@ -1,20 +1,25 @@
-import {ChangeDetectorRef, Component, inject, Input, ViewChild} from "@angular/core";
+import {Component, inject, Input, ViewChild} from "@angular/core";
 import {QueryParams} from "../../../../model/conf.model";
 import {finalize, Observable, of} from "rxjs";
-import {
+import {buildFilterSelections, toFilterValues,
   ChartConfig,
+  AUDIENCE_CHART_CONFIG,
+  STARTUP_SESSION_FILTERS_CONFIG,
+  STARTUP_SESSION_GROUPS_CONFIG,
   STARTUP_SESSION_PERFORMANCE_CHART_CONFIG,
   STARTUP_SESSION_STATUS_CHART_CONFIG,
   buildSeries,
+  lineTypeOptions,
   pivotByStack
 } from "../../kpi.config";
-import {periodManagement, formatChartDates} from "../../../../shared/util";
+import {periodManagement, formatChartDates, PeriodGranularities, resolveViewGranularity, resolvePeriodSliceDisplay} from "../../../../shared/util";
 import {MainSessionService} from "../../../../service/jquery/main-session.service";
 import {ChartComponent, selectBestScale} from "@oneteme/jquery-echarts";
-import {OrganizerChartBinding, OrganizerChartBridgeOptions, OrganizerConfig, OrganizerButtonEvent, OrganizerSliceState, OrganizerState, buildOrganizerChartBinding, handleOrganizerChartEvent} from "@oneteme/jquery-organizer";
+import {OrganizerChartBinding, OrganizerChartBridgeOptions, OrganizerConfig, OrganizerButtonEvent, OrganizerSliceState, OrganizerState, OrganizerXOption, buildOrganizerChartBinding, handleOrganizerChartEvent} from "@oneteme/jquery-organizer";
 import {DatePipe} from "@angular/common";
-import {ChartProvider} from "@oneteme/jquery-core";
-import {STATUS_CHART_PROVIDER_BASE} from "../../kpi.constants";
+import {ChartProvider, buildPeriodOptions, remapSliceKeys} from "@oneteme/jquery-core";
+import {STATUS_CHART_PROVIDER_BASE, AUDIENCE_CHART_PROVIDER_BASE} from "../../kpi.constants";
+import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
 
 @Component({
   templateUrl: './startup.component.html',
@@ -22,31 +27,43 @@ import {STATUS_CHART_PROVIDER_BASE} from "../../kpi.constants";
 })
 export class StartupComponent {
   private readonly _mainSessionService = inject(MainSessionService);
-  private readonly _cdr = inject(ChangeDetectorRef);
   private readonly datePipe = inject(DatePipe);
 
   @ViewChild('statusChart') private readonly _statusChart: ChartComponent<any, any>;
   @ViewChild('performanceChart') private readonly _performanceChart: ChartComponent<any, any>;
+  @ViewChild('audienceChart') private readonly _audienceChart: ChartComponent<any, any>;
 
   $statusRepartition: Partial<{data: any[], rawData: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true};
+  readonly kpiStackBreadcrumbLabel = kpiStackBreadcrumbLabel;
   $statusOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
   $statusView: 'chart' | 'table' = 'chart';
   $statusSlice: OrganizerSliceState | null = null;
-  $statusFilteredValues: any[] = [];
+  $statusFilterValues: Record<string, string[]> = {};
   $statusDisplayUnit = '';
 
   $performanceRepartition: Partial<{data: any[], rawData: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = {data: [], loading: true};
   $performanceOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
   $performanceSlice: OrganizerSliceState | null = null;
-  $performanceFilteredValues: any[] = [];
+  $performanceFilterValues: Record<string, string[]> = {};
   $performanceDisplayUnit = '';
-  $userRepartition: {data: any[], loading: boolean} = { data: [], loading: true};
+  $audienceRepartition: Partial<{data: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true };
+  $audienceOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
+  $audienceSlice: OrganizerSliceState | null = null;
+  $audienceFilterValues: Record<string, string[]> = {};
   $dependentChart: {data: any[], loading: boolean} = {data: [], loading: true};
   $globalStatistic: {totalRequest: number, totalRequestError: number, percentError: number,  elapsedPercentile: number, totalName: number} = {totalRequest: 0, totalRequestError: 0, percentError: 0, elapsedPercentile: 0, totalName: 0};
 
   readonly STATUS_CHART_PROVIDER_BASE = STATUS_CHART_PROVIDER_BASE;
+  readonly AUDIENCE_CHART_PROVIDER_BASE = AUDIENCE_CHART_PROVIDER_BASE;
+
+  $statusChartType = 'column';
+  $performanceChartType = 'column';
+  $audienceChartType = 'line';
 
   groupedBy: string = '';
+  $statusGranularity: PeriodGranularities = {axis: '', filter: ''};
+  $performanceGranularity: PeriodGranularities = {axis: '', filter: ''};
+  $audienceGranularity: PeriodGranularities = {axis: '', filter: ''};
   params: QueryParams;
 
   @Input() set queryParams(value: QueryParams) {
@@ -55,34 +72,47 @@ export class StartupComponent {
       this.groupedBy = periodManagement(this.params.period.start, this.params.period.end);
 
       // Initialize ChartConfigs and OrganizerConfigs
+      const defaultGranularity: PeriodGranularities = {axis: this.groupedBy, filter: this.groupedBy};
+      this.$statusGranularity = defaultGranularity;
+      this.$performanceGranularity = defaultGranularity;
+      this.$audienceGranularity = defaultGranularity;
       this.$statusRepartition.chartConfig = STARTUP_SESSION_STATUS_CHART_CONFIG(this.groupedBy);
       this.$performanceRepartition.chartConfig = STARTUP_SESSION_PERFORMANCE_CHART_CONFIG(this.groupedBy);
+      this.$audienceRepartition.chartConfig = AUDIENCE_CHART_CONFIG(STARTUP_SESSION_GROUPS_CONFIG(this.groupedBy), STARTUP_SESSION_FILTERS_CONFIG(this.groupedBy));
 
       this._rebuildOrganizerConfigs();
 
       this._fetchAllCharts();
       this.getDependents();
-      this.getUser();
       this.getGlobalStatistics();
     }
   };
 
   onStatusViewChange(event: OrganizerButtonEvent): void {
+    if (event.type === 'chartTypeSelected') {
+      this.$statusChartType = event.state.selectedChartType ?? this.$statusChartType;
+      this.$statusOrganizer = withKpiChartTypes(this.$statusOrganizer, this.$statusChartType);
+      return;
+    }
     if (event.type === 'viewSwitched') {
       this.$statusView = event.state.viewMode ?? 'chart';
     }
+    const granularity = resolveViewGranularity(event.state, this.$statusGranularity, this.params.period.start, this.params.period.end);
+    if (granularity !== this.$statusGranularity) {
+      this.$statusGranularity = granularity;
+      this.$statusRepartition.chartConfig = STARTUP_SESSION_STATUS_CHART_CONFIG(granularity.axis, granularity.filter);
+    }
     const result = this._handleOrganizerEvent(event, this.$statusRepartition.chartConfig, this.$statusOrganizer, this._statusOrganizerOptions());
-    this.$statusOrganizer = result.binding;
+    this.$statusOrganizer = withKpiChartTypes(result.binding, this.$statusChartType);
     if (result.shouldRefetch) {
       this._fetchStatus();
     }
-    this._cdr.markForCheck();
   }
 
   onStatusSliceChange(sliceState: OrganizerSliceState | null): void {
     this.$statusSlice = sliceState;
     if (!sliceState) {
-      this.$statusFilteredValues = [];
+      this.$statusFilterValues = {};
     }
     if (sliceState?.filterApplied === true) {
       this._fetchStatus();
@@ -90,39 +120,80 @@ export class StartupComponent {
   }
 
   onPerformanceViewChange(event: OrganizerButtonEvent): void {
+    if (event.type === 'chartTypeSelected') {
+      this.$performanceChartType = event.state.selectedChartType ?? this.$performanceChartType;
+      this.$performanceOrganizer = withKpiChartTypes(this.$performanceOrganizer, this.$performanceChartType);
+      return;
+    }
+    const granularity = resolveViewGranularity(event.state, this.$performanceGranularity, this.params.period.start, this.params.period.end);
+    if (granularity !== this.$performanceGranularity) {
+      this.$performanceGranularity = granularity;
+      this.$performanceRepartition.chartConfig = STARTUP_SESSION_PERFORMANCE_CHART_CONFIG(granularity.axis, granularity.filter);
+    }
     const result = this._handleOrganizerEvent(event, this.$performanceRepartition.chartConfig, this.$performanceOrganizer, this._performanceOrganizerOptions());
-    this.$performanceOrganizer = result.binding;
+    this.$performanceOrganizer = withKpiChartTypes(result.binding, this.$performanceChartType);
     if (result.shouldRefetch) {
       this._fetchPerformance();
     }
-    this._cdr.markForCheck();
   }
 
   onPerformanceSliceChange(sliceState: OrganizerSliceState | null): void {
     this.$performanceSlice = sliceState;
     if (!sliceState) {
-      this.$performanceFilteredValues = [];
+      this.$performanceFilterValues = {};
     }
     if (sliceState?.filterApplied === true) {
       this._fetchPerformance();
     }
   }
 
-  onStatusFilterChange(filterFn: (row: any) => boolean): void {
+  onStatusFilterChange(activeKeys: string[][]): void {
     if (!this.$statusSlice) return;
-    const columnKey = this.$statusSlice.sliceConfigs[0]?.columnKey;
-    this.$statusFilteredValues = this.$statusSlice.tasks.filter(filterFn).map(t => t[columnKey]);
+    this.$statusFilterValues = toFilterValues(this.$statusSlice.sliceConfigs, activeKeys);
     this._fetchStatus();
   }
 
-  onPerformanceFilterChange(filterFn: (row: any) => boolean): void {
+  onPerformanceFilterChange(activeKeys: string[][]): void {
     if (!this.$performanceSlice) return;
-    const columnKey = this.$performanceSlice.sliceConfigs[0]?.columnKey;
-    this.$performanceFilteredValues = this.$performanceSlice.tasks.filter(filterFn).map(t => t[columnKey]);
+    this.$performanceFilterValues = toFilterValues(this.$performanceSlice.sliceConfigs, activeKeys);
     this._fetchPerformance();
   }
 
-  private _fetchSliceData(chartConfig: ChartConfig, filterKey: string): Observable<any[]> {
+  onAudienceViewChange(event: OrganizerButtonEvent): void {
+    if (event.type === 'chartTypeSelected') {
+      this.$audienceChartType = event.state.selectedChartType ?? this.$audienceChartType;
+      this.$audienceOrganizer = withKpiChartTypes(this.$audienceOrganizer, this.$audienceChartType);
+      return;
+    }
+    const granularity = resolveViewGranularity(event.state, this.$audienceGranularity, this.params.period.start, this.params.period.end);
+    if (granularity !== this.$audienceGranularity) {
+      this.$audienceGranularity = granularity;
+      this.$audienceRepartition.chartConfig = AUDIENCE_CHART_CONFIG(STARTUP_SESSION_GROUPS_CONFIG(granularity.axis), STARTUP_SESSION_FILTERS_CONFIG(granularity.filter));
+    }
+    const result = this._handleOrganizerEvent(event, this.$audienceRepartition.chartConfig, this.$audienceOrganizer, this._audienceOrganizerOptions());
+    this.$audienceOrganizer = withKpiChartTypes(result.binding, this.$audienceChartType);
+    if (result.shouldRefetch) {
+      this._fetchAudience();
+    }
+  }
+
+  onAudienceSliceChange(sliceState: OrganizerSliceState | null): void {
+    this.$audienceSlice = sliceState;
+    if (!sliceState) {
+      this.$audienceFilterValues = {};
+    }
+    if (sliceState?.filterApplied === true) {
+      this._fetchAudience();
+    }
+  }
+
+  onAudienceFilterChange(activeKeys: string[][]): void {
+    if (!this.$audienceSlice) return;
+    this.$audienceFilterValues = toFilterValues(this.$audienceSlice.sliceConfigs, activeKeys);
+    this._fetchAudience();
+  }
+
+  private _fetchSliceData(chartConfig: ChartConfig, filterKey: string, granularity: string): Observable<any[]> {
     const filter = chartConfig.filters?.items?.find(item => item.key === filterKey);
     if (!filter) {
       return of([]);
@@ -130,13 +201,14 @@ export class StartupComponent {
 
     return this._mainSessionService.getFilters(
       filter,
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, type: 'STARTUP' }
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: granularity, type: 'STARTUP' }
     ) as Observable<any[]>;
   }
 
   private _fetchAllCharts(): void {
     this._fetchStatus();
     this._fetchPerformance();
+    this._fetchAudience();
   }
 
   private _fetchStatus(): void {
@@ -144,17 +216,16 @@ export class StartupComponent {
     const ind = cfg.indicators.items.find(i => i.selected);
     const grp = cfg.groups.items.find(g => g.selected);
     const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
-    const flt = cfg.filters?.items?.find(f => f.selected);
 
     this.$statusRepartition.loading = true;
     this.$statusRepartition.data = [];
     this._mainSessionService.getCustom(
-      { series: cfg.series.items, indicator: ind, group: grp, stack: stk, filter: flt },
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, filters: this.$statusFilteredValues.length ? this.$statusFilteredValues : undefined, type: 'STARTUP' }
+      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$statusGranularity.axis, selections: buildFilterSelections(cfg, this.$statusFilterValues), type: 'STARTUP' }
     ).pipe(finalize(() => this.$statusRepartition.loading = false))
     .subscribe(data => {
-      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.groupedBy, this.datePipe) : data;
-      const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData);
+      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$statusGranularity.axis, this.datePipe, this.params.period.start) : data;
+            const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData, cfg.stacked);
       const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
       this.$statusRepartition.rawData = formattedData;
       this.$statusRepartition.data = pivoted;
@@ -162,9 +233,9 @@ export class StartupComponent {
       this.$statusDisplayUnit = this._resolveDisplayUnit(ind?.unit, formattedData, yAlias);
       this.$statusRepartition.chartProvider = {
         ...this.STATUS_CHART_PROVIDER_BASE,
-        series: series
+        series: series,
+        optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
     });
   }
 
@@ -173,16 +244,15 @@ export class StartupComponent {
     const ind = cfg.indicators.items.find(i => i.selected);
     const grp = cfg.groups.items.find(g => g.selected);
     const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
-    const flt = cfg.filters?.items?.find(f => f.selected);
     this.$performanceRepartition.loading = true;
     this.$performanceRepartition.data = [];
     this._mainSessionService.getCustom(
-      { series: cfg.series.items, indicator: ind, group: grp, stack: stk, filter: flt },
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, filters: this.$performanceFilteredValues.length ? this.$performanceFilteredValues : undefined, type: 'STARTUP' }
+      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$performanceGranularity.axis, selections: buildFilterSelections(cfg, this.$performanceFilterValues), type: 'STARTUP' }
     ).pipe(finalize(() => this.$performanceRepartition.loading = false))
     .subscribe(data => {
-      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.groupedBy, this.datePipe) : data;
-      const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData);
+      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$performanceGranularity.axis, this.datePipe, this.params.period.start) : data;
+            const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData, cfg.stacked);
       const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
       this.$performanceRepartition.data = pivoted;
       const yAlias = ind?.jquery.buildAlias(cfg.series.items.find(s => s.selected)?.jquery.buildAlias() ?? '') ?? '';
@@ -190,9 +260,33 @@ export class StartupComponent {
       this.$performanceRepartition.chartProvider = {
         ...this.STATUS_CHART_PROVIDER_BASE,
         series,
-        yUnit: ind?.unit
+        yUnit: ind?.unit,
+        optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;
-      this._cdr.markForCheck();
+    });
+  }
+
+  private _fetchAudience(): void {
+    const cfg = this.$audienceRepartition.chartConfig;
+    const ind = cfg.indicators.items.find(i => i.selected);
+    const grp = cfg.groups.items.find(g => g.selected);
+    const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
+    this.$audienceRepartition.loading = true;
+    this.$audienceRepartition.data = [];
+    this._mainSessionService.getCustom(
+      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$audienceGranularity.axis, selections: buildFilterSelections(cfg, this.$audienceFilterValues), type: 'STARTUP' }
+    ).pipe(finalize(() => this.$audienceRepartition.loading = false))
+    .subscribe(data => {
+      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$audienceGranularity.axis, this.datePipe, this.params.period.start) : data;
+      const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData, false);
+      const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
+      this.$audienceRepartition.data = pivoted;
+      this.$audienceRepartition.chartProvider = {
+        ...this.AUDIENCE_CHART_PROVIDER_BASE,
+        series,
+        optionsByType: lineTypeOptions(series)
+      } as ChartProvider<string, number>;
     });
   }
 
@@ -211,13 +305,18 @@ export class StartupComponent {
   }
 
   private _rebuildOrganizerConfigs(): void {
-    this.$statusOrganizer = buildOrganizerChartBinding(this.$statusRepartition.chartConfig, this._statusOrganizerOptions());
-    this.$performanceOrganizer = buildOrganizerChartBinding(this.$performanceRepartition.chartConfig, this._performanceOrganizerOptions());
+    this.$statusOrganizer = withKpiChartTypes(buildOrganizerChartBinding(this.$statusRepartition.chartConfig, this._statusOrganizerOptions()), this.$statusChartType);
+    this.$performanceOrganizer = withKpiChartTypes(buildOrganizerChartBinding(this.$performanceRepartition.chartConfig, this._performanceOrganizerOptions()), this.$performanceChartType);
+    this.$audienceOrganizer = withKpiChartTypes(buildOrganizerChartBinding(this.$audienceRepartition.chartConfig, this._audienceOrganizerOptions()), this.$audienceChartType);
   }
 
   private _statusOrganizerOptions(): OrganizerChartBridgeOptions {
     return {
-      onFetchSliceData: (filterKey: string) => this._fetchSliceData(this.$statusRepartition.chartConfig, filterKey),
+      showStack: true,
+      onFetchSliceData: (filterKey: string) => this._fetchSliceData(this.$statusRepartition.chartConfig, filterKey, this.$statusGranularity.filter),
+      resolveSliceDisplay: (filterKey: string, menu) => resolvePeriodSliceDisplay(filterKey, menu === 'group' ? this.$statusGranularity.axis : this.$statusGranularity.filter, this.params.period.start),
+      resolveXOptions: (groupKey: string) => this._resolveXOptions(groupKey),
+      remapSliceSelection: remapSliceKeys,
       onExportVisual: () => this._statusChart?.exportImage('status'),
       onExportData: () => this._statusChart?.exportData('status')
     };
@@ -225,10 +324,30 @@ export class StartupComponent {
 
   private _performanceOrganizerOptions(): OrganizerChartBridgeOptions {
     return {
-      onFetchSliceData: (filterKey: string) => this._fetchSliceData(this.$performanceRepartition.chartConfig, filterKey),
+      showStack: false,
+      onFetchSliceData: (filterKey: string) => this._fetchSliceData(this.$performanceRepartition.chartConfig, filterKey, this.$performanceGranularity.filter),
+      resolveSliceDisplay: (filterKey: string, menu) => resolvePeriodSliceDisplay(filterKey, menu === 'group' ? this.$performanceGranularity.axis : this.$performanceGranularity.filter, this.params.period.start),
+      resolveXOptions: (groupKey: string) => this._resolveXOptions(groupKey),
+      remapSliceSelection: remapSliceKeys,
       onExportVisual: () => this._performanceChart?.exportImage('performance'),
       onExportData: () => this._performanceChart?.exportData('performance'),
     };
+  }
+
+  private _audienceOrganizerOptions(): OrganizerChartBridgeOptions {
+    return {
+      showStack: false,
+      onFetchSliceData: (filterKey: string) => this._fetchSliceData(this.$audienceRepartition.chartConfig, filterKey, this.$audienceGranularity.filter),
+      resolveSliceDisplay: (filterKey: string, menu) => resolvePeriodSliceDisplay(filterKey, menu === 'group' ? this.$audienceGranularity.axis : this.$audienceGranularity.filter, this.params.period.start),
+      resolveXOptions: (groupKey: string) => this._resolveXOptions(groupKey),
+      remapSliceSelection: remapSliceKeys,
+      onExportVisual: () => this._audienceChart?.exportImage('audience'),
+      onExportData: () => this._audienceChart?.exportData('audience'),
+    };
+  }
+
+  private _resolveXOptions(groupKey: string): OrganizerXOption[] | undefined {
+    return groupKey === 'date' ? buildPeriodOptions() : undefined;
   }
 
   private _handleOrganizerEvent(
@@ -261,28 +380,6 @@ export class StartupComponent {
     return ind?.extra?.stacks?.items?.find(s => s.selected)?.menu?.label || '';
   }
 
-  getUser() {
-    let args: any = {
-      'column': `count(user.distinct):count,start.${this.groupedBy}.varchar:date`,
-      'join': 'instance',
-      'instance.namespace': this.params.namespace,
-      'instance.type': 'SERVER',
-      'type': 'STARTUP',
-      'start.ge': this.params.period.start.toISOString(),
-      'start.lt': this.params.period.end.toISOString(),
-      'order': `start.${this.groupedBy}.asc`
-    }
-    if(this.params.hosts?.length){
-      args['instance.app_name.in'] = this.params.hosts.join(',');
-    }
-    this.$userRepartition.loading = true;
-    this._mainSessionService.getMainSession(args).pipe(finalize(() => this.$userRepartition.loading = false)).subscribe({
-      next: (res: any[]) => {
-        this.$userRepartition.data = res;
-      }
-    });
-  }
-
   getDependents() {
     this.$dependentChart.loading = true;
     this.$dependentChart.data = [];
@@ -295,7 +392,7 @@ export class StartupComponent {
 
   getGlobalStatistics() {
     let args: any = {
-      'column': `percentileDisc(0.95).within(group.order(elapsed_time)):elapsedPercentile,count:count_request,count_error:count_error`,
+      'select': `percentileDisc(0.95).within(group.order(elapsed_time)):elapsedPercentile,count:count_request,count_error:count_error`,
       'join': 'instance',
       'instance.namespace': this.params.namespace,
       'instance.type': 'SERVER',

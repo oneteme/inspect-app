@@ -1,0 +1,406 @@
+import {Component, inject, Input, ViewChild} from "@angular/core";
+import {QueryParams} from "../../../../model/conf.model";
+import {finalize, Observable, of} from "rxjs";
+import {buildFilterSelections, toFilterValues,AUDIENCE_CHART_CONFIG, SCHEDULE_SESSION_FILTERS_CONFIG, SCHEDULE_SESSION_GROUPS_CONFIG, SCHEDULE_SESSION_PERFORMANCE_CHART_CONFIG, SCHEDULE_SESSION_STATUS_CHART_CONFIG, ChartConfig, buildSeries, lineTypeOptions, pivotByStack} from "../../kpi.config";
+import {STATUS_CHART_PROVIDER_BASE, AUDIENCE_CHART_PROVIDER_BASE} from "../../kpi.constants";
+import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
+import {formatChartDates, periodManagement, PeriodGranularities, resolveViewGranularity, resolvePeriodSliceDisplay} from "../../../../shared/util";
+import {MainSessionService} from "../../../../service/jquery/main-session.service";
+import {ChartComponent, selectBestScale} from "@oneteme/jquery-echarts";
+import {OrganizerChartBinding, OrganizerChartBridgeOptions, OrganizerConfig, OrganizerButtonEvent, OrganizerSliceState, OrganizerState, OrganizerXOption, buildOrganizerChartBinding, handleOrganizerChartEvent} from "@oneteme/jquery-organizer";
+import {DatePipe} from "@angular/common";
+import {ChartProvider, buildPeriodOptions, remapSliceKeys} from "@oneteme/jquery-core";
+
+@Component({
+  templateUrl: './schedule.component.html',
+  styleUrls: ['./schedule.component.scss']
+})
+export class ScheduleComponent {
+  private readonly _mainSessionService = inject(MainSessionService);
+  private readonly datePipe = inject(DatePipe);
+
+  @ViewChild('statusChart') private readonly _statusChart: ChartComponent<any, any>;
+  @ViewChild('performanceChart') private readonly _performanceChart: ChartComponent<any, any>;
+  @ViewChild('audienceChart') private readonly _audienceChart: ChartComponent<any, any>;
+
+  $statusRepartition: Partial<{data: any[], rawData: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true};
+  readonly kpiStackBreadcrumbLabel = kpiStackBreadcrumbLabel;
+  $statusOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
+  $statusView: 'chart' | 'table' = 'chart';
+  $statusSlice: OrganizerSliceState | null = null;
+  $statusFilterValues: Record<string, string[]> = {};
+  $statusDisplayUnit = '';
+
+  $performanceRepartition: Partial<{data: any[], rawData: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = {data: [], loading: true};
+  $performanceOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
+  $performanceSlice: OrganizerSliceState | null = null;
+  $performanceFilterValues: Record<string, string[]> = {};
+  $performanceDisplayUnit = '';
+  $audienceRepartition: Partial<{data: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true };
+  $audienceOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
+  $audienceSlice: OrganizerSliceState | null = null;
+  $audienceFilterValues: Record<string, string[]> = {};
+  $dependentChart: {data: any[], loading: boolean} = {data: [], loading: true};
+  $globalStatistic: {totalRequest: number, totalRequestError: number, percentError: number,  elapsedPercentile: number, totalName: number} = {totalRequest: 0, totalRequestError: 0, percentError: 0, elapsedPercentile: 0, totalName: 0};
+
+  readonly STATUS_CHART_PROVIDER_BASE = STATUS_CHART_PROVIDER_BASE;
+  readonly AUDIENCE_CHART_PROVIDER_BASE = AUDIENCE_CHART_PROVIDER_BASE;
+
+  $statusChartType = 'column';
+  $performanceChartType = 'column';
+  $audienceChartType = 'line';
+
+  groupedBy: string = '';
+  $statusGranularity: PeriodGranularities = {axis: '', filter: ''};
+  $performanceGranularity: PeriodGranularities = {axis: '', filter: ''};
+  $audienceGranularity: PeriodGranularities = {axis: '', filter: ''};
+  params: QueryParams;
+
+  @Input() set queryParams(value: QueryParams) {
+    if(value) {
+      this.params = value;
+      this.groupedBy = periodManagement(this.params.period.start, this.params.period.end);
+
+      // Initialize ChartConfigs and OrganizerConfigs
+      const defaultGranularity: PeriodGranularities = {axis: this.groupedBy, filter: this.groupedBy};
+      this.$statusGranularity = defaultGranularity;
+      this.$performanceGranularity = defaultGranularity;
+      this.$audienceGranularity = defaultGranularity;
+      this.$statusRepartition.chartConfig = SCHEDULE_SESSION_STATUS_CHART_CONFIG(this.groupedBy);
+      this.$performanceRepartition.chartConfig = SCHEDULE_SESSION_PERFORMANCE_CHART_CONFIG(this.groupedBy);
+      this.$audienceRepartition.chartConfig = AUDIENCE_CHART_CONFIG(SCHEDULE_SESSION_GROUPS_CONFIG(this.groupedBy), SCHEDULE_SESSION_FILTERS_CONFIG(this.groupedBy));
+
+      this._rebuildOrganizerConfigs();
+
+      this._fetchAllCharts();
+      this.getDependents();
+      this.getGlobalStatistics();
+    }
+  };
+
+  onStatusViewChange(event: OrganizerButtonEvent): void {
+    if (event.type === 'chartTypeSelected') {
+      this.$statusChartType = event.state.selectedChartType ?? this.$statusChartType;
+      this.$statusOrganizer = withKpiChartTypes(this.$statusOrganizer, this.$statusChartType);
+      return;
+    }
+    if (event.type === 'viewSwitched') {
+      this.$statusView = event.state.viewMode ?? 'chart';
+    }
+    const granularity = resolveViewGranularity(event.state, this.$statusGranularity, this.params.period.start, this.params.period.end);
+    if (granularity !== this.$statusGranularity) {
+      this.$statusGranularity = granularity;
+      this.$statusRepartition.chartConfig = SCHEDULE_SESSION_STATUS_CHART_CONFIG(granularity.axis, granularity.filter);
+    }
+    const result = this._handleOrganizerEvent(event, this.$statusRepartition.chartConfig, this.$statusOrganizer, this._statusOrganizerOptions());
+    this.$statusOrganizer = withKpiChartTypes(result.binding, this.$statusChartType);
+    if (result.shouldRefetch) {
+      this._fetchStatus();
+    }
+  }
+
+  onStatusSliceChange(sliceState: OrganizerSliceState | null): void {
+    this.$statusSlice = sliceState;
+    if (!sliceState) {
+      this.$statusFilterValues = {};
+    }
+    if (sliceState?.filterApplied === true) {
+      this._fetchStatus();
+    }
+  }
+
+  onPerformanceViewChange(event: OrganizerButtonEvent): void {
+    if (event.type === 'chartTypeSelected') {
+      this.$performanceChartType = event.state.selectedChartType ?? this.$performanceChartType;
+      this.$performanceOrganizer = withKpiChartTypes(this.$performanceOrganizer, this.$performanceChartType);
+      return;
+    }
+    const granularity = resolveViewGranularity(event.state, this.$performanceGranularity, this.params.period.start, this.params.period.end);
+    if (granularity !== this.$performanceGranularity) {
+      this.$performanceGranularity = granularity;
+      this.$performanceRepartition.chartConfig = SCHEDULE_SESSION_PERFORMANCE_CHART_CONFIG(granularity.axis, granularity.filter);
+    }
+    const result = this._handleOrganizerEvent(event, this.$performanceRepartition.chartConfig, this.$performanceOrganizer, this._performanceOrganizerOptions());
+    this.$performanceOrganizer = withKpiChartTypes(result.binding, this.$performanceChartType);
+    if (result.shouldRefetch) {
+      this._fetchPerformance();
+    }
+  }
+
+  onPerformanceSliceChange(sliceState: OrganizerSliceState | null): void {
+    this.$performanceSlice = sliceState;
+    if (!sliceState) {
+      this.$performanceFilterValues = {};
+    }
+    if (sliceState?.filterApplied === true) {
+      this._fetchPerformance();
+    }
+  }
+
+  onAudienceViewChange(event: OrganizerButtonEvent): void {
+    if (event.type === 'chartTypeSelected') {
+      this.$audienceChartType = event.state.selectedChartType ?? this.$audienceChartType;
+      this.$audienceOrganizer = withKpiChartTypes(this.$audienceOrganizer, this.$audienceChartType);
+      return;
+    }
+    const granularity = resolveViewGranularity(event.state, this.$audienceGranularity, this.params.period.start, this.params.period.end);
+    if (granularity !== this.$audienceGranularity) {
+      this.$audienceGranularity = granularity;
+      this.$audienceRepartition.chartConfig = AUDIENCE_CHART_CONFIG(SCHEDULE_SESSION_GROUPS_CONFIG(granularity.axis), SCHEDULE_SESSION_FILTERS_CONFIG(granularity.filter));
+    }
+    const result = this._handleOrganizerEvent(event, this.$audienceRepartition.chartConfig, this.$audienceOrganizer, this._audienceOrganizerOptions());
+    this.$audienceOrganizer = withKpiChartTypes(result.binding, this.$audienceChartType);
+    if (result.shouldRefetch) {
+      this._fetchAudience();
+    }
+  }
+
+  onAudienceSliceChange(sliceState: OrganizerSliceState | null): void {
+    this.$audienceSlice = sliceState;
+    if (!sliceState) {
+      this.$audienceFilterValues = {};
+    }
+    if (sliceState?.filterApplied === true) {
+      this._fetchAudience();
+    }
+  }
+
+  onAudienceFilterChange(activeKeys: string[][]): void {
+    if (!this.$audienceSlice) return;
+    this.$audienceFilterValues = toFilterValues(this.$audienceSlice.sliceConfigs, activeKeys);
+    this._fetchAudience();
+  }
+
+  onStatusFilterChange(activeKeys: string[][]): void {
+    if (!this.$statusSlice) return;
+    this.$statusFilterValues = toFilterValues(this.$statusSlice.sliceConfigs, activeKeys);
+    this._fetchStatus();
+  }
+
+  onPerformanceFilterChange(activeKeys: string[][]): void {
+    if (!this.$performanceSlice) return;
+    this.$performanceFilterValues = toFilterValues(this.$performanceSlice.sliceConfigs, activeKeys);
+    this._fetchPerformance();
+  }
+
+  private _fetchSliceData(chartConfig: ChartConfig, filterKey: string, granularity: string): Observable<any[]> {
+    const filter = chartConfig.filters?.items?.find(item => item.key === filterKey);
+    if (!filter) {
+      return of([]);
+    }
+
+    return this._mainSessionService.getFilters(
+      filter,
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: granularity, type: 'SCHEDULE' }
+    ) as Observable<any[]>;
+  }
+
+  private _fetchAllCharts(): void {
+    this._fetchStatus();
+    this._fetchPerformance();
+    this._fetchAudience();
+  }
+
+  private _fetchStatus(): void {
+    const cfg = this.$statusRepartition.chartConfig;
+    const ind = cfg.indicators.items.find(i => i.selected);
+    const grp = cfg.groups.items.find(g => g.selected);
+    const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
+
+    this.$statusRepartition.loading = true;
+    this.$statusRepartition.data = [];
+    this._mainSessionService.getCustom(
+      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$statusGranularity.axis, selections: buildFilterSelections(cfg, this.$statusFilterValues), type: 'SCHEDULE' }
+    ).pipe(finalize(() => this.$statusRepartition.loading = false))
+    .subscribe(data => {
+      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$statusGranularity.axis, this.datePipe, this.params.period.start) : data;
+            const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData, cfg.stacked);
+      const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
+      this.$statusRepartition.rawData = formattedData;
+      this.$statusRepartition.data = pivoted;
+      const yAlias = ind?.jquery.buildAlias(cfg.series.items.find(s => s.selected)?.jquery.buildAlias() ?? '') ?? '';
+      this.$statusDisplayUnit = this._resolveDisplayUnit(ind?.unit, formattedData, yAlias);
+      this.$statusRepartition.chartProvider = {
+        ...this.STATUS_CHART_PROVIDER_BASE,
+        series: series,
+        optionsByType: lineTypeOptions(series)
+      } as ChartProvider<string, number>;
+    });
+  }
+
+  private _fetchPerformance(): void {
+    const cfg = this.$performanceRepartition.chartConfig;
+    const ind = cfg.indicators.items.find(i => i.selected);
+    const grp = cfg.groups.items.find(g => g.selected);
+    const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
+    this.$performanceRepartition.loading = true;
+    this.$performanceRepartition.data = [];
+    this._mainSessionService.getCustom(
+      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$performanceGranularity.axis, selections: buildFilterSelections(cfg, this.$performanceFilterValues), type: 'SCHEDULE' }
+    ).pipe(finalize(() => this.$performanceRepartition.loading = false))
+    .subscribe(data => {
+      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$performanceGranularity.axis, this.datePipe, this.params.period.start) : data;
+            const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData, cfg.stacked);
+      const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
+      this.$performanceRepartition.data = pivoted;
+      const yAlias = ind?.jquery.buildAlias(cfg.series.items.find(s => s.selected)?.jquery.buildAlias() ?? '') ?? '';
+      this.$performanceDisplayUnit = this._resolveDisplayUnit(ind?.unit, formattedData, yAlias);
+      this.$performanceRepartition.chartProvider = {
+        ...this.STATUS_CHART_PROVIDER_BASE,
+        series,
+        yUnit: ind?.unit,
+        optionsByType: lineTypeOptions(series)
+      } as ChartProvider<string, number>;
+    });
+  }
+
+  private _fetchAudience(): void {
+    const cfg = this.$audienceRepartition.chartConfig;
+    const ind = cfg.indicators.items.find(i => i.selected);
+    const grp = cfg.groups.items.find(g => g.selected);
+    const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
+    this.$audienceRepartition.loading = true;
+    this.$audienceRepartition.data = [];
+    this._mainSessionService.getCustom(
+      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$audienceGranularity.axis, selections: buildFilterSelections(cfg, this.$audienceFilterValues), type: 'SCHEDULE' }
+    ).pipe(finalize(() => this.$audienceRepartition.loading = false))
+    .subscribe(data => {
+      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$audienceGranularity.axis, this.datePipe, this.params.period.start) : data;
+      const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData, false);
+      const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
+      this.$audienceRepartition.data = pivoted;
+      this.$audienceRepartition.chartProvider = {
+        ...this.AUDIENCE_CHART_PROVIDER_BASE,
+        series,
+        optionsByType: lineTypeOptions(series)
+      } as ChartProvider<string, number>;
+    });
+  }
+
+  private _resolveDisplayUnit(unit: string | any | undefined, data: any[], yAlias: string | string[]): string {
+    if (!unit) return '';
+    if (typeof unit === 'string') return unit;
+
+    const aliases = Array.isArray(yAlias) ? yAlias : [yAlias];
+    const allValues: number[] = aliases.flatMap(alias =>
+      data
+        .map((d: any) => typeof d[alias] === 'number' ? d[alias] : Number.parseFloat(d[alias]))
+        .filter((v: number) => Number.isFinite(v) && v > 0)
+    );
+
+    return selectBestScale(unit, allValues).unit;
+  }
+
+  private _rebuildOrganizerConfigs(): void {
+    this.$statusOrganizer = withKpiChartTypes(buildOrganizerChartBinding(this.$statusRepartition.chartConfig, this._statusOrganizerOptions()), this.$statusChartType);
+    this.$performanceOrganizer = withKpiChartTypes(buildOrganizerChartBinding(this.$performanceRepartition.chartConfig, this._performanceOrganizerOptions()), this.$performanceChartType);
+    this.$audienceOrganizer = withKpiChartTypes(buildOrganizerChartBinding(this.$audienceRepartition.chartConfig, this._audienceOrganizerOptions()), this.$audienceChartType);
+  }
+
+  private _statusOrganizerOptions(): OrganizerChartBridgeOptions {
+    return {
+      showStack: true,
+      onFetchSliceData: (filterKey: string) => this._fetchSliceData(this.$statusRepartition.chartConfig, filterKey, this.$statusGranularity.filter),
+      resolveSliceDisplay: (filterKey: string, menu) => resolvePeriodSliceDisplay(filterKey, menu === 'group' ? this.$statusGranularity.axis : this.$statusGranularity.filter, this.params.period.start),
+      resolveXOptions: (groupKey: string) => this._resolveXOptions(groupKey),
+      remapSliceSelection: remapSliceKeys,
+      onExportVisual: () => this._statusChart?.exportImage('status'),
+      onExportData: () => this._statusChart?.exportData('status')
+    };
+  }
+
+  private _performanceOrganizerOptions(): OrganizerChartBridgeOptions {
+    return {
+      showStack: false,
+      onFetchSliceData: (filterKey: string) => this._fetchSliceData(this.$performanceRepartition.chartConfig, filterKey, this.$performanceGranularity.filter),
+      resolveSliceDisplay: (filterKey: string, menu) => resolvePeriodSliceDisplay(filterKey, menu === 'group' ? this.$performanceGranularity.axis : this.$performanceGranularity.filter, this.params.period.start),
+      resolveXOptions: (groupKey: string) => this._resolveXOptions(groupKey),
+      remapSliceSelection: remapSliceKeys,
+      onExportVisual: () => this._performanceChart?.exportImage('performance'),
+      onExportData: () => this._performanceChart?.exportData('performance'),
+    };
+  }
+
+  private _audienceOrganizerOptions(): OrganizerChartBridgeOptions {
+    return {
+      showStack: false,
+      onFetchSliceData: (filterKey: string) => this._fetchSliceData(this.$audienceRepartition.chartConfig, filterKey, this.$audienceGranularity.filter),
+      resolveSliceDisplay: (filterKey: string, menu) => resolvePeriodSliceDisplay(filterKey, menu === 'group' ? this.$audienceGranularity.axis : this.$audienceGranularity.filter, this.params.period.start),
+      resolveXOptions: (groupKey: string) => this._resolveXOptions(groupKey),
+      remapSliceSelection: remapSliceKeys,
+      onExportVisual: () => this._audienceChart?.exportImage('audience'),
+      onExportData: () => this._audienceChart?.exportData('audience'),
+    };
+  }
+
+  private _resolveXOptions(groupKey: string): OrganizerXOption[] | undefined {
+    return groupKey === 'date' ? buildPeriodOptions() : undefined;
+  }
+
+  private _handleOrganizerEvent(
+    event: OrganizerButtonEvent,
+    chartConfig: ChartConfig,
+    currentBinding: OrganizerChartBinding,
+    options: OrganizerChartBridgeOptions
+  ) {
+    return handleOrganizerChartEvent(event, chartConfig, currentBinding, options);
+  }
+
+  activeChartSubheaderLabel(chartConfig: ChartConfig, displayUnit: string): string {
+    const ind = chartConfig?.indicators?.items?.find(i => i.selected);
+    if (!ind) return '';
+    const indicatorName = ind.menu?.label ?? '';
+    if (displayUnit) {
+      const prefix = (ind as any).group ?? ind.menu?.label ?? '';
+      const label = prefix ? `${prefix} en ${displayUnit}` : displayUnit;
+      return indicatorName ? `${label} : ${indicatorName}` : label;
+    }
+    return indicatorName;
+  }
+
+  activeGroupLabel(chartConfig: ChartConfig): string {
+    return chartConfig?.groups?.items?.find(g => g.selected)?.menu?.label || '';
+  }
+
+  activeStackLabel(chartConfig: ChartConfig): string {
+    const ind = chartConfig?.indicators?.items?.find(i => i.selected);
+    return ind?.extra?.stacks?.items?.find(s => s.selected)?.menu?.label || '';
+  }
+
+  getDependents() {
+    this.$dependentChart.loading = true;
+    this.$dependentChart.data = [];
+    this._mainSessionService.getDependents({namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, servers: this.params.hosts, type: 'SCHEDULE'})
+    .pipe(finalize(() => this.$dependentChart.loading = false))
+    .subscribe({
+      next: (res: any[]) => {this.$dependentChart.data = res}
+    })
+  }
+
+  getGlobalStatistics() {
+    let args: any = {
+      'select': `percentileDisc(0.95).within(group.order(elapsed_time)):elapsedPercentile,count:count_request,count_error:count_error,count(name.distinct):count_schedule`,
+      'join': 'instance',
+      'instance.namespace': this.params.namespace,
+      'instance.type': 'SERVER',
+      'type': 'SCHEDULE',
+      'start.ge': this.params.period.start.toISOString(),
+      'start.lt': this.params.period.end.toISOString()
+    }
+    if(this.params.hosts?.length){
+      args['instance.app_name.in'] = this.params.hosts.join(',');
+    }
+    this._mainSessionService.getMainSession(args).subscribe({
+      next: (res: any[]) => {
+        this.$globalStatistic.totalRequest = res[0]?.count_request ?? 0;
+        this.$globalStatistic.totalRequestError = res[0]?.count_error ?? 0;
+        this.$globalStatistic.percentError = res[0]?.count_request ? (res[0].count_error / res[0].count_request) * 100 : 0;
+        this.$globalStatistic.elapsedPercentile = res[0]?.elapsedPercentile ?? 0;
+        this.$globalStatistic.totalName = res[0]?.count_schedule ?? 0;
+      }
+    });
+  }
+}

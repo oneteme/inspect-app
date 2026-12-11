@@ -8,7 +8,7 @@ export interface Application {
 export class QueryParams {
     private _optional: { [key: string]: any } = {};
 
-    constructor(public _period: Period, public _namespace: string, public _appname?: string[], public _hosts?: string[], public _rangestatus?: string[], public _commands?: string[], public _schemas?: string[]) {
+    constructor(public _period: Period, public _namespace: string, public _appname?: string[], public _hosts?: string[], public _rangestatus?: string[], public _types?: string[]) {
     }
 
     set period(period: Period) {
@@ -17,6 +17,10 @@ export class QueryParams {
 
     get period(): Period {
         return this._period;
+    }
+
+    set namespace(namespace: string) {
+        this._namespace = namespace;
     }
 
     get namespace(): string {
@@ -47,21 +51,13 @@ export class QueryParams {
         return this._rangestatus;
     }
 
-
-    set commands(command: string[]) {
-        this._commands = command
-    }
-    get commands(): string[] {
-        return this._commands;
+    set types(types: string[]) {
+        this._types = types;
     }
 
-    set schemas(schema: string[]) {
-        this._schemas = schema
+    get types(): string[] {
+        return this._types;
     }
-    get schemas(): string[] {
-        return this._schemas;
-    }
-
 
     get optional(): { [key: string]: any } {
         return this._optional;
@@ -85,14 +81,11 @@ export class QueryParams {
         if (this.rangestatus && this.rangestatus.length > 0) {
             params = { ...params, rangestatus: this.rangestatus.length == 1 ? this.rangestatus[0] : this.rangestatus };
         }
+        if (this.types && this.types.length > 0) {
+            params = { ...params, type: this.types.length == 1 ? this.types[0] : this.types };
+        }
         if (this.namespace) {
             params = { ...params, namespace: this.namespace };
-        }
-        if (this.commands && this.commands.length > 0) {
-            params = { ...params, command: this.commands.toString() }
-        }
-        if (this.schemas && this.schemas.length > 0) {
-            params = { ...params, schema: this.schemas.toString() }
         }
         return params;
     }
@@ -113,7 +106,7 @@ export class IPeriod implements Period {
     }
 
     set start(start: Date) {
-        this._start = start;
+        this._start = new Date(start);
     }
 
     get start(): Date {
@@ -121,7 +114,7 @@ export class IPeriod implements Period {
     }
 
     set end(end: Date) {
-        this._end = end;
+        this._end = new Date(end);
     }
 
     get end(): Date {
@@ -154,7 +147,7 @@ export class IStep implements Period {
     get end(): Date {
         let now = new Date();
         now.setSeconds(0, 0);
-        return now;
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() + 1);
     }
 
     buildParams(): { step: number } {

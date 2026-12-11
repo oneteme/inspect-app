@@ -1,4 +1,4 @@
-<div class="server-card">
+<div [ngClass]="_status?.class || 'unavailable'" class="server-card">
 
 
   <div class="server-card-inner">
@@ -6,77 +6,73 @@
     <!-- En-tête -->
     <div class="server-header">
       <div class="server-title-row">
-        <div class="server-icon-wrap">
+        <div (click)="navigate($event)"
+             [matTooltip]="_status ? _status.tooltip : ''"
+             class="server-icon-wrap">
           <mat-icon class="material-symbols-outlined server-icon">
-            {{ _instance.type === 'CLIENT' ? 'devices' : 'dns' }}
+            {{ _instance.type === 'CLIENT' ? 'devices' : 'widgets' }}
           </mat-icon>
         </div>
         <div class="server-title-content">
           <div class="server-name-row">
-            <div class="server-env-row">
-              <span class="env-badge">{{ _instance.env || 'N/A' }}</span>
+            <div class="meta-chip header-date date-compact">
+              <mat-icon class="material-symbols-outlined meta-icon">schedule</mat-icon>
+              <span class="date-day">{{ (_instance.instant * 1000) | date: 'dd/MM/yyyy' }}&nbsp;</span>
+              <span class="date-time">{{ (_instance.instant * 1000) | date: 'HH:mm:ss' }}</span>
             </div>
-            <span class="server-name" (click)="navigateOnServerClick($event)">
+            <span (click)="navigateOnServerClick($event)" class="server-name">
               {{ _instance.name }}
             </span>
-            <app-status-indicator
-              [loading]="_isLoadingLastTrace"
-              (onClick)="navigate($event)"
-              [params]="{id: _instance.id, end: _instance.end, configuration: _instance.configuration, lastTrace: _lastTrace, date: date.getTime()}">
-            </app-status-indicator>
+          </div>
+          <div class="server-version-row">
+            <div class="server-env-row">
+              <span *ngIf="_instance.env; else noEnv" class="env-badge">{{ _instance.env }}</span>
+              <ng-template #noEnv>
+                <span class="env-badge empty" matTooltip="Environnement non renseigné">Env. N/A</span>
+              </ng-template>
+            </div>
+            <span *ngIf="!_instance?.version" class="version-empty"
+                  matTooltip="Version non renseignée">Version N/A</span>
+            <app-version-badge
+                [collector]="_instance?.collector"
+                [configuration]="_instance?.configuration"
+                [name]="_instance?.name"
+                [version]="_instance?.version"
+                class="server-version">
+            </app-version-badge>
           </div>
         </div>
       </div>
 
-      <button mat-icon-button *ngIf="menu" [matMenuTriggerFor]="menu" class="menu-btn">
+      <button *ngIf="menu" [matMenuTriggerFor]="menu" class="menu-btn" mat-icon-button>
         <mat-icon>more_vert</mat-icon>
       </button>
     </div>
 
-    <!-- Infos compactes : version · branche · OS -->
-    <div class="server-content">
-      <div class="info-chips">
-
-        <!-- Version -->
-        <app-version-badge
-          [version]="_instance?.version"
-          [collector]="_instance?.collector"
-          [configuration]="_instance?.configuration"
-          [name]="_instance?.name">
-        </app-version-badge>
-
-        <!-- Branche / hash -->
-        <app-branch-chip [branch]="_instance?.branch" [hash]="_instance?.hash"/>
-
-        <!-- OS / Runtime -->
-        <div class="info-chip os-chip" *ngIf="_instance?.os"
-             [matTooltip]="_instance.re ? (_instance.os + ' · ' + _instance.re) : _instance.os">
-          <mat-icon class="material-symbols-outlined chip-icon">
-            {{ _instance.type === 'CLIENT' ? 'devices' : 'data_table' }}
-          </mat-icon>
-          <span class="chip-value ellipsis">{{ _instance.os }}</span>
-          <span class="chip-sep" *ngIf="_instance?.re">·</span>
-          <span class="chip-runtime" *ngIf="_instance?.re">{{ _instance.re }}</span>
-        </div>
-
-      </div>
-    </div>
-
     <!-- Pied de carte -->
     <div class="server-footer">
-      <div class="meta-chip">
-        <mat-icon class="material-symbols-outlined meta-icon">person</mat-icon>
-        <span>{{ _instance.user || 'N/A' }}</span>
+      <div class="footer-section">
+        <div class="meta-chip">
+          <mat-icon class="material-symbols-outlined meta-icon">badge</mat-icon>
+          <span>{{ _instance.user || 'N/A' }}</span>
+        </div>
       </div>
-      <div class="meta-chip">
-        <mat-icon class="material-symbols-outlined meta-icon">schedule</mat-icon>
-        <span>{{ (_instance.instant * 1000) | date: 'dd/MM/yyyy HH:mm:ss' }}</span>
-        <ng-container *ngIf="_instance.end">
-          &nbsp;·&nbsp;<span class="duration">{{ (_instance.end - _instance.instant) | duration }}</span>
-        </ng-container>
+      <div class="footer-section">
+        <div [class.disabled]="!_instance?.branch"
+             [matTooltip]="_instance?.branch + ' - ' + _instance?.hash"
+             class="meta-icon-btn">
+          <mat-icon class="material-symbols-outlined">code_blocks</mat-icon>
+        </div>
+        <div (click)="!isInstanceServer(_instance.type) && openBrowserInfo()"
+             [class.clickable]="!isInstanceServer(_instance?.type)"
+             [class.disabled]="isInstanceServer(_instance?.type) && !_instance?.os"
+             [matTooltip]="isInstanceServer(_instance.type) ?  (_instance?.os + ' - ' + _instance?.re) : 'Détails Poste'"
+             class="browser-icon-btn">
+          <mat-icon class="material-symbols-outlined">{{ _instance.type === 'CLIENT' ? 'devices' : 'data_table' }}
+          </mat-icon>
+        </div>
       </div>
     </div>
 
   </div>
 </div>
-

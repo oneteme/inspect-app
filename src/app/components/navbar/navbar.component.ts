@@ -8,13 +8,13 @@ import { MatMenuTrigger } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
 import { AboutDialogComponent } from '../about/about-dialog.component';
 import { AddEnvironmentDialogComponent } from '../environment/add-environment-dialog.component';
-import { app, auth } from 'src/environments/environment';
+import {app, auth} from 'src/environments/environment';
 import { Constants } from '../../views/constants';
 import { EnvRouter } from '../../service/router.service';
 import { InstanceService } from '../../service/jquery/instance.service';
 import { PageTitleService } from '../../service/page-title.service';
 import { PagePanelService } from '../../service/page-panel.service';
-import { PERIOD_QUICK_RANGES, toDisplayedPeriodEnd } from '../../shared/period-filter';
+import { DEFAULT_PERIOD_QUICK_RANGES, toDisplayedPeriodEnd } from '../../shared/period-filter';
 import { DatePipe } from '@angular/common';
 import { AuthService } from 'src/app/auth/auth.service';
 
@@ -57,6 +57,9 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   MAPPING_TYPE = Constants.MAPPING_TYPE;
 
+  pageIdCopied = false;
+  private _copyResetTimer: ReturnType<typeof setTimeout>;
+
   namespaces: string[] = [];
   namespace: FormControl<string> = new FormControl();
   isLoadingNamespace = false;
@@ -78,11 +81,24 @@ export class NavbarComponent implements OnInit, OnDestroy {
         { label: Constants.REQUEST_MAPPING_TYPE['ldap'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['ldap'].icon, id: 'ldap', route: 'request/ldap', kpiRoute: 'kpi/request/ldap' },
       ]
     },
-    { label: Constants.MAPPING_TYPE['rest'].title, icon: Constants.MAPPING_TYPE['rest'].icon, id: 'rest', route: 'session/rest', kpiRoute: 'kpi/session/rest' },
-    { label: Constants.MAPPING_TYPE['batch'].title, icon: Constants.MAPPING_TYPE['batch'].icon, id: 'batch', route: 'session/batch', kpiRoute: 'kpi/session/batch' },
-    { label: Constants.MAPPING_TYPE['test'].title, icon: Constants.MAPPING_TYPE['test'].icon, id: 'test', route: 'session/test' },
-    { label: Constants.MAPPING_TYPE['startup'].title, icon: Constants.MAPPING_TYPE['startup'].icon, id: 'startup', route: 'session/startup', kpiRoute: 'kpi/session/startup' },
-    { label: Constants.MAPPING_TYPE['view'].title, icon: Constants.MAPPING_TYPE['view'].icon, id: 'view', route: 'session/view' },
+    {
+      label: Constants.MAPPING_TYPE['treatment'].title,
+      icon: Constants.MAPPING_TYPE['treatment'].icon,
+      id: 'treatment',
+      children: [
+        { label: Constants.MAPPING_TYPE['rest'].title, icon: Constants.MAPPING_TYPE['rest'].icon, id: 'rest', route: 'session/rest', kpiRoute: 'kpi/session/rest' },
+        { label: Constants.MAPPING_TYPE['schedule'].title, icon: Constants.MAPPING_TYPE['schedule'].icon, id: 'schedule', route: 'session/schedule', kpiRoute: 'kpi/session/schedule' },
+        { label: Constants.MAPPING_TYPE['test'].title, icon: Constants.MAPPING_TYPE['test'].icon, id: 'test', route: 'session/test' },
+        { label: Constants.MAPPING_TYPE['startup'].title, icon: Constants.MAPPING_TYPE['startup'].icon, id: 'startup', route: 'session/startup', kpiRoute: 'kpi/session/startup' },
+        { label: Constants.MAPPING_TYPE['view'].title, icon: Constants.MAPPING_TYPE['view'].icon, id: 'view', route: 'session/view' }
+      ]
+    },
+    { label: Constants.MAPPING_TYPE['event'].title, icon: Constants.MAPPING_TYPE['event'].icon, id: 'event',
+    children: [
+      { label: Constants.MAPPING_TYPE['log'].title, icon: Constants.MAPPING_TYPE['log'].icon, id: 'log', route: 'event/log' },
+      { label: Constants.MAPPING_TYPE['user'].title, icon: Constants.MAPPING_TYPE['user'].icon, id: 'user', route: 'event/user' },
+    ]},
+    { label: Constants.MAPPING_TYPE['architecture'].title, icon: Constants.MAPPING_TYPE['architecture'].icon, id: 'architecture', route: 'architecture'}
   ];
 
   private readonly _dialog = inject(MatDialog);
@@ -137,6 +153,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subscriptions.forEach(s => s.unsubscribe());
+    clearTimeout(this._copyResetTimer);
   }
 
   gotoHome(event: MouseEvent) {
@@ -197,15 +214,26 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   getEnvClass(env: string): string {
     const known = ['dev', 'ppd', 'prv', 'rec', 'pg', 'rcc'];
-    return known.includes(env) ? env : 'other';
+    const suffix = (env ?? '').split('-').pop()!.toLowerCase();
+    return known.includes(suffix) ? suffix : 'other';
   }
 
   onFilterClick(): void { this._panelSvc.toggle(); }
 
+  copyPageId(value: string): void {
+    navigator.clipboard.writeText(value).then(() => {
+      this.pageIdCopied = true;
+      clearTimeout(this._copyResetTimer);
+      this._copyResetTimer = setTimeout(() => this.pageIdCopied = false, 1500);
+    }).catch(() => {
+      this.pageIdCopied = false;
+    });
+  }
+
   private _buildPeriodLabel(params: Params): string | null {
     if (params['step']) {
       const stepMin = Number(params['step']);
-      const found = PERIOD_QUICK_RANGES.find(r => {
+      const found = DEFAULT_PERIOD_QUICK_RANGES.find(r => {
         const minuteMap: Record<string, number> = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '3h': 180, '6h': 360, '12h': 720, '24h': 1440, '2d': 2880, '7d': 10080 };
         return minuteMap[r.value] === stepMin;
       });
@@ -262,8 +290,18 @@ export class NavbarComponent implements OnInit, OnDestroy {
     return claims?.email || '';
   }
 
+  openServerActivity(event: MouseEvent): void {
+    this._envRouter.navigateOnClick(event, ['diagnostic'], {
+      queryParams: {
+        ...this.buildNavigationQueryParams(),
+        namespace: this._activatedRoute.snapshot.queryParams.namespace || this.namespace.value || app.defaultNamespace
+      }
+    });
+  }
+
   logout() {
     this.authService.logout();
   }
 
+  protected readonly auth = auth;
 }

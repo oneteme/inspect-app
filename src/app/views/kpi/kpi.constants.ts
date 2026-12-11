@@ -1,11 +1,12 @@
-import {ChartProvider, field} from "@oneteme/jquery-core";
+import {ChartProvider} from "@oneteme/jquery-core";
 
 export const STATUS_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> = {
   stacked: true,
   series: [],
   options: {
     backgroundColor: 'transparent',
-    grid: { top: 16, bottom: 48, left: 8, right: 16, containLabel: true },
+    // left: les libellés X pivotés dépassent à gauche du premier tick, containLabel ne le compense pas
+    grid: { top: 16, bottom: 48, left: 20, right: 20, containLabel: true },
     xAxis: {
       axisLine: { show: false },
       axisTick: { show: false },
@@ -16,10 +17,9 @@ export const STATUS_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> 
       axisLine: { show: false },
       axisTick: { show: false },
       splitLine: { lineStyle: { color: '#f1f5f9', type: 'dashed' } },
-      axisLabel: { fontSize: 11, color: '#94a3b8', formatter: (v: number) => v?.toLocaleString('fr-FR') }
+      axisLabel: { fontSize: 11, color: '#94a3b8' }
     },
     tooltip: {
-      trigger: 'axis',
       borderRadius: 10,
       borderWidth: 0,
       backgroundColor: 'rgba(15,23,42,0.88)',
@@ -29,17 +29,11 @@ export const STATUS_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> 
   }
 };
 
-export class PieConfigFactory {
-  static create(fieldX: string, fieldY: string): ChartProvider<string, number> {
-    return {
-      series: [{ data: { x: field(fieldX), y: field(fieldY) } }],
-      options: {
-        legend: { orient: 'horizontal', bottom: 0, left: 'center' },
-        tooltip: {
-          formatter: (params: any) =>
-            `${params.name} : <b>${params.value.toLocaleString('fr-FR')}</b> (${params.percent}%)`
-        }
-      }
-    };
+// Les utilisateurs se comptent par unité entière : l'axe Y ne doit pas afficher de demi-valeurs.
+export const AUDIENCE_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> = {
+  ...STATUS_CHART_PROVIDER_BASE,
+  options: {
+    ...STATUS_CHART_PROVIDER_BASE.options,
+    yAxis: {...STATUS_CHART_PROVIDER_BASE.options?.yAxis, minInterval: 1}
   }
-}
+};

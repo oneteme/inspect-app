@@ -5,15 +5,17 @@ import {ActivatedRoute} from '@angular/router';
 import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {DataGroup, DataItem, Timeline, TimelineOptions} from 'vis-timeline';
 import {DatePipe} from '@angular/common';
-import {TraceService} from '../../../../service/trace.service';
+import {SessionParentService} from "../../../../service/jquery/session-parent.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
+import {DatabaseRequestService} from '../../../../service/jquery/database-request.service';
 import {app} from '../../../../../environments/environment';
 import {EnvRouter} from "../../../../service/router.service";
 import {DurationPipe} from "../../../../shared/pipe/duration.pipe";
 import {getErrorClassName, showifnotnull, getDataForRange} from '../../../../shared/util';
-import {Constants, INFINITY} from "../../../constants";
+import {Constants, INFINITY, STATUS} from "../../../constants";
 import {DatabaseRequest, DatabaseRequestStage, ExceptionInfo, InstanceEnvironment} from "../../../../model/trace.model";
 import {RequestType} from "../../../../model/request.model";
-import {TabData} from "../../session/_component/detail-session.component";
+import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/pulse-dialog.component";
 import {MatDialog} from "@angular/material/dialog";
 
@@ -23,7 +25,9 @@ import {MatDialog} from "@angular/material/dialog";
 })
 export class DetailDatabaseView implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-  private readonly _traceService: TraceService = inject(TraceService);
+  private readonly _sessionParentService = inject(SessionParentService);
+  private readonly _instanceService = inject(InstanceService);
+  private readonly _databaseRequestService: DatabaseRequestService = inject(DatabaseRequestService);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly pipe = new DatePipe('fr-FR');
   private readonly durationPipe = new DurationPipe();
@@ -44,7 +48,7 @@ export class DetailDatabaseView implements OnInit, OnDestroy {
   dataArray: any[] = [];
   request: DatabaseRequest;
   stages: DatabaseRequestStage[];
-  exception: ExceptionInfo;
+  exceptions: ExceptionInfo[];
   instance: InstanceEnvironment;
 
   sessionParent: { id: string, type: string };
@@ -78,7 +82,7 @@ export class DetailDatabaseView implements OnInit, OnDestroy {
     ]).subscribe({
       next: ([params, queryParams]) => {
         this.params = {idJdbc: params.id_request, namespace: queryParams.namespace || app.defaultNamespace};
-        this._pageTitleService.set({ icon: 'database', iconOutlined: true, title: 'Flux JDBC • ' + params.id_request, subtitle: 'Communications externes' });
+        this._pageTitleService.set({ icon: 'database', iconOutlined: true, title: 'Flux JDBC', copyValue: params.id_request, subtitle: 'Communications externes' });
         this.getRequest();
       }
     });
@@ -92,8 +96,17 @@ export class DetailDatabaseView implements OnInit, OnDestroy {
         count: this.stages.length || 0,
         visible: true,
         type: 'stage',
-        hasError: this.stages.some(s => s.exception),
-        errorCount: this.stages.filter(s => s.exception).length || 0
+        hasError: this.exceptions?.length > 0,
+        errorCount: this.exceptions?.length || 0
+      },
+      {
+        label: 'Événements',
+        icon: Constants.MAPPING_TYPE['event'].icon,
+        count: this.exceptions?.length,
+        visible: this.exceptions?.length > 0,
+        type: 'action',
+        hasError: this.exceptions?.length > 0,
+        errorCount: this.exceptions?.length || 0
       },
       {
         label: 'Chronologie',
@@ -113,17 +126,17 @@ export class DetailDatabaseView implements OnInit, OnDestroy {
     this.isLoading = true;
     this.parentLoading = true;
     this.sessionParent = null;
-    this._traceService.getSessionParent(RequestType.JDBC, this.params.idJdbc).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
+    this._sessionParentService.getSessionParent(RequestType.JDBC, this.params.idJdbc).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
     forkJoin([
-      this._traceService.getDatabaseRequest(this.params.idJdbc),
-      this._traceService.getDatabaseRequestStages(this.params.idJdbc)
+      this._databaseRequestService.getRequestDetail(this.params.idJdbc),
+      this._databaseRequestService.getStages(this.params.idJdbc)
     ]).pipe(
       takeUntil(this.$destroy),
       switchMap(s => {
         return forkJoin({
           request: of(s[0]),
           stages: of(s[1]),
-          instance: this._traceService.getInstance(s[0].instanceId)
+          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
         })
       }),
       finalize(() => this.isLoading = false)
@@ -132,7 +145,7 @@ export class DetailDatabaseView implements OnInit, OnDestroy {
         this.instance = result.instance;
         this.request = result.request;
         this.stages = result.stages;
-        this.exception = result.stages.find(s => s.exception?.type || s.exception?.message)?.exception;
+        this.exceptions = result.stages.filter(s => s.exception).map(s => s.exception);
         this.initTabs();
         this.createTimeline();
       }
@@ -145,6 +158,8 @@ export class DetailDatabaseView implements OnInit, OnDestroy {
     this.dataArray = this.stages.map((c: DatabaseRequestStage, i: number) => {
       let start = Math.trunc(c.start * 1000);
       let end = c.end ? Math.trunc(c.end * 1000) : INFINITY;
+      const args = c.payload?.args;
+      const count = c.payload?.count;
       return {
         group: `${i}`,
         start: start,
@@ -152,12 +167,12 @@ export class DetailDatabaseView implements OnInit, OnDestroy {
         type: end <= start ? 'point' : 'range',
         content: `<div class="content" style="display: flex; align-items: center; gap: 0.5rem; flex-direction: row;">
                                 <span class="command" style="color: #1565c0; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">${showifnotnull(c.command, () => c.command)}</span>
-                                <span class="arg" style="color: #7f8c8d; font-style: italic; font-size: 0.7rem;">${showifnotnull(c.args, () => `(${c.args.join(', ')})`)}</span>
-                                <span class="count" style="color: #2c3e50; font-weight: 500; font-size: 0.7rem;">${showifnotnull(c.count, () => `×${c.count}`)}</span>
+                                <span class="arg" style="color: #7f8c8d; font-style: italic; font-size: 0.7rem;">${showifnotnull(args, () => `(${args.join(', ')})`)}</span>
+                                <span class="count" style="color: #2c3e50; font-weight: 500; font-size: 0.7rem;">${showifnotnull(count, () => `×${count}`)}</span>
                           </div>`,
         className: `jdbc overflow ${getErrorClassName(c)}`,
         title: `<span>${this.pipe.transform(start, 'HH:mm:ss.SSS')} - ${this.pipe.transform(end, 'HH:mm:ss.SSS')}</span>  (⏱ ${this.durationPipe.transform(c.end - c.start)})<br>
-                        <span>${showifnotnull(c.command, () => c.command)}${showifnotnull(c.args, () => `(${c.args.join(', ')})`)} ${showifnotnull(c.count, () => `×${c.count}`)}</span>`
+                       <span>${showifnotnull(c.command, () => c.command)}${showifnotnull(args, () => `(${args.join(', ')})`)} ${showifnotnull(count, () => `×${count.join(', ')}`)}</span>`
       }
     })
     this.dataArray.splice(0, 0, {
@@ -280,5 +295,7 @@ export class DetailDatabaseView implements OnInit, OnDestroy {
     var end = this.request.end ? new Date(this.request.end * 1000) : new Date();
     this._router.navigateOnClick(event, ['/kpi/request', 'jdbc'], { queryParams: {host: this.request.host, namespace: this.instance.namespace, start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(), end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()} });
   }
+
+  protected readonly STATUS = STATUS;
 }
 

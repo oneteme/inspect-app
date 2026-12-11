@@ -1,0 +1,63 @@
+<div class="db-overview">
+  <jquery-table class="dov-table" [config]="tableConfig" [data]="_rows" [isLoading]="isLoading">
+
+    <ng-template jqtCellDef="appName" let-row>
+      <div class="dov-app" #appCell (click)="onAppClick(row.appName)" (mouseenter)="openHover(row.appName)" (mouseleave)="scheduleClose(row.appName)">
+        <div class="dov-app-head">
+          <span class="dov-app-name">{{ row.appName || 'N/A' }}</span>
+          <span *ngIf="podsOf(row.appName).length" class="dov-app-count">{{ activeCount(row.appName) }}/{{ podsOf(row.appName).length }}</span>
+        </div>
+        <div class="dov-progress" *ngIf="podsOf(row.appName).length">
+          <div class="dov-bar">
+            <ng-container *ngFor="let s of stats(row.appName); trackBy: trackByStatus">
+              <span *ngIf="s.count" class="dov-seg dov-{{ s.status }}" [style.flex-grow]="s.count"></span>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+      <ng-template cdkConnectedOverlay
+                   [cdkConnectedOverlayOrigin]="appCell"
+                   [cdkConnectedOverlayOpen]="(pinnedApp ?? hoveredApp) === row.appName"
+                   (overlayOutsideClick)="onOutsideClick($event, row.appName, appCell)">
+        <div class="dov-pod-popover" (mouseenter)="openHover(row.appName)" (mouseleave)="scheduleClose(row.appName)">
+          <ng-container *ngIf="podsOf(row.appName).length; else noInstance">
+            <div class="dov-menu-title">
+              <span>{{ podsOf(row.appName).length }} instance{{ pluralS(podsOf(row.appName).length) }}</span>
+              <span>(active{{ pluralS(podsOf(row.appName).length) }} / total)</span>
+            </div>
+            <div class="dov-menu-item" *ngFor="let p of podsOf(row.appName)">
+              <span class="dov-dot-hit" matTooltip="Ouvrir la supervision" matTooltipPosition="left"
+                    (click)="onNavigateSupervision.emit({event: $event, instanceId: p.id})">
+                <i class="dov-dot dov-{{ p.status }}"></i>
+              </span>
+              <span class="dov-menu-id dov-menu-id-link" matTooltip="Ouvrir le détail de l'instance" matTooltipPosition="right"
+                    (click)="onNavigateDetail.emit({event: $event, instanceId: p.id})">{{ p.id }}</span>
+            </div>
+          </ng-container>
+          <ng-template #noInstance>
+            <div class="dov-menu-empty">Aucune instance disponible</div>
+          </ng-template>
+        </div>
+      </ng-template>
+    </ng-template>
+
+    <ng-template jqtCellDef="duration" let-row>
+      <div [matTooltip]="'Démarré le ' + (row.start | date:'dd/MM/yyyy à HH:mm:ss':'fr')">
+        <span class="dov-duration">{{ (today.getTime() - row.start) / 1000 | duration }}</span>
+      </div>
+    </ng-template>
+
+    <ng-template jqtCellDef="version" let-row>
+      <app-version-badge
+        [backgroundColor]="versionColor[row.version]"
+        [configuration]="row.configuration"
+        [collector]="row.collector"
+        [name]="row.appName"
+        [configLoader]="loadConfiguration"
+        [version]="row.version" />
+    </ng-template>
+    <ng-template jqtCellDef="branch" let-row>
+      <app-branch-chip [branch]="row.branch" [hash]="row.hash"/>
+    </ng-template>
+  </jquery-table>
+</div>

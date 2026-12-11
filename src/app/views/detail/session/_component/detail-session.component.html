@@ -1,24 +1,6 @@
 <div class="tabs-container">
   <!-- Navigation verticale des onglets -->
-  <div class="vertical-tabs">
-    <div *ngFor="let tab of tabs; let i = index"
-         class="tab-button"
-         [class.active]="selectedTabIndex === i"
-         [class.hidden]="!tab.visible"
-         (click)="selectedTabIndex = i">
-      <mat-icon class="material-symbols-outlined">{{ tab.icon }}</mat-icon>
-      <div class="tab-label-container">
-        <span class="tab-label">{{ tab.label }}</span>
-        <mat-icon *ngIf="tab.hasError && tab.errorCount > 0"
-                  class="error-indicator material-symbols-outlined"
-                  [matTooltip]="tab.errorCount + ' erreur(s)'"
-                  matTooltipPosition="right">
-          error
-        </mat-icon>
-      </div>
-      <span class="tab-count" *ngIf="tab.count > 0">{{ tab.count | numberFormat:0:'≈' }}</span>
-    </div>
-  </div>
+  <app-vertical-tabs [tabs]="tabs" [(selectedIndex)]="selectedTabIndex"></app-vertical-tabs>
 
   <!-- Contenu des onglets -->
   <div class="tab-content">
@@ -26,6 +8,7 @@
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'rest'" class="tab-panel">
       <rest-table [requests]="session.restRequests"
                   [isLoading]="isLoading"
+                  [lazyLoader]="restLazyLoader"
                   (onClickRemote)="selectedRemote($event)"
                   (onClickRow)="selectedRest($event)">
       </rest-table>
@@ -33,13 +16,14 @@
 
     <!-- LOCAL -->
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'local'" class="tab-panel">
-      <local-table [requests]="session.localRequests"></local-table>
+      <local-table [requests]="session.localRequests" [lazyLoader]="localLazyLoader"></local-table>
     </div>
 
     <!-- FTP -->
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'ftp'" class="tab-panel">
       <ftp-table [requests]="session.ftpRequests"
                  [isLoading]="isLoading"
+                 [lazyLoader]="ftpLazyLoader"
                  (onClickRow)="selectedFtp($event)">
       </ftp-table>
     </div>
@@ -48,6 +32,7 @@
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'smtp'" class="tab-panel">
       <smtp-table [requests]="session.mailRequests"
                   [isLoading]="isLoading"
+                  [lazyLoader]="smtpLazyLoader"
                   (onClickRow)="selectedSmtp($event)">
       </smtp-table>
     </div>
@@ -56,6 +41,7 @@
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'ldap'" class="tab-panel">
       <ldap-table [requests]="session.ldapRequests"
                   [isLoading]="isLoading"
+                  [lazyLoader]="ldapLazyLoader"
                   (onClickRow)="selectedLdap($event)">
       </ldap-table>
     </div>
@@ -64,23 +50,22 @@
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'database'" class="tab-panel">
       <database-table [requests]="session.databaseRequests"
                       [isLoading]="isLoading"
+                      [lazyLoader]="databaseLazyLoader"
                       (onClickRow)="selectedQuery($event)">
       </database-table>
     </div>
 
-    <!-- Actions -->
+    <!-- Événements de session -->
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'action'" class="tab-panel">
-      <action-table [requests]="session['userActions']">
-      </action-table>
+      <session-timeline
+        [events]="sessionEvents"
+        [exceptions]="sessionExceptions">
+      </session-timeline>
     </div>
 
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'stage'" class="tab-panel">
       <stage-table [requests]="session['httpSessionStages']">
       </stage-table>
-    </div>
-    <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'log'" class="tab-panel">
-      <log-table [requests]="session.logEntries">
-      </log-table>
     </div>
     <!-- Timeline -->
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'timeline'" class="tab-panel">

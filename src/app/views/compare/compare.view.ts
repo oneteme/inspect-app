@@ -25,7 +25,7 @@ export interface RemoteTrace {
   branch?: string;
   hash?: string;
   environment?: string;
-  exception?: { type?: string; message?: string } | string;
+  exceptions?: { type?: string; message?: string }[] | string[];
 }
 
 export interface RequestInfo {
@@ -123,13 +123,19 @@ export class CompareView implements OnInit, AfterViewChecked, OnDestroy {
 
   private getStatusColor(status: number): string {
     if (status == null) return '#3b82f6';            // ongoing/unknown
-    if (status >= 500 || status === 0) return '#ef4444'; // server error
+    if (status >= 500) return '#ef4444';             // server error
     if (status >= 400) return '#f9ad4e';             // client error
-    return '#22c55e';                                 // success
+    if (status >= 200) return '#22c55e';             // success
+    return '#94a3b8';                                // 0 -> 199
   }
 
-  private extractException(ex: { type?: string; message?: string } | string | undefined): string | null {
+  private extractException(ex: { type?: string; message?: string } | string | { type?: string; message?: string }[] | string[] | undefined): string | null {
     if (!ex) return null;
+    if (Array.isArray(ex)) {
+      if (ex.length === 0) return null;
+      if (ex.length > 1) return `${ex.length} exceptions`;
+      ex = ex[0];
+    }
     if (typeof ex === 'string') return ex;
     return [ex.type, ex.message].filter(Boolean).join(': ') || null;
   }
@@ -190,9 +196,8 @@ export class CompareView implements OnInit, AfterViewChecked, OnDestroy {
     const calleeElapsed = remote.end != null && remote.start != null ? remote.end - remote.start : null;
     const colorItem     = this.getStatusColor('status' in req ? req.status : remote?.status);
     const colorRemote   = this.getStatusColor('status' in remote ? remote.status : req?.status);
-    const exception     = this.extractException(remote.exception);
+    const exception     = this.extractException(remote.exceptions);
     const itemException = this.extractException(req.exception);
-
     const graph = new mx.mxGraph(container);
     graph.setCellsLocked(true);
     graph.setCellsMovable(false);

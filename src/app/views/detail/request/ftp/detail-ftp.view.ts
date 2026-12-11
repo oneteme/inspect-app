@@ -2,28 +2,31 @@ import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from '../../../../service/page-title.service';
 import {DataGroup, DataItem, Timeline, TimelineOptions} from "vis-timeline";
 import {ActivatedRoute} from "@angular/router";
-import {TraceService} from "../../../../service/trace.service";
+import {SessionParentService} from "../../../../service/jquery/session-parent.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
+import {FtpRequestService} from "../../../../service/jquery/ftp-request.service";
 import {DatePipe} from "@angular/common";
 import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {EnvRouter} from "../../../../service/router.service";
 import {getErrorClassName, showifnotnull, getDataForRange,} from "../../../../shared/util";
 import {DurationPipe} from "../../../../shared/pipe/duration.pipe";
-import {Constants, INFINITY} from "../../../constants";
+import {Constants, INFINITY, STATUS} from "../../../constants";
 import {ExceptionInfo, FtpRequest, FtpRequestStage, InstanceEnvironment} from "../../../../model/trace.model";
 import {RequestType} from "../../../../model/request.model";
-import {TabData} from "../../session/_component/detail-session.component";
+import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {MatDialog} from "@angular/material/dialog";
 import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/pulse-dialog.component";
 
 @Component({
   templateUrl: './detail-ftp.view.html',
-  styleUrls: ['./detail-ftp.view.scss'],
-  host: { 'data-view': 'detail-ftp' }
+  styleUrls: ['./detail-ftp.view.scss']
 })
 export class DetailFtpView implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-  private readonly _traceService: TraceService = inject(TraceService);
+  private readonly _sessionParentService = inject(SessionParentService);
+  private readonly _instanceService = inject(InstanceService);
+  private readonly _ftpRequestService: FtpRequestService = inject(FtpRequestService);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly pipe = new DatePipe('fr-FR');
   private readonly durationPipe = new DurationPipe();
@@ -39,7 +42,7 @@ export class DetailFtpView implements OnInit, OnDestroy {
   dataArray: any[] = [];
   request: FtpRequest;
   stages: FtpRequestStage[];
-  exception: ExceptionInfo;
+  exceptions: ExceptionInfo[];
   instance: InstanceEnvironment;
   isLoading: boolean;
 
@@ -58,7 +61,7 @@ export class DetailFtpView implements OnInit, OnDestroy {
     ]).subscribe({
       next: ([params, queryParams]) => {
         this.params = {idFtp: params.id_request, namespace: queryParams.namespace || app.defaultNamespace};
-        this._pageTitleService.set({ icon: 'smb_share', iconOutlined: true, title: 'Flux FTP • ' + params.id_request, subtitle: 'Communications externes' });
+        this._pageTitleService.set({ icon: 'smb_share', iconOutlined: true, title: 'Flux FTP', copyValue: params.id_request, subtitle: 'Communications externes' });
         this.getRequest();
       }
     });
@@ -72,8 +75,17 @@ export class DetailFtpView implements OnInit, OnDestroy {
         count: this.stages.length || 0,
         visible: true,
         type: 'stage',
-        hasError: this.stages.some(s => s.exception),
-        errorCount: this.stages.filter(s => s.exception).length || 0
+        hasError: this.exceptions?.length > 0,
+        errorCount: this.exceptions?.length || 0
+      },
+      {
+        label: 'Événements',
+        icon: Constants.MAPPING_TYPE['event'].icon,
+        count: this.exceptions?.length,
+        visible: this.exceptions?.length > 0,
+        type: 'action',
+        hasError: this.exceptions?.length > 0,
+        errorCount: this.exceptions?.length || 0
       },
       {
         label: 'Chronologie',
@@ -100,17 +112,17 @@ export class DetailFtpView implements OnInit, OnDestroy {
     this.parentLoading = true;
     this.sessionParent = null;
 
-    this._traceService.getSessionParent(RequestType.FTP, this.params.idFtp).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
+    this._sessionParentService.getSessionParent(RequestType.FTP, this.params.idFtp).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
     forkJoin([
-      this._traceService.getFtpRequest(this.params.idFtp),
-      this._traceService.getFtpRequestStages(this.params.idFtp)
+      this._ftpRequestService.getRequestDetail(this.params.idFtp),
+      this._ftpRequestService.getStages(this.params.idFtp)
     ]).pipe(
       takeUntil(this.$destroy),
       switchMap(s => {
         return forkJoin({
           request: of(s[0]),
           stages: of(s[1]),
-          instance: this._traceService.getInstance(s[0].instanceId)
+          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
         })
       }),
       finalize(() => this.isLoading = false))
@@ -119,7 +131,7 @@ export class DetailFtpView implements OnInit, OnDestroy {
         this.instance = result.instance;
         this.request = result.request;
         this.stages = result.stages;
-        this.exception = result.stages.find(s => s.exception?.type || s.exception?.message)?.exception;
+        this.exceptions = result.stages.filter(s => s.exception).map(s => s.exception);
         this.initTabs();
         this.createTimeline();
       }
@@ -132,6 +144,7 @@ export class DetailFtpView implements OnInit, OnDestroy {
     this.dataArray = this.stages.map((a: FtpRequestStage, i: number) => {
       let start = Math.trunc(a.start * 1000);
       let end = a.end ? Math.trunc(a.end * 1000) : INFINITY;
+      const args = a.payload?.args;
       return {
         group: `${i}`,
         start: start,
@@ -139,11 +152,11 @@ export class DetailFtpView implements OnInit, OnDestroy {
         type: end <= start ? 'point' : 'range',
         content: `<div>
                             <span class="command" style="color: #1565c0; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">${showifnotnull(a.command, () => a.command)}</span>
-                            <span>${showifnotnull(a.args, () => a.args.join(', '))}</span>
+                            <span>${showifnotnull(args, () => args.join(', '))}</span>
                           </div>`,
         className: `ftp overflow ${getErrorClassName(a)}`,
         title: `<span>${this.pipe.transform(start, 'HH:mm:ss.SSS')} - ${this.pipe.transform(end, 'HH:mm:ss.SSS')}</span> (⏱ ${this.durationPipe.transform(a.end - a.start)})<br>
-                        <span>${showifnotnull(a.command, () => a.command)} ${showifnotnull(a.args, () => a.args.join(', '))}</span>`
+                        <span>${showifnotnull(a.command, () => a.command)} ${showifnotnull(args, () => args.join(', '))}</span>`
       }
 
     });
@@ -257,4 +270,6 @@ export class DetailFtpView implements OnInit, OnDestroy {
     var end = this.request.end ? new Date(this.request.end * 1000) : new Date();
     this._router.navigateOnClick(event, ['/kpi/request', 'ftp'], { queryParams: {host: this.request.host, namespace: this.instance.namespace, start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(), end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()} });
   }
+
+  protected readonly STATUS = STATUS;
 }

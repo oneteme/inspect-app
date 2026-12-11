@@ -1,18 +1,20 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
 import {PageTitleService} from "../../../../service/page-title.service";
 import {ActivatedRoute} from "@angular/router";
-import {TraceService} from "../../../../service/trace.service";
+import {SessionParentService} from "../../../../service/jquery/session-parent.service";
+import {InstanceService} from "../../../../service/jquery/instance.service";
+import {RestRequestService} from "../../../../service/jquery/rest-request.service";
 import {EnvRouter} from "../../../../service/router.service";
 import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {RequestType} from "../../../../model/request.model";
 import {getErrorClassName, Utils} from "../../../../shared/util";
-import {Constants, INFINITY} from "../../../constants";
+import {Constants, INFINITY, STATUS} from "../../../constants";
 import {ExceptionInfo, HttpRequestStage, InstanceEnvironment, RestRequest} from "../../../../model/trace.model";
 import {DataGroup, DataItem, TimelineOptions} from "vis-timeline";
 import {DatePipe} from "@angular/common";
 import {DurationPipe} from "../../../../shared/pipe/duration.pipe";
-import {TabData} from "../../session/_component/detail-session.component";
+import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {MatDialog} from "@angular/material/dialog";
 import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/pulse-dialog.component";
 
@@ -22,7 +24,9 @@ import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/p
 })
 export class DetailRestView implements OnInit, OnDestroy {
   private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-  private readonly _traceService: TraceService = inject(TraceService);
+  private readonly _sessionParentService = inject(SessionParentService);
+  private readonly _instanceService = inject(InstanceService);
+  private readonly _restRequestService: RestRequestService = inject(RestRequestService);
   private readonly _router: EnvRouter = inject(EnvRouter);
   private readonly $destroy = new Subject<void>();
   private readonly pipe = new DatePipe('fr-FR');
@@ -40,7 +44,7 @@ export class DetailRestView implements OnInit, OnDestroy {
 
   request: RestRequest;
   stages: HttpRequestStage[];
-  exception: Partial<ExceptionInfo>;
+  exceptions: ExceptionInfo[];
   instance: InstanceEnvironment;
 
   isLoading: boolean;
@@ -55,7 +59,7 @@ export class DetailRestView implements OnInit, OnDestroy {
     ]).subscribe({
       next: ([params, queryParams]) => {
         this.params = {idRest: params.id_request, namespace: queryParams.namespace || app.defaultNamespace};
-        this._pageTitleService.set({ icon: 'public', iconOutlined: true, title: 'Flux HTTP • ' + params.id_request, subtitle: 'Communications externes' });
+        this._pageTitleService.set({ icon: 'public', iconOutlined: true, title: 'Flux HTTP', copyValue: params.id_request, subtitle: 'Communications externes' });
         this.getRequest();
       }
     });
@@ -70,7 +74,16 @@ export class DetailRestView implements OnInit, OnDestroy {
         visible: true,
         type: 'stage',
         hasError: this.stages.some(s => s.exception),
-        errorCount: this.stages.filter(s => s.exception).length || 0
+        errorCount: this.exceptions?.length || 0
+      },
+      {
+        label: 'Événements',
+        icon: Constants.MAPPING_TYPE['event'].icon,
+        count: this.exceptions?.length,
+        visible: this.exceptions?.length > 0,
+        type: 'action',
+        hasError: this.exceptions?.length > 0,
+        errorCount: this.exceptions?.length || 0
       },
       {
         label: 'Chronologie',
@@ -96,17 +109,17 @@ export class DetailRestView implements OnInit, OnDestroy {
     this.isLoading = true;
     this.parentLoading = true;
     this.sessionParent = null;
-    this._traceService.getSessionParent(RequestType.REST, this.params.idRest).pipe(takeUntil(this.$destroy), catchError(() => of(null)),finalize(()=>(this.parentLoading = false))).subscribe(d=>this.sessionParent = d);
+    this._sessionParentService.getSessionParent(RequestType.REST, this.params.idRest).pipe(takeUntil(this.$destroy), catchError(() => of(null)),finalize(()=>(this.parentLoading = false))).subscribe(d=>this.sessionParent = d);
     forkJoin([
-      this._traceService.getRestRequest(this.params.idRest),
-      this._traceService.getRestRequestStages(this.params.idRest)
+      this._restRequestService.getRequestDetail(this.params.idRest),
+      this._restRequestService.getStages(this.params.idRest)
     ]).pipe(
       takeUntil(this.$destroy),
       switchMap(s => {
         return forkJoin({
           request: of(s[0]),
           stages: of(s[1]),
-          instance: this._traceService.getInstance(s[0].instanceId)
+          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
         })
       }),
       finalize(() => this.isLoading = false)
@@ -115,7 +128,7 @@ export class DetailRestView implements OnInit, OnDestroy {
         this.instance = result.instance;
         this.request = result.request;
         this.stages = result.stages;
-        this.exception = result.stages.find(s => s.exception?.type || s.exception?.message)?.exception || { message: result.request.bodyContent };
+        this.exceptions = result.request.bodyContent ? [{ message: result.request.bodyContent, type: null, cause: null, stackTraceRows: null }] : result.stages.filter(s => s.exception).map(s => s.exception);
         this.initTabs();
         this.createTimeline();
       }
@@ -169,6 +182,10 @@ export class DetailRestView implements OnInit, OnDestroy {
     return Utils.getSessionUrl(this.request);
   }
 
+  getContentTypeIcon(contentType?: string): string {
+    return Utils.getContentTypeIcon(contentType);
+  }
+
   navigate(event: MouseEvent, targetType: string, extraParam?: string) {
       let params: any[] = [];
       switch (targetType) {
@@ -211,4 +228,6 @@ export class DetailRestView implements OnInit, OnDestroy {
   navigateOnCompare(event: MouseEvent) {
     this._router.navigateOnClick(event, ['/request/rest', this.request.id, 'compare']);
   }
+
+  protected readonly STATUS = STATUS;
 }

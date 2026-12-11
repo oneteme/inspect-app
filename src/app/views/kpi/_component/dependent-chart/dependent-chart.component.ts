@@ -97,15 +97,13 @@ export class DependentChartComponent {
       },
       tooltip: {
         position: 'top',
+        confine: true,
         borderRadius: 10,
         borderWidth: 0,
         backgroundColor: 'rgba(15,23,42,0.85)',
         textStyle: { color: '#f1f5f9', fontSize: 12 },
+        extraCssText: 'max-width:300px;white-space:normal;word-break:break-all;',
         formatter: (params: any) => {
-          const row = this._data?.[params.dataIndex];
-          const source = row?.origin ?? params.seriesName;
-          const target = row?.target ?? params.name;
-          const count  = row?.count  ?? params.value[2] ?? 0;
           return `<div style="line-height:1.6">` +
             `<span style="color:#94a3b8;font-size:11px">Cible</span><br/>` +
             `<b style="color:#f8fafc">${params.name}</b><br/>` +

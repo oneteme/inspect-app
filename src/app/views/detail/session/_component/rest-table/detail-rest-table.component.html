@@ -1,9 +1,17 @@
 <jquery-table class="flex-table"
              [config]="tableConfig" [data]="_requests" [isLoading]="isLoading">
   <ng-template jqtCellDef="resource" let-row>
-    <span style="font-weight: bold;" [ngStyle]="{'color': row.protocol=='https' ? 'green':'gray'}">{{ row.method | typeColumnFormat }} </span>
-    <br>
-    <span [title]="row.path">{{ row.path }}</span>
+    <div data-inspect-scope="Flux HTTP view"
+         data-inspect-track="Flux HTTP • Détails"
+         [title]="row.path">
+      <span style="font-weight: bold;"
+            data-inspect-scope="Flux HTTP view"
+            data-inspect-track="Flux HTTP • Détails"
+            [ngStyle]="{'color': row.protocol=='https' ? 'green':'gray'}">{{ row.method | typeColumnFormat }} </span>
+      <br>
+      <span data-inspect-scope="Flux HTTP view"
+            data-inspect-track="Flux HTTP • Détails">{{ row.path }}</span>
+    </div>
   </ng-template>
 
   <ng-template jqtCellDef="start" let-row>
@@ -17,7 +25,7 @@
       <mat-spinner [diameter]="14"></mat-spinner>
       <span class="cell-secondary">En cours...</span>
     </div>
-    <div *ngIf="row.end" class="cell-primary" [matTooltip]="row.end * 1000 | date:'dd/MM/yyyy, HH:mm:ss.SSS':'fr'">
+    <div *ngIf="row.end" class="cell-primary" [title]="row.end * 1000 | date:'dd/MM/yyyy, HH:mm:ss.SSS':'fr'">
       {{ { start: row.start, end: row.end } | duration }}
     </div>
   </ng-template>
@@ -33,10 +41,12 @@
   </ng-template>
 
   <ng-template jqtCellDef="action" let-row>
-    <button matTooltip="Détail de la session" [style.visibility]="row.linked || row.status == 0 ? 'visible' : 'hidden'" mat-icon-button color="primary"
-            (click)="selectedRemote($event, row.id); $event.stopPropagation()">
-      <mat-icon class="material-symbols-outlined">link</mat-icon>
-    </button>
+    <span [matTooltip]="row.linked || row.status < 100 ? 'Détail de la session' : 'Aucune session liée'">
+      <button mat-icon-button color="primary" [disabled]="!(row.linked || row.status < 100)"
+              (click)="selectedRemote($event, row.id); $event.stopPropagation()">
+        <mat-icon class="material-symbols-outlined">link</mat-icon>
+      </button>
+    </span>
   </ng-template>
 
 </jquery-table>

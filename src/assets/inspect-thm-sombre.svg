@@ -1,0 +1,28 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 114">
+  <defs>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0" stop-color="#0EA5E9" />
+      <stop offset="1" stop-color="#2563EB" />
+    </linearGradient>
+    <mask id="glassHole" maskUnits="userSpaceOnUse" x="-100" y="-100" width="300" height="300">
+      <rect x="-100" y="-100" width="300" height="300" fill="#FFFFFF" />
+      <circle cx="-10.814" cy="4.147" r="28" fill="#000000" />
+    </mask>
+  </defs>
+  <g transform="translate(54.814 39.853)">
+    <g mask="url(#glassHole)">
+      <g>
+        <g transform="translate(-4, 4) translate(7.671, 29.034) scale(1.18) translate(-7.671, -29.034)">
+          <line x1="7.671" y1="29.034" x2="25.671" y2="56.034" stroke="#E2E8F0" stroke-width="9" stroke-linecap="round" />
+          <line x1="13.9" y1="38.536" x2="22.4" y2="51.536" stroke="#0EA5E9" stroke-width="3.5" stroke-linecap="round" />
+        </g>
+      </g>
+    </g>
+    <circle cx="-10.814" cy="4.147" r="28" fill="#0F172A" />
+    <circle cx="-10.814" cy="4.147" r="32.5" fill="none" stroke="#E2E8F0" stroke-width="9" />
+    <polyline points="-31.073 8.268 -21.073 8.268 -16.073 -4.732 -9.073 12.268 -1.073 0.268 5.927 0.268" fill="none" stroke="url(#accentGrad)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="8.441" cy="-0.235" r="3.5" fill="#38BDF8" />
+    <path d="M -30.056 -8.47 C -22.887 -18.851 -8.904 -21.91 1.944 -15.47" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" />
+  </g>
+</svg>

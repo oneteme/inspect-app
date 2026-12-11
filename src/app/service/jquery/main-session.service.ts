@@ -2,7 +2,25 @@ import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {map, Observable} from "rxjs";
 import {ExceptionsByPeriodAndAppname} from "src/app/model/jquery.model";
-import {ChartItem} from "../../views/kpi/kpi.config";
+import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
+import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
+import {MainSessionDto} from "../../model/request.model";
+import {MainSession} from "../../model/trace.model";
+import {firstOrThrow, msToSeconds} from "./request-detail";
+
+/** Colonnes de la page de détail d'une session principale ; les alias donnent les clés du modèle `MainSession`. */
+const MAIN_SESSION_DETAIL_COLUMNS = 'id,type,start,end,name,user,location,status,instance_env:instanceId,async_duration:asyncDuration,thread:threadName,mask:requestsMask';
+
+/** Colonnes de base de la liste des sessions principales ; l'alias (`colonne:alias`) donne la clé de la réponse. */
+const MAIN_SESSION_LIST_COLUMNS = 'id,location,start,end,user,status,instance.app_name:appName';
+
+/** Colonnes lazy : clé de table vers expression jquery (`colonne:alias`, l'alias est la clé de la réponse). */
+const LAZY_MAIN_SESSION_COLUMNS: Record<string, string> = {
+    name: 'name',
+    asyncDuration: 'async_duration:asyncDuration',
+    threadName: 'thread:threadName',
+    appVersion: 'instance.version:appVersion'
+};
 
 @Injectable({ providedIn: 'root' })
 export class MainSessionService {
@@ -15,9 +33,28 @@ export class MainSessionService {
         return this.http.get<T>(url, { params: params });
     }
 
+    /** Session principale par identifiant pour la page de détail. */
+    getMainSessionDetail(id: string): Observable<MainSession> {
+        return this.getMainSession<any[]>({ 'id.eq': id, select: MAIN_SESSION_DETAIL_COLUMNS }).pipe(
+            map(rows => msToSeconds(firstOrThrow(rows, 'Session introuvable')))
+        );
+    }
+
+    /** Liste des sessions principales : colonnes de base + colonnes lazy demandées. jquery renvoie start/end en ms, la page les attend en secondes. */
+    getMainSessionList(criteria: Record<string, any>, lazyColumns: readonly string[] = []): Observable<MainSessionDto[]> {
+        const select = [MAIN_SESSION_LIST_COLUMNS, ...lazyColumns.map(c => LAZY_MAIN_SESSION_COLUMNS[c])].join(',');
+        return this.getMainSession<any[]>({ ...criteria, select }).pipe(
+            map(rows => rows.map(row => ({
+                ...row,
+                start: row.start / 1000,
+                end: row.end == null ? null : row.end / 1000
+            })))
+        );
+    }
+
     getHosts(filters: {start: Date, end: Date, namespace: string, type: string}): Observable<{ host: string }[]> {
         var args: any = {
-            'column': `instance.app_name.distinct:host`,
+            'select': `instance.app_name.distinct:host`,
             'join': 'instance',
             'instance.namespace': filters.namespace,
             'instance.type': 'SERVER',
@@ -30,59 +67,35 @@ export class MainSessionService {
         return this.getMainSession(args);
     }
 
-    getMainExceptions(filters: { namespace: string, start: Date, end: Date, groupedBy: string, app_name: string }): Observable<ExceptionsByPeriodAndAppname[]> {
+    getExceptionByDate(namespace: string, start: Date, end: Date, groupedBy: string, mainType: string): Observable<{date: string, year: number, label: string, count: number}[]> {
         let args = {
-            "column": `start.${filters.groupedBy}:date,error_type,count:count,count.sum.over(partition(date)):countok,count.divide(countok).multiply(100).round(2):pct,start.year:year,type:type`,
-            'main_session.type': 'BATCH',
+            'select': `count:count,start.${groupedBy}:date,start.year:year,status_tranche:label`,
+            'main_session.type': mainType,
             'join': 'instance',
-            'instance.namespace': filters.namespace,
-            'start.ge': filters.start.toISOString(),
-            'start.lt': filters.end.toISOString(),
-            "order": "date.desc,count.desc"
-        }
-        if(filters.app_name) {
-            args['instance.app_name.in'] = filters.app_name;
+            'instance.namespace': namespace,
+            'start.ge': start.toISOString(),
+            'start.lt': end.toISOString(),
+            'label.notNull': '',
+            'order': 'date.asc'
         }
         return this.getMainSession(args);
     }
 
-    getStartupExceptions(filters: { namespace: string, start: Date, end: Date, groupedBy: string, app_name: string }): Observable<ExceptionsByPeriodAndAppname[]> {
-        const args: any = {
-            'column': `start.${filters.groupedBy}:date,error_type,count:count,count.sum.over(partition(date)):countok,count.divide(countok).multiply(100).round(2):pct,start.year:year`,
+    getCountException(filters: { namespace: string, start: Date, end: Date }): Observable<{countError: number, countTotal: number, type: string}[]> {
+        let args = {
+            'select': `count_error:countError,count:countTotal,main_session.type.lower:type`,
             'join': 'instance',
-            'instance.namespace': filters.namespace,
-            'type': 'STARTUP',
-            'start.ge': filters.start.toISOString(),
-            'start.lt': filters.end.toISOString(),
-            'order': 'date.desc,count.desc'
-        };
-        if (filters.app_name) {
-            args['instance.app_name.in'] = filters.app_name;
-        }
-        return this.getMainSession(args);
-    }
-
-    getTopBatchJobErrors(filters: { namespace: string, start: Date, end: Date, app_name: string }): Observable<{ name: string; count: number }[]> {
-        const args: any = {
-            'column': 'name,count:count',
-            'join': 'instance',
-            'type': 'BATCH',
-            'error_type.notNull': '',
             'instance.namespace': filters.namespace,
             'start.ge': filters.start.toISOString(),
             'start.lt': filters.end.toISOString(),
-            'order': 'count.desc',
-            'limit': '6'
-        };
-        if (filters.app_name) {
-            args['instance.app_name.in'] = filters.app_name;
+            'count.gt': 0
         }
         return this.getMainSession(args);
     }
 
     getDependents(filters: {namespace: string, start: Date, end: Date, servers: string[], type: string}): Observable<{count: number, target: string, origin: string}[]> {
         let args: any = {
-            'column': `rest_session_join.count:count,instance_join.app_name:target,instance.app_name:origin`,
+            'select': `rest_session_join.count:count,instance_join.app_name:target,instance.app_name:origin`,
             'type': filters.type,
             'rest_request.start.ge': filters.start.toISOString(),
             'rest_request.start.lt': filters.end.toISOString(),
@@ -101,25 +114,9 @@ export class MainSessionService {
         return this.getMainSession(args);
     }
 
-    getViewExceptions(filters: { namespace: string, start: Date, end: Date, groupedBy: string, app_name: string }): Observable<ExceptionsByPeriodAndAppname[]> {
-        const args: any = {
-            'column': `start.${filters.groupedBy}:date,error_type,count:count,count.sum.over(partition(date)):countok,count.divide(countok).multiply(100).round(2):pct,start.year:year`,
-            'join': 'instance',
-            'instance.namespace': filters.namespace,
-            'type': 'VIEW',
-            'start.ge': filters.start.toISOString(),
-            'start.lt': filters.end.toISOString(),
-            'order': 'date.desc,count.desc'
-        };
-        if (filters.app_name) {
-            args['instance.app_name.in'] = filters.app_name;
-        }
-        return this.getMainSession(args);
-    }
-
     getUsersView(filters: {namespace: string, date: Date}): Observable<string[]> {
         return this.getMainSession({
-            'column': 'user',
+            'select': 'user',
             'distinct': true,
             'join': 'instance',
             'user.notNull': '',
@@ -130,10 +127,11 @@ export class MainSessionService {
         }).pipe(map((data: {user: string}[]) => (data.map(d => d.user))));
     }
 
-    getCustom(data: {series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem, filter?: ChartItem },
-              filters: {namespace: string, start: Date, end: Date, hosts?: string[], filters?: string[], type: string }): Observable<any[]> {
+    getCustom(data: {series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
+              filters: {namespace: string, start: Date, end: Date, hosts?: string[], selections?: ChartFilterSelection[], type: string, groupedBy?: string }): Observable<any[]> {
+        const ctx = groupedRequestContext(data, filters);
         let args: any = {
-            'column': `${data.series.map(d => data.indicator.jquery.value(d.jquery.value()) + ':' + data.indicator.jquery.buildAlias(d.jquery.buildAlias())).join(',')},${data.group.jquery.value()}:${data.group.jquery.buildAlias()}`,
+            'select': `${data.series.map(d => data.indicator.jquery.value(d.jquery.value()) + ':' + data.indicator.jquery.buildAlias(d.jquery.buildAlias())).join(',')},${groupColumn(data.group, ctx.groupDateHour)}`,
             'join': 'instance',
             'instance.namespace': filters.namespace,
             'instance.type': 'SERVER',
@@ -141,25 +139,18 @@ export class MainSessionService {
             'start.ge': filters.start.toISOString(),
             'start.lt': filters.end.toISOString()
         }
-        if(data.stack) {
-            args['column'] += `,${data.stack.jquery.value()}:${data.stack.jquery.buildAlias()}`;
-            args[`${data.stack.jquery.buildAlias()}.notNull`] = ''
-        }
-        if(data.group.jquery.order){
-            args['order'] = `${data.group.jquery.order}`;
-        }
-        if(data.filter && filters.filters?.length) {
-            args[`${data.filter.jquery.value()}.in`] = filters.filters.join(',');
-        }
+        applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value()}:${data.stack.jquery.buildAlias()}` : undefined);
+        Object.assign(args, data.indicator.jquery.serverCriteria ?? {});
         if(filters.hosts?.length && !args['instance.app_name.in']){
             args['instance.app_name.in'] = filters.hosts.join(',');
         }
-        return this.getMainSession(args);
+        return fetchGroupedRows(request => this.getMainSession<any[]>(request), args, filters.selections, ctx.dateHour, ctx.packAlias);
     }
 
-    getFilters(filter: ChartItem, filters: {namespace: string, start: Date, end: Date, hosts: string[], type: string }) {
+    getFilters(filter: ChartItem, filters: {namespace: string, start: Date, end: Date, hosts: string[], type: string, groupedBy?: string }) {
+        const dateHour = isDateHour(filters.groupedBy, filter.key);
         let args: any = {
-            'column': `${filter.jquery.value()}:${filter.jquery.buildAlias()}`,
+            'select': dateHour ? DATE_HOUR_COLUMNS : `${filter.jquery.value()}:${filter.jquery.buildAlias()}`,
             'distinct': 'true',
             'join': 'instance',
             'instance.namespace': filters.namespace,
@@ -171,6 +162,8 @@ export class MainSessionService {
         if(filters.hosts?.length){
             args['instance.app_name.in'] = filters.hosts.join(',');
         }
-        return this.getMainSession(args);
+        return this.getMainSession<any[]>(args).pipe(
+            map(rows => dateHour ? packDateHour(rows, filter.jquery.buildAlias()) : rows)
+        );
     }
 }

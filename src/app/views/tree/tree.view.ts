@@ -379,7 +379,7 @@ export class TreeView implements OnDestroy {
         let jdbcRequestNode = v[1][0];
         b = treeGraph.insertServer({ serverlbl, node: jdbcRequestNode, requestType: 'jdbc' }, "JDBC"); // demon server
         if (v[1].length > 1) {
-          linkStyle = LinkConfig[this.getGroupFailedStyle(v[1])] + "strokeWidth=1.5;"
+          linkStyle = LinkConfig[this.getGroupLinkStyle(v[1])] + "strokeWidth=1.5;"
         } else {
           linkStyle = LinkConfig[jdbcRequestNode.getLinkStyle()];
         }
@@ -467,7 +467,7 @@ export class TreeView implements OnDestroy {
 
   getIcon(obj: RestSessionTree | MainSessionTree): ServerType {
     if ("type" in obj) {
-      return obj.type == 'VIEW' ? 'VIEW' : 'BATCH';
+      return obj.type == 'VIEW' ? 'VIEW' : 'SCHEDULE';
     }
     return ('id' in obj ? 'REST' : 'GHOST');
   }

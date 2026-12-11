@@ -1,7 +1,7 @@
 import {Component, EventEmitter, Input, Output} from "@angular/core";
 import {MailRequestDto} from "../../../../../model/request.model";
 import {TableProvider} from '@oneteme/jquery-table';
-import {SMTP_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/table.config";
+import {SMTP_REQUEST_TABLE_CONFIG, withInitialLazyColumns} from "../../../../../shared/_component/table/table.config";
 
 @Component({
   selector: 'smtp-table',
@@ -10,7 +10,7 @@ import {SMTP_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/
 })
 export class DetailSmtpTableComponent {
   tableConfig: TableProvider<MailRequestDto> = {
-    ...SMTP_REQUEST_TABLE_CONFIG,
+    ...withInitialLazyColumns(SMTP_REQUEST_TABLE_CONFIG),
     onRowSelected:  (row, event) => this.selectedRequest(event, row.id)
   };
 
@@ -34,6 +34,10 @@ export class DetailSmtpTableComponent {
     }
   }
   @Input() isLoading: boolean;
+
+  @Input() set lazyLoader(loader: TableProvider<MailRequestDto>['lazyLoader']) {
+    this.tableConfig = {...this.tableConfig, lazyLoader: loader};
+  }
   @Output() onClickRow: EventEmitter<{ event: MouseEvent, row: string }> = new EventEmitter();
 
   selectedRequest(event: MouseEvent, row: string) {

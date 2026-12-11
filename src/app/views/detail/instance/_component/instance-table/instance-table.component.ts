@@ -1,19 +1,12 @@
-import {Component, inject, Input, ViewChild} from '@angular/core';
-import {MatTableDataSource} from "@angular/material/table";
-import {AbstractStage} from "../../../../../model/trace.model";
-import {MatPaginator} from "@angular/material/paginator";
-import {MatSort} from "@angular/material/sort";
-import {INFINITY} from "../../../../constants";
+import {Component, inject, Input} from '@angular/core';
 import {EnvRouter} from "../../../../../service/router.service";
 import {groupByColor} from "../../../../../shared/util";
 import {
   DEFAULT_SORT_CONFIG,
-  DEFAULT_TABLE_CONFIG,
-  DEPLOIEMENT_TABLE_CONFIG
+  DEFAULT_TABLE_CONFIG
 } from "../../../../../shared/_component/table/table.config";
 import {TableProvider} from "@oneteme/jquery-table";
 import {LastServerStart} from "../../../../../model/jquery.model";
-import {DatabaseRequestDto} from "../../../../../model/request.model";
 import {ActivatedRoute} from "@angular/router";
 
 @Component({
@@ -29,14 +22,14 @@ export class InstanceTableComponent {
     ...DEFAULT_TABLE_CONFIG,
     columns: [
       { key: 'version', header: 'Version', icon: 'label' },
-      { key: 'branch',  header: 'Branche', icon: 'fork_right', width: '40%' },
+      { key: 'branch',  header: 'Branche', icon: 'fork_right', width: '40%', minWidth: 180 },
       { key: 'start', header: 'Début', icon: 'schedule', groupable: false, sliceable: false },
       { key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false,
         sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
       },
       { key: 'os', header: 'OS', icon: 'computer', optional: true },
       { key: 're', header: 'RE', icon: 'sdk', optional: true },
-      { key: 'user', header: 'Utilisateur', icon: 'person', optional: true }
+      { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true }
     ],
     defaultSort: DEFAULT_SORT_CONFIG,
     rowClass: (row) => {

@@ -1,0 +1,18 @@
+<div class="modal">
+    <div class="modal-header">
+        <div class="modal-header-left">
+            <div class="modal-icon">
+                <mat-icon>storage</mat-icon>
+            </div>
+            <div class="modal-info">
+                <div class="modal-title">Volume Occupé</div>
+            </div>
+        </div>
+        <button class="modal-close" mat-dialog-close>
+            <mat-icon>close</mat-icon>
+        </button>
+    </div>
+    <div class="modal-body">
+        <jquery-table class="flex-table" [config]="tableConfig" [data]="tables"></jquery-table>
+    </div>
+</div>

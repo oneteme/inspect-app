@@ -1,3 +1,9 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .header-card {
   display: flex;
   flex-direction: row;
@@ -5,6 +11,39 @@
   margin-bottom: 2em;
 }
 
+.tabs-container {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
 .tab-panel {
-  height: calc(100vh - 56px - 7px - 180px - 1em);
+  display: flex;
+  flex-direction: column;
+  animation: tab-panel-in 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes tab-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-panel {
+    animation: none;
+  }
+}
+
+.technical-panel {
+  overflow: hidden;
+}
+
+.technical-table {
+  height: 100%;
+  width: 100%;
 }

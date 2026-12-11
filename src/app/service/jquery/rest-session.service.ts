@@ -2,7 +2,34 @@ import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {forkJoin, map, Observable} from "rxjs";
 import {ExceptionsByPeriodAndAppname} from "../../model/jquery.model";
-import {ChartItem} from "../../views/kpi/kpi.config";
+import {ChartFilterSelection, ChartItem, TRANCHE_SERIE_PLACEHOLDER} from "../../views/kpi/kpi.config";
+import {RestSessionDto} from "../../model/request.model";
+import {HttpSessionStage, RestSession} from "../../model/trace.model";
+import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
+import {firstOrThrow, msToSeconds, toStages} from "./request-detail";
+
+/** Colonnes de la page de détail d'une session REST ; les alias donnent les clés du modèle `RestSession`. */
+const REST_SESSION_DETAIL_COLUMNS = 'id,protocol,method,host,port,path,query,status,start,end,user,api_name:name,auth:authScheme,media:contentType,size_in:inDataSize,size_out:outDataSize,content_encoding_in:inContentEncoding,content_encoding_out:outContentEncoding,thread:threadName,user_agt:userAgent,cache_control:cacheControl,linked,mask:requestsMask,instance_env:instanceId,async_duration:asyncDuration';
+
+/** Colonnes des stages d'une session REST ; `parent:requestId` correspond au modèle `HttpSessionStage`. */
+const REST_SESSION_STAGE_COLUMNS = 'name,order,start,end,parent:requestId';
+
+/** Colonnes de base de la liste REST ; l'alias (`colonne:alias`) donne la clé de la réponse. */
+const REST_SESSION_LIST_COLUMNS = 'id,method,protocol,path,status,start,end,user,instance.app_name:appName';
+
+/** Colonnes lazy : clé de table vers expression jquery (`colonne:alias`, l'alias est la clé de la réponse). */
+const LAZY_REST_SESSION_COLUMNS: Record<string, string> = {
+    name: 'api_name:name',
+    userAgent: 'user_agt:userAgent',
+    host: 'host',
+    contentType: 'media:contentType',
+    inDataSize: 'size_in:inDataSize',
+    outDataSize: 'size_out:outDataSize',
+    threadName: 'thread:threadName',
+    asyncDuration: 'async_duration:asyncDuration',
+    appVersion: 'instance.version:appVersion',
+    query: 'query'
+};
 
 @Injectable({ providedIn: 'root' })
 export class RestSessionService {
@@ -15,9 +42,35 @@ export class RestSessionService {
         return this.http.get<T>(url, { params: params });
     }
 
+    /** Session REST par identifiant pour la page de détail. */
+    getRestSessionDetail(id: string): Observable<RestSession> {
+        return this.getRestSession<any[]>({ 'id.eq': id, select: REST_SESSION_DETAIL_COLUMNS }).pipe(
+            map(rows => msToSeconds(firstOrThrow(rows, 'Session introuvable')))
+        );
+    }
+
+    /** Stages d'une session REST, dans l'ordre d'exécution. */
+    getRestSessionStages(id: string): Observable<HttpSessionStage[]> {
+        return this.http.get<any[]>(`${localStorage.getItem('server')}/jquery/session/rest/stage`, { params: { 'parent.eq': id, select: REST_SESSION_STAGE_COLUMNS } }).pipe(
+            map(toStages)
+        );
+    }
+
+    /** Liste REST : colonnes de base + colonnes lazy demandées. jquery renvoie start/end en ms, la page les attend en secondes. */
+    getRestSessionList(criteria: Record<string, any>, lazyColumns: readonly string[] = []): Observable<RestSessionDto[]> {
+        const select = [REST_SESSION_LIST_COLUMNS, ...lazyColumns.map(c => LAZY_REST_SESSION_COLUMNS[c])].join(',');
+        return this.getRestSession<any[]>({ ...criteria, select }).pipe(
+            map(rows => rows.map(row => ({
+                ...row,
+                start: row.start / 1000,
+                end: row.end == null ? null : row.end / 1000
+            })))
+        );
+    }
+
     getHosts(filters: {start: Date, end: Date , namespace: string}): Observable<{ host: string }[]> {
         var args: any = {
-            'column': `instance.app_name.distinct:host`,
+            'select': `instance.app_name.distinct:host`,
             'instance.namespace': filters.namespace,
             'instance.type': 'SERVER',
             'start.ge': filters.start.toISOString(),
@@ -31,7 +84,7 @@ export class RestSessionService {
 
     getDependencies(filters: {namespace: string, start: Date, end: Date, servers: string[]}): Observable<{count: number, target: string, origin: string}[]> {
         let args: any = {
-            'column': `count:count,instance.app_name:origin,instance_join.app_name:target`,
+            'select': `count:count,instance.app_name:origin,instance_join.app_name:target`,
             'rest_request.start.ge': filters.start.toISOString(),
             'rest_request.start.lt': filters.end.toISOString(),
             'rest_session_join.start.ge': filters.start.toISOString(),
@@ -50,7 +103,7 @@ export class RestSessionService {
 
     getDependents(filters: {namespace: string, start: Date, end: Date, servers: string[]}): Observable<{count: number, target: string, origin: string}[]> {
         let args: any = {
-            'column': `rest_session_join.count:count,instance_join.app_name:target,instance.app_name:origin`,
+            'select': `rest_session_join.count:count,instance_join.app_name:target,instance.app_name:origin`,
             'rest_request.start.ge': filters.start.toISOString(),
             'rest_request.start.lt': filters.end.toISOString(),
             'rest_session_join.start.ge': filters.start.toISOString(),
@@ -67,37 +120,34 @@ export class RestSessionService {
         return this.getRestSession(args);
     }
 
-    getSessionExceptions(filters: {namespace: string, start: Date, end: Date, groupedBy: string, server?: string, apiNames?: string, users?: string, versions?: string, others?: {[key: string]: any}  }): Observable<ExceptionsByPeriodAndAppname[]> {
+    getExceptionByDate(namespace: string, start: Date, end: Date, groupedBy: string): Observable<{date: string, year: number, label: string, count: number}[]> {
         let args: any = {
-            "column": `start.${filters.groupedBy}:date,error_type:errorType,count:count,status,count.sum.over(partition(date)):countok,count.divide(countok).multiply(100).round(2):pct,start.year:year,instance.type:type`,
+            'select': `count:count,start.${groupedBy}:date,start.year:year,status_tranche:label`,
             'join': 'instance',
+            'start.ge': start.toISOString(),
+            'start.lt': end.toISOString(),
+            'instance.namespace': namespace,
+            'label.notNull': '',
+            'order': 'date.asc'
+        }
+        return this.getRestSession(args);
+    }
+
+    getCountException(filters: { namespace: string, start: Date, end: Date }): Observable<{countError: number, countTotal: number, type: string}[]> {
+        let args = {
+            'select': `count_error:countError,count:countTotal,varchar(rest):type`,
+            'join': 'instance',
+            'instance.namespace': filters.namespace,
             'start.ge': filters.start.toISOString(),
             'start.lt': filters.end.toISOString(),
-            'instance.namespace': filters.namespace,
-            'instance.type': 'SERVER',
-            "order": "date.desc,count.desc"
-        }
-        if(filters.server) {
-            args['instance.app_name.in'] = filters.server;
-        }
-        if(filters.apiNames) {
-            args['api_name.in'] = filters.apiNames;
-        }
-        if(filters.versions) {
-            args['instance.version.in'] = filters.versions;
-        }
-        if (filters.users) {
-            args['user.in'] = filters.users;
-        }
-        if(filters.others) {
-            Object.entries(filters.others).forEach(([key, value]) => args[key] = value);
+            'count.gt': 0
         }
         return this.getRestSession(args);
     }
 
     getCountByNamespace(filters: {namespace: string, start: Date, end: Date}): Observable<{total: number, errors: number}> {
         return this.getRestSession<{count: number, countErrorServer: number, countErrorClient: number}[]>({
-            'column': 'count:count,count_error_server:countErrorServer,count_error_client:countErrorClient',
+            'select': 'count:count,count_error_server:countErrorServer,count_error_client:countErrorClient',
             'join': 'instance',
             'instance.namespace': filters.namespace,
             'start.ge': filters.start.toISOString(),
@@ -109,36 +159,24 @@ export class RestSessionService {
     }
 
     getSizeCustom(
-      data: { series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem, filter?: ChartItem },
-      filters: { namespace: string, start: Date, end: Date, groupedBy?: string, hosts?: string[], filters?: string[] }
+      data: { series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
+      filters: { namespace: string, start: Date, end: Date, groupedBy?: string, hosts?: string[], selections?: ChartFilterSelection[] }
     ): Observable<any[]> {
+        const ctx = groupedRequestContext(data, filters);
         const groupAlias = data.group.jquery.buildAlias();
         const stackAlias = data.stack?.jquery.buildAlias();
 
         // Une requête par série (size_in, size_out, ...)
         const requests = data.series.map(serie => {
             const serieAlias = data.indicator.jquery.buildAlias(serie.jquery.buildAlias());
-            const args: any = {
-                'column': `${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${data.group.jquery.value()}:${groupAlias}`,
-                'join': 'instance',
-                'instance.namespace': filters.namespace,
-                'start.ge': filters.start.toISOString(),
-                'start.lt': filters.end.toISOString()
-            };
-            if (data.stack) {
-                args['column'] += `,${data.stack.jquery.value(serie.jquery.buildAlias())}:${stackAlias}`;
-                args[`${stackAlias}.notNull`] = '';
+            const args = this._buildArgs(`${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${groupColumn(data.group, ctx.groupDateHour).replace(TRANCHE_SERIE_PLACEHOLDER, serie.jquery.buildAlias())}`, filters);
+            applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value(serie.jquery.buildAlias())}:${stackAlias}` : undefined);
+            // Taille inconnue = -1 : ces appels sont exclus pour ne pas fausser le nombre, la tranche, le minimum ni la moyenne.
+            args[`${serie.jquery.buildAlias()}.ge`] = 0;
+            if (filters.hosts?.length && !args['instance.app_name.in']) {
+                args['instance.app_name.in'] = filters.hosts.map(value => `"${value}"`).join(',');
             }
-            if (data.group.jquery.order) {
-                args['order'] = data.group.jquery.order;
-            }
-            if (data.filter && filters.filters?.length) {
-                args[`${data.filter.jquery.value()}.in`] = filters.filters.join(',');
-            }
-            if (filters.hosts?.length && !args['host.in']) {
-                args['host.in'] = filters.hosts.join(',');
-            }
-            return this.getRestSession<any[]>(args);
+            return fetchGroupedRows(request => this.getRestSession<any[]>(request), args, filters.selections, ctx.dateHour, ctx.packAlias);
         });
 
         // Fusion des résultats par clé group (+ stack si présent)
@@ -164,35 +202,32 @@ export class RestSessionService {
         );
     }
 
-    getCustom(data: {series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem, filter?: ChartItem },
-              filters: {namespace: string, start: Date, end: Date, hosts?: string[], filters?: string[] }): Observable<any[]> {
+    getCustom(data: {series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
+              filters: {namespace: string, start: Date, end: Date, groupedBy?: string, hosts?: string[], selections?: ChartFilterSelection[] }): Observable<any[]> {
+        const ctx = groupedRequestContext(data, filters);
+        const args = this._buildArgs(`${data.series.map(d => data.indicator.jquery.value(d.jquery.value()) + ':' + data.indicator.jquery.buildAlias(d.jquery.buildAlias())).join(',')},${groupColumn(data.group, ctx.groupDateHour)}`, filters);
+        applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value()}:${data.stack.jquery.buildAlias()}` : undefined);
+        Object.assign(args, data.indicator.jquery.serverCriteria ?? {});
+        if(filters.hosts?.length && !args['instance.app_name.in']){
+            args['instance.app_name.in'] = filters.hosts.join(',');
+        }
+        return fetchGroupedRows(request => this.getRestSession<any[]>(request), args, filters.selections, ctx.dateHour, ctx.packAlias);
+    }
 
-        let args: any = {
-            'column': `${data.series.map(d => data.indicator.jquery.value(d.jquery.value()) + ':' + data.indicator.jquery.buildAlias(d.jquery.buildAlias())).join(',')},${data.group.jquery.value()}:${data.group.jquery.buildAlias()}`,
+    private _buildArgs(select: string, filters: { namespace: string, start: Date, end: Date }): any {
+        return {
+            'select': select,
             'join': 'instance',
             'instance.namespace': filters.namespace,
             'start.ge': filters.start.toISOString(),
             'start.lt': filters.end.toISOString()
-        }
-        if(data.stack) {
-            args['column'] += `,${data.stack.jquery.value()}:${data.stack.jquery.buildAlias()}`;
-            args[`${data.stack.jquery.buildAlias()}.notNull`] = ''
-        }
-        if(data.group.jquery.order){
-            args['order'] = `${data.group.jquery.order}`;
-        }
-        if(data.filter && filters.filters?.length) {
-            args[`${data.filter.jquery.value()}.in`] = filters.filters.join(',');
-        }
-        if(filters.hosts?.length && !args['instance.app_name.in']){
-            args['instance.app_name.in'] = filters.hosts.join(',');
-        }
-        return this.getRestSession(args);
+        };
     }
 
-    getFilters(filter: ChartItem, filters: {namespace: string, start: Date, end: Date, hosts: string[] }) {
+    getFilters(filter: ChartItem, filters: {namespace: string, start: Date, end: Date, hosts: string[], groupedBy?: string }): Observable<any[]> {
+        const dateHour = isDateHour(filters.groupedBy, filter.key);
         let args: any = {
-            'column': `${filter.jquery.value()}:${filter.jquery.buildAlias()}`,
+            'select': dateHour ? DATE_HOUR_COLUMNS : `${filter.jquery.value()}:${filter.jquery.buildAlias()}`,
             'distinct': 'true',
             'join': 'instance',
             'instance.namespace': filters.namespace,
@@ -202,6 +237,9 @@ export class RestSessionService {
         if(filters.hosts?.length){
             args['instance.app_name.in'] = filters.hosts.join(',');
         }
-        return this.getRestSession(args);
+        return this.getRestSession<any[]>(args).pipe(
+            map(rows => dateHour ? packDateHour(rows, filter.jquery.buildAlias()) : rows)
+        );
     }
 }
+

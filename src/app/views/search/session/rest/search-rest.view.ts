@@ -2,41 +2,29 @@ import {Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Location} from '@angular/common';
 import {ActivatedRoute, Params} from '@angular/router';
-import {BehaviorSubject, finalize, Subject, takeUntil} from 'rxjs';
+import {finalize, Observable, Subject, takeUntil} from 'rxjs';
 import {extractPeriod} from '../../../../shared/util';
-import {TraceService} from '../../../../service/trace.service';
-import {app, makeDatePeriod} from '../../../../../environments/environment';
-import {Constants, FilterConstants, FilterMap, FilterPreset} from '../../../constants';
-import {FilterService} from '../../../../service/filter.service';
+import {RestSessionService} from '../../../../service/jquery/rest-session.service';
+import {app} from '../../../../../environments/environment';
+import {Constants, STATUS} from '../../../constants';
 import {EnvRouter} from '../../../../service/router.service';
 import {InstanceService} from '../../../../service/jquery/instance.service';
 import {PageTitleService} from '../../../../service/page-title.service';
-import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
-import {CustomDateAdapter} from '../../../../shared/material/custom-date-adapter';
-import {MY_DATE_FORMATS} from '../../../../shared/shared.module';
-import {MAT_DATE_RANGE_SELECTION_STRATEGY} from '@angular/material/datepicker';
-import {CustomDateRangeSelectionStrategy} from '../../../../shared/material/custom-date-range-selection-strategy';
 import {IPeriod, IStep, IStepFrom, QueryParams} from '../../../../model/conf.model';
 import {RestSessionDto} from '../../../../model/request.model';
-import {TableProvider} from '@oneteme/jquery-table';
+import {getInitialLazyColumns, TableProvider} from '@oneteme/jquery-table';
 import {REST_SESSION_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
-import {getDefaultRelativePeriod, getQuickRangeStep, getQuickRangeDates, isDefaultRelativePeriod, PERIOD_QUICK_RANGES, PeriodQuickRange, toDisplayedPeriodEnd} from '../../../../shared/period-filter';
 import {HttpErrorResponse} from "@angular/common/http";
 
 @Component({
   templateUrl: './search-rest.view.html',
-  styleUrls: ['./search-rest.view.scss'],
-  providers: [
-    { provide: DateAdapter, useClass: CustomDateAdapter },
-    { provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS },
-    { provide: MAT_DATE_RANGE_SELECTION_STRATEGY, useClass: CustomDateRangeSelectionStrategy }
-  ]
+  styleUrls: ['./search-rest.view.scss']
 })
 export class SearchRestView implements OnInit, OnDestroy {
   private readonly _router = inject(EnvRouter);
   private readonly _instanceService = inject(InstanceService);
   private readonly _pageTitleService = inject(PageTitleService);
-  private readonly _traceService = inject(TraceService);
+  private readonly _restSessionService = inject(RestSessionService);
   private readonly _activatedRoute = inject(ActivatedRoute);
   private readonly _location = inject(Location);
   private readonly $destroy = new Subject<void>();
@@ -56,19 +44,27 @@ export class SearchRestView implements OnInit, OnDestroy {
   });
 
   filters: { icon: string; label: string; color: string; value: any }[] = [
-    { icon: 'warning', label: '5xx', color: '#F44336', value: '5xx' },
-    { icon: 'error', label: '4xx', color: '#F9AD4E', value: '4xx' },
-    { icon: 'done', label: '2xx', color: '#4CAF50', value: '2xx' },
+    { icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color:  STATUS['5xx'].color, value: '5xx' },
+    { icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value: '4xx' },
+    { icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value: '2xx' },
+    { icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value: '0xx' },
     { icon: 'pending', label: 'En cours', color: '', value: 'pending' }
   ];
-  readonly periodQuickRanges = PERIOD_QUICK_RANGES;
   queryParams: Partial<QueryParams> = {};
+
+  /** Colonnes lazy déjà demandées : la requête de base les inclut, pour que `data` les contienne (au départ, celles des préférences enregistrées). */
+  private _lazyColumns: string[] = getInitialLazyColumns(REST_SESSION_TABLE_CONFIG);
 
   tableConfig: TableProvider<RestSessionDto> = {
     ...REST_SESSION_TABLE_CONFIG,
-    onRowSelected: (row, event) => this.selectedRequest(event, row)
+    labels: { ...REST_SESSION_TABLE_CONFIG.labels },
+    initialLazyColumns: this._lazyColumns,
+    onRowSelected: (row, event) => this.selectedRequest(event, row),
+    lazyLoader: columns => this.loadLazyColumns(columns)
   };
   sessions: RestSessionDto[];
+  /** Critères de la requête de base, rejoués avec les colonnes lazy. */
+  private _criteria: Record<string, any> = {};
 
   constructor() {
     this._activatedRoute.queryParams.subscribe({
@@ -94,7 +90,7 @@ export class SearchRestView implements OnInit, OnDestroy {
         this.patchServerValue(this.queryParams.appname);
         this.patchDateValue(this.queryParams.period.start, new Date(this.queryParams.period.end.getFullYear(), this.queryParams.period.end.getMonth(), this.queryParams.period.end.getDate(), this.queryParams.period.end.getHours(), this.queryParams.period.end.getMinutes(), this.queryParams.period.end.getSeconds(), this.queryParams.period.end.getMilliseconds() - 1));
 
-        this._instanceService.getApplications('SERVER', this.queryParams.namespace)
+        this._instanceService.getApplications(['SERVER'], this.queryParams.namespace)
             .pipe(finalize(()=> this.serverNameIsLoading = false))
           .subscribe({
             next: res => {
@@ -124,48 +120,25 @@ export class SearchRestView implements OnInit, OnDestroy {
     this._pageTitleService.clear();
   }
 
-  onChangeStart(event: any): void {
-    this.serverFilterForm.controls.dateRangePicker.controls.end.updateValueAndValidity({ onlySelf: true });
-    const start = this.serverFilterForm.controls.dateRangePicker.controls.start.value;
-    const end = this.serverFilterForm.controls.dateRangePicker.controls.end.value || null;
-    this.queryParams.period = new IPeriod(start, end);
-  }
-
-  onChangeEnd(event: any): void {
-    this.serverFilterForm.controls.dateRangePicker.controls.start.updateValueAndValidity({ onlySelf: true });
-    const start = this.serverFilterForm.controls.dateRangePicker.controls.start.value || null;
-    const end = this.serverFilterForm.controls.dateRangePicker.controls.end.value;
-    this.queryParams.period = new IPeriod(start, end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1) : null);
-  }
-
-  onChangeServer($event: any): void {
-    this.queryParams.appname = this.serverFilterForm.controls.appname.value;
-  }
-
-  onChangeStatus($event: any): void {
-    this.queryParams.rangestatus = this.serverFilterForm.controls.rangestatus.value?.map((f: { value: any }) => f.value);
-  }
-
-  search(): void {
+  search(event: MouseEvent): void {
     if (this.serverFilterForm.valid) {
-      if (!shallowEqual(this._activatedRoute.snapshot.queryParams, this.queryParams.buildParams())) {
-        this._router.navigate([], {
-          relativeTo: this._activatedRoute,
-          queryParams: this.queryParams.buildParams()
-        });
-      } else {
-        if (this.queryParams.period instanceof IStep) {
-          this.patchDateValue(this.queryParams.period.start, new Date(this.queryParams.period.end.getFullYear(), this.queryParams.period.end.getMonth(), this.queryParams.period.end.getDate(), this.queryParams.period.end.getHours(), this.queryParams.period.end.getMinutes(), this.queryParams.period.end.getSeconds(), this.queryParams.period.end.getMilliseconds() - 1));
-        }
-        this.getIncomingRequest();
-      }
+      const start = this.serverFilterForm.controls.dateRangePicker.getRawValue().start;
+      const end = this.serverFilterForm.controls.dateRangePicker.getRawValue().end;
+      this.queryParams.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
+      this.queryParams.appname = this.serverFilterForm.controls.appname.value;
+      this.queryParams.rangestatus = this.serverFilterForm.controls.rangestatus.value?.map((f: { value: any }) => f.value);
+      this._router.navigateOnClick(event, [], {
+        relativeTo: this._activatedRoute,
+        queryParams: this.queryParams.buildParams()
+      });
     }
   }
 
   getIncomingRequest(): void {
     this.$destroy.next();
-    const params: any = {
-      'namespace': this.queryParams.namespace,
+    this._criteria = {
+      'instance.namespace': this.queryParams.namespace,
+      'join': 'instance',
       'instance.app_name': this.queryParams.appname,
       'status.origin': this.queryParams.rangestatus,
       'start.ge': this.queryParams.period.start.toISOString(),
@@ -174,7 +147,8 @@ export class SearchRestView implements OnInit, OnDestroy {
 
     this.isLoading = true;
     this.sessions = [];
-    this._traceService.getRestSessions(params)
+    this.tableConfig.labels.empty = REST_SESSION_TABLE_CONFIG.labels.empty;
+    this._restSessionService.getRestSessionList(this._criteria, this._lazyColumns)
       .pipe(takeUntil(this.$destroy), finalize(() => this.isLoading = false))
       .subscribe({
         next: d => {
@@ -186,6 +160,11 @@ export class SearchRestView implements OnInit, OnDestroy {
           }
         }
       });
+  }
+
+  private loadLazyColumns(columns: string[]): Observable<RestSessionDto[]> {
+    this._lazyColumns = [...columns];
+    return this._restSessionService.getRestSessionList(this._criteria, columns);
   }
 
   patchDateValue(start: Date, end: Date): void {
@@ -207,72 +186,8 @@ export class SearchRestView implements OnInit, OnDestroy {
   selectedRequest(event: MouseEvent, row: RestSessionDto): void {
     if (row) {
       this._router.navigateOnClick(event, ['/session/rest', row.id], {
-        queryParams: { namespace: this.queryParams.namespace }
+        queryParams: { ...this.queryParams.period.buildParams(), namespace: this.queryParams.namespace }
       });
     }
-  }
-
-  isDefaultPeriod(): boolean {
-    return isDefaultRelativePeriod(this.queryParams?.period);
-  }
-
-  resetPeriod(): void {
-    const defaultPeriod = getDefaultRelativePeriod();
-    this.queryParams.period = defaultPeriod;
-    this.patchDateValue(defaultPeriod.start, toDisplayedPeriodEnd(defaultPeriod.end));
-  }
-
-  applyQuickRange(range: PeriodQuickRange): void {
-    let period;
-    if (range === 'yesterday') {
-      const dates = getQuickRangeDates(range);
-      period = new IPeriod(dates.start, dates.end);
-    } else {
-      period = getQuickRangeStep(range);
-    }
-    this.queryParams.period = period;
-    this.patchDateValue(period.start, toDisplayedPeriodEnd(period.end));
-  }
-}
-
-export function shallowEqual(
-    a: {[key: string | symbol]: any},
-    b: {[key: string | symbol]: any},
-): boolean {
-  // While `undefined` should never be possible, it would sometimes be the case in IE 11
-  // and pre-chromium Edge. The check below accounts for this edge case.
-  const k1 = a ? getDataKeys(a) : undefined;
-  const k2 = b ? getDataKeys(b) : undefined;
-  if (!k1 || !k2 || k1.length != k2.length) {
-    return false;
-  }
-  let key: string | symbol;
-  for (let i = 0; i < k1.length; i++) {
-    key = k1[i];
-    if (!equalArraysOrString(a[key], b[key])) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/**
- * Gets the keys of an object, including `symbol` keys.
- */
-export function getDataKeys(obj: Object): Array<string | symbol> {
-  return [...Object.keys(obj), ...Object.getOwnPropertySymbols(obj)];
-}
-
-/**
- * Test equality for arrays of strings or a string.
- */
-export function equalArraysOrString(a: string | string[], b: string | string[]) {
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false;
-    const aSorted = [...a].sort();
-    const bSorted = [...b].sort();
-    return aSorted.every((val, index) => bSorted[index] === val);
-  } else {
-    return a === b;
   }
 }
