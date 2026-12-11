@@ -26,7 +26,7 @@
                 <span class="stat-item session-duration">
                   <mat-icon class="material-symbols-outlined stat-icon">timer</mat-icon>
                   <span class="stat-value stat-duration"
-                        [matTooltip]="((request.end * 1000) | date: 'dd/MM/yyyy HH:mm:ss.SSS')">
+                        [matTooltip]="request.end ? ((request.end * 1000) | date: 'dd/MM/yyyy HH:mm:ss.SSS') : ''">
                     {{ { start: request.start, end: request.end } | duration }}
                   </span>
                 </span>
