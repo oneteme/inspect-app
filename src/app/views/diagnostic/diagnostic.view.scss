@@ -3,35 +3,61 @@
   width: 100%;
 }
 
-.activity-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.diagnostic-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  min-height: 100%;
+  box-sizing: border-box;
 }
 
-.kpi-chart-card {
-  min-width: 0;
+.diagnostic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
 
-  .kpi-chart-title {
+.diagnostic-chart-card {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .07), 0 0 0 1px rgba(0, 0, 0, .04);
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow .18s ease;
+  min-width: 0;
+  min-height: 350px;
+
+  &:hover {
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .10);
+  }
+
+  .diagnostic-chart-title {
     margin: 0;
   }
 
-  // Même gabarit que le bouton de l'organizer (hauteur, bordure, rayon) pour qu'ils s'alignent.
-  .kpi-chart-badge.database {
+  // Pastille teintée, volontairement distincte du bouton de l'organizer (rectangle à bordure).
+  .diagnostic-chart-badge.database {
     display: inline-flex;
     align-items: center;
-    height: 34px;
-    padding: 0 12px;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    background: #fff;
+    height: 26px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 999px;
+    background: #eef2f6;
+    color: #475569;
     font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .01em;
     white-space: nowrap;
 
     &:is(button) {
       cursor: pointer;
 
       &:hover {
-        background: #f8fafc;
-        color: #334155;
+        background: #e2e8f0;
+        color: #1e293b;
       }
     }
   }
@@ -74,17 +100,146 @@
   }
 }
 
-.kpi-chart-header-end {
+.diagnostic-chart-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.diagnostic-chart-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 12px 0 12px;
+  height: 48px;
+}
+
+.diagnostic-chart-title-group {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.diagnostic-accent-bar {
+  width: 3px;
+  height: 20px;
+  border-radius: 2px;
+  flex-shrink: 0;
+
+  &.blue-bar {
+    background: #2563eb;
+  }
+
+  &.orange-bar {
+    background: #ea580c;
+  }
+}
+
+.diagnostic-chart-icon {
+  font-size: 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.diagnostic-chart-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diagnostic-chart-card .diagnostic-chart-header {
+  height: auto;
+  min-height: 48px;
+}
+
+.diagnostic-chart-title-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.diagnostic-chart-header-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  --jqt-organizer-button-height: 26px;
+  --jqt-organizer-button-width: 26px;
+  --jqt-organizer-button-min-width: 26px;
+}
+
+.diagnostic-chart-header-end organizer-button ::ng-deep .organizer-btn-icon.mat-icon {
+  width: 14px !important;
+  height: 14px !important;
+  font-size: 14px !important;
+  line-height: 14px !important;
+}
+
+.diagnostic-chart-separator {
+  width: 1px;
+  height: 20px;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.diagnostic-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.diagnostic-breadcrumb-label {
+  font-size: 9px;
+  font-weight: 500;
+  color: #a0aec0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+.diagnostic-breadcrumb-sep {
+  color: #cbd5e1;
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+.diagnostic-breadcrumb-item {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #f1f5f9;
+  color: #64748b;
+  white-space: nowrap;
+
+  &.purple {
+    background: #f5f3ff;
+    color: #7c3aed;
+  }
+
+  &.teal {
+    background: #f0fdfa;
+    color: #0f766e;
+  }
 }
 
 .activity-reports {
   border-top: 1px solid rgba(0, 0, 0, 0.12);
   padding-top: 16px;
 
-  .kpi-chart-header {
+  .diagnostic-chart-header {
     height: auto;
     padding: 0 0 12px;
   }
@@ -106,7 +261,7 @@
 }
 
 @media (max-width: 768px) {
-  .activity-grid {
+  .diagnostic-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 

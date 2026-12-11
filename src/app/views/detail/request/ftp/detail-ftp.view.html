@@ -24,7 +24,7 @@
                 <span class="stat-item session-duration">
                   <mat-icon class="material-symbols-outlined stat-icon">timer</mat-icon>
                   <span class="stat-value stat-duration"
-                        [matTooltip]="((request.end * 1000) | date: 'dd/MM/yyyy HH:mm:ss.SSS')">
+                        [matTooltip]="request.end ? ((request.end * 1000) | date: 'dd/MM/yyyy HH:mm:ss.SSS') : ''">
                     {{ { start: request.start, end: request.end } | duration }}
                   </span>
                 </span>
@@ -67,11 +67,7 @@
         </stage-table>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'timeline'" class="tab-panel">
-        <app-timeline [options]="options"
-                      [groups]="dataGroups"
-                      [items]="dataItems"
-                      (onTimelineCreated)="onTimelineCreate($event)">
-        </app-timeline>
+        <request-timeline requestType="ftp" [request]="request" [stages]="stages"></request-timeline>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'action'" class="tab-panel">
         <session-timeline

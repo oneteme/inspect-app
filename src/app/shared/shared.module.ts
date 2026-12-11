@@ -8,7 +8,6 @@ import {SizePipe} from './pipe/size.pipe';
 import {TitleCasePipe} from "./pipe/title-case.pipe";
 import {ExceptionTypePipe} from "./pipe/exception-type.pipe";
 import {TruncStringPipe} from "./pipe/trunc-string.pipe";
-import {TimelineComponent} from "./_component/timeline/timeline.component";
 import {TypeColumnFormatPipe} from "./pipe/type-column-format";
 import {StacktraceDialogComponent} from './_component/exception-display/stacktrace-dialog/stacktrace-dialog.component';
 import {VersionBadgeComponent} from "./_component/version-badge/version-badge.component";
@@ -16,6 +15,7 @@ import {StatusIndicatorComponent} from "./_component/status-indicator/status-ind
 import {ServerCardComponent} from "./_component/server-card/server-card.component";
 import {BranchChipComponent} from "./_component/branch-hash-badge/branch-chip.component";
 import {JqtCellDefDirective, TableComponent} from "@oneteme/jquery-table";
+import {TimelineComponent as JqueryTimelineComponent} from "@oneteme/jquery-timeline";
 import {StageTableComponent} from "./_component/table/stage-table/stage-table.component";
 import {PulseComponent} from "./_component/pulse/pulse.component";
 import {PulseDialogComponent} from "./_component/pulse/dialog/pulse-dialog.component";
@@ -24,6 +24,7 @@ import {ExceptionsTableComponent} from "./_component/table/exceptions-table/exce
 import {ConfigDialogComponent} from './_component/config-dialog/config-dialog.component';
 import {PagePanelComponent} from './_component/page-panel/page-panel.component';
 
+import {TimelineComponent} from "./_component/timeline/timeline.component";
 import {SessionTimelineComponent} from './_component/session-timeline/session-timeline.component';
 import {VerticalTabsComponent} from './_component/vertical-tabs/vertical-tabs.component';
 import {NumberFormatterPipe} from './pipe/number.pipe';
@@ -53,7 +54,8 @@ export const MY_DATE_FORMATS = {
     FormsModule,
     ReactiveFormsModule,
     TableComponent,
-    JqtCellDefDirective
+    JqtCellDefDirective,
+    JqueryTimelineComponent
   ],
   declarations: [
     FilterRowPipe,
@@ -64,7 +66,6 @@ export const MY_DATE_FORMATS = {
     TruncStringPipe,
     TypeColumnFormatPipe,
     NumberFormatterPipe,
-    TimelineComponent,
     StacktraceDialogComponent,
     VersionBadgeComponent,
     BranchChipComponent,
@@ -77,6 +78,7 @@ export const MY_DATE_FORMATS = {
     ExceptionsTableComponent,
     ConfigDialogComponent,
     PagePanelComponent,
+    TimelineComponent,
     SessionTimelineComponent,
     VerticalTabsComponent
   ],
@@ -89,7 +91,6 @@ export const MY_DATE_FORMATS = {
     TruncStringPipe,
     TypeColumnFormatPipe,
     NumberFormatterPipe,
-    TimelineComponent,
     VersionBadgeComponent,
     BranchChipComponent,
     StatusIndicatorComponent,
@@ -102,6 +103,7 @@ export const MY_DATE_FORMATS = {
     ExceptionsTableComponent,
     ConfigDialogComponent,
     PagePanelComponent,
+    TimelineComponent,
     SessionTimelineComponent,
     VerticalTabsComponent
   ],

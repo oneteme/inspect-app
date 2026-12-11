@@ -7,6 +7,7 @@ import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {SharedModule} from '../shared/shared.module';
 import {ChartComponent} from "@oneteme/jquery-echarts";
 import {OrganizerButtonModule, SlicePanelComponent} from "@oneteme/jquery-organizer";
+import {TimelineComponent} from "@oneteme/jquery-timeline";
 import {SearchRestView} from "./search/session/rest/search-rest.view";
 import {SearchMainView} from "./search/session/main/search-main.view";
 import {DetailSessionRestView} from "./detail/session/rest/detail-session-rest.view";
@@ -28,6 +29,7 @@ import {DetailLocalTableComponent} from "./detail/session/_component/local-table
 import {CompactNumberPipe} from '../shared/pipe/number.pipe';
 import {SearchRequestView} from "./search/request/search-request.view";
 import {DetailTimelineComponent} from "./detail/session/_component/timeline/detail-timeline.component";
+import {RequestTimelineComponent} from "./detail/request/_component/timeline/request-timeline.component";
 import {DetailRequestView} from "./detail/request/detail-request.view";
 import {DetailRestView} from "./detail/request/rest/detail-rest.view";
 import {MailTableComponent} from "./detail/request/smtp/_component/mail-table/mail-table.component";
@@ -47,7 +49,6 @@ import {RequestKpiView} from "./kpi/request/request-kpi.view";
 import {RestComponent as RequestRestComponent} from "./kpi/request/rest/rest.component";
 import {RestComponent as SessionRestComponent} from "./kpi/session/rest/rest.component";
 import {StatusChartComponent} from "./kpi/_component/status-chart/status-chart.component";
-import {VolumetryChartComponent} from "./kpi/_component/volumetry-chart/volumetry-chart.component";
 import {ChartMenuComponent} from "./kpi/_component/chart-menu/chart-menu.component";
 import {LatencyChartComponent} from "./kpi/_component/latency-chart/latency-chart.component";
 import {TableComponent} from "@oneteme/jquery-table";
@@ -79,7 +80,8 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     ChartComponent,
     SlicePanelComponent,
     TableComponent,
-    OrganizerButtonModule
+    OrganizerButtonModule,
+    TimelineComponent
   ],
   declarations: [
     SearchRestView,
@@ -100,6 +102,7 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     DetailLdapTableComponent,
     DetailLocalTableComponent,
     DetailTimelineComponent,
+    RequestTimelineComponent,
     DetailSessionComponent,
     ArchitectureView,
     TreeView,
@@ -130,7 +133,6 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     LdapComponent,
     SmtpComponent,
     StatusChartComponent,
-    VolumetryChartComponent,
     LatencyChartComponent,
     ChartMenuComponent,
     SessionKpiView,

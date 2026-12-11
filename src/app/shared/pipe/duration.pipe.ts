@@ -32,7 +32,8 @@ export function formatDuration(seconds: number, msPrecision: number = 2): string
 export class DurationPipe implements PipeTransform {
      _decimalPipe = inject(DecimalPipe);
 
-    transform(value: {start: number, end: number} | number, msPrecision: number = 2): string {
+    transform(value: {start: number, end: number | null} | number, msPrecision: number = 2): string {
+        if (typeof value === 'object' && value.end == null) return formatDuration(null);
         const time = typeof value === 'object' ? value.end - value.start : value;
         return formatDuration(time, msPrecision);
     }

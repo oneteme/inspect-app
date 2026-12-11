@@ -90,7 +90,7 @@ export const REST_SESSION_VOLUMETRY_CHART_CONFIG = (groupedBy: string, filterGro
       }
     }]
   },
-  indicators: VOLUMETRY_INDICATORS(),
+  indicators: VOLUMETRY_INDICATORS({multi: true}),
   groups: REST_SESSION_GROUPS_CONFIG(groupedBy),
   filters: REST_SESSION_FILTERS_CONFIG(filterGroupedBy)
 });

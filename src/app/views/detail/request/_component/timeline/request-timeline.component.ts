@@ -1,0 +1,201 @@
+import {Component, Input, OnChanges} from "@angular/core";
+import {formatTimelineRange, formatTimelineTime, TimelineGroupDef, TimelineProvider} from "@oneteme/jquery-timeline";
+import {AbstractRequest, AbstractStage, StagePayload} from "../../../../../model/trace.model";
+import {getErrorClassName} from "../../../../../shared/util";
+
+export type RequestTimelineType = 'rest' | 'ftp' | 'smtp' | 'ldap' | 'jdbc';
+
+type RequestSource = AbstractRequest & {host?: string; method?: string; schema?: string; name?: string};
+type StageSource = AbstractStage & {payload?: StagePayload};
+
+interface RequestTimelineRow {
+    id: string;
+    group: string;
+    kind: 'request' | 'stage';
+    start: number;
+    end: number | null;
+    content: string;
+    title?: string;
+    className: string;
+    searchText: string;
+}
+
+const ONE_HOUR_MS = 3600000;
+
+/** Hauteur fixe : la fenêtre moins l'en-tête de la page, la barre d'outils de la timeline et une marge basse. */
+const TIMELINE_HEIGHT = 'calc(100vh - 257px)';
+
+const REQUEST_GROUP = 'request';
+
+const COMMAND_STYLE = 'color: #1565c0; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;';
+const ARG_STYLE = 'color: #7f8c8d; font-style: italic; font-size: 0.7rem;';
+const COUNT_STYLE = 'color: #2c3e50; font-weight: 500; font-size: 0.7rem;';
+
+const JDBC_ACTION_DESCRIPTIONS: Record<string, string> = {
+    'CONNECTION': 'Etablir une connexion avec la base de données',
+    'DISCONNECTION': '',
+    'STATEMENT': 'Création et validation de la requête SQL',
+    'EXECUTE': 'Exécution de la requête',
+    'METADATA': '',
+    'DATABASE': '',
+    'SCHEMA': '',
+    'BATCH': '',
+    'COMMIT': 'This command is used to permanently save all changes made during the current transaction. Once a transaction is committed, it cannot be undone',
+    'ROLLBACK': ' Used to undo transactions that have not yet been committed. It can revert the database to the last committed state',
+    'FETCH': 'Parcours et récupération de résultats',
+    'MORE': '',
+    'SAVEPOINT': 'This command allows you to set a savepoint within a transaction'
+};
+
+const HTML_ESCAPES: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
+
+@Component({
+    selector: 'request-timeline',
+    templateUrl: './request-timeline.component.html'
+})
+export class RequestTimelineComponent implements OnChanges {
+
+    @Input() requestType: RequestTimelineType;
+    @Input() request: RequestSource;
+    @Input() stages: StageSource[];
+
+    dataArray: RequestTimelineRow[] = [];
+    timelineConfig: TimelineProvider<RequestTimelineRow>;
+
+    ngOnChanges(): void {
+        if (!this.request || !this.stages) {
+            return;
+        }
+        const start = Math.trunc(this.request.start * 1000);
+        const end = this.request.end ? Math.trunc(this.request.end * 1000) : start + ONE_HOUR_MS;
+        this.dataArray = [
+            this.buildRequestRow(start, end),
+            ...this.stages.map((stage, i) => this.buildStageRow(stage, i))
+        ];
+        this.timelineConfig = this.buildConfig(start, end);
+    }
+
+    private buildConfig(start: number, end: number): TimelineProvider<RequestTimelineRow> {
+        const padding = Math.ceil((end - start) * 0.01);
+        return {
+            height: TIMELINE_HEIGHT,
+            item: {
+                id: (r: RequestTimelineRow) => r.id,
+                start: (r: RequestTimelineRow) => r.start,
+                end: (r: RequestTimelineRow) => r.end,
+                group: (r: RequestTimelineRow) => r.group,
+                content: (r: RequestTimelineRow) => r.content,
+                title: (r: RequestTimelineRow) => r.title,
+                type: (r: RequestTimelineRow) => this.getType(r),
+                className: (r: RequestTimelineRow) => r.className
+            },
+            groups: this.buildGroups(),
+            search: {enabled: true, searchFields: ['searchText']},
+            organizer: {enabled: true},
+            inProgress: {enabled: true},
+            options: {
+                selectable: false,
+                tooltip: {followMouse: true},
+                start: start - padding,
+                end: end + padding
+            }
+        };
+    }
+
+    private buildGroups(): TimelineGroupDef[] {
+        const requestLabel = this.requestType === 'rest' ? this.request.method : (this.request.command || '<empty>');
+        return [
+            {id: REQUEST_GROUP, content: this.escapeHtml(requestLabel)},
+            ...this.stages.map((stage, i): TimelineGroupDef => ({
+                id: this.getStageGroup(i),
+                parent: REQUEST_GROUP,
+                content: this.escapeHtml(stage.name),
+                title: this.requestType === 'jdbc' ? JDBC_ACTION_DESCRIPTIONS[stage.name] : undefined
+            }))
+        ];
+    }
+
+    private buildRequestRow(start: number, end: number): RequestTimelineRow {
+        const label = this.requestType === 'jdbc'
+            ? (this.request.schema || this.request.name)
+            : this.request.host;
+        return {
+            id: REQUEST_GROUP,
+            group: REQUEST_GROUP,
+            kind: 'request',
+            start,
+            end,
+            content: this.escapeHtml(label || 'N/A'),
+            className: 'overflow',
+            searchText: [this.request.method, this.request.host, this.request.schema, this.request.name, this.request.command, this.request.threadName].filter(Boolean).join(' ')
+        };
+    }
+
+    private buildStageRow(stage: StageSource, i: number): RequestTimelineRow {
+        const start = Math.trunc(stage.start * 1000);
+        const end = stage.end ? Math.trunc(stage.end * 1000) : null;
+        const args = stage.payload?.args?.join(', ');
+        const detail = this.getStageDetail(stage, args);
+        return {
+            id: `stage_${i}`,
+            group: this.getStageGroup(i),
+            kind: 'stage',
+            start,
+            end,
+            content: this.getStageContent(stage, args),
+            title: `${this.getRange(start, end)}${detail ? `<br><h4>${this.escapeHtml(detail)}</h4>` : ''}`,
+            className: `${this.requestType} overflow ${getErrorClassName(stage)}`.trim(),
+            searchText: [stage.name, stage.command, args, stage.payload?.count].filter(v => v != null && v !== '').join(' ')
+        };
+    }
+
+    private getStageGroup(i: number): string {
+        return `stage_${i}`;
+    }
+
+    private getType(r: RequestTimelineRow): 'background' | 'point' | 'range' {
+        if (r.kind === 'request') return 'background';
+        return r.end != null && r.end <= r.start ? 'point' : 'range';
+    }
+
+    private getRange(start: number, end: number | null): string {
+        return end != null
+            ? formatTimelineRange(start, end)
+            : `${formatTimelineTime(start)} - En cours...`;
+    }
+
+    private getStageContent(stage: StageSource, args: string | undefined): string {
+        const command = this.escapeHtml(stage.command);
+        switch (this.requestType) {
+            case 'rest':
+                return '';
+            case 'jdbc': {
+                const count = stage.payload?.count;
+                return `<span class="command" style="${COMMAND_STYLE}">${command}</span>`
+                    + ` <span class="arg" style="${ARG_STYLE}">${args ? `(${this.escapeHtml(args)})` : ''}</span>`
+                    + ` <span class="count" style="${COUNT_STYLE}">${count ? `×${this.escapeHtml(count.join(', '))}` : ''}</span>`;
+            }
+            case 'smtp':
+                return `<span class="command" style="${COMMAND_STYLE}">${command}</span>`;
+            default:
+                return `<span class="command" style="${COMMAND_STYLE}">${command}</span> <span>${this.escapeHtml(args)}</span>`;
+        }
+    }
+
+    private getStageDetail(stage: StageSource, args: string | undefined): string {
+        switch (this.requestType) {
+            case 'rest':
+                return '';
+            case 'jdbc': {
+                const count = stage.payload?.count;
+                return `${stage.command ?? ''}${args ? `(${args})` : ''}${count ? ` ×${count.join(', ')}` : ''}`;
+            }
+            default:
+                return [stage.command, args].filter(Boolean).join(' ');
+        }
+    }
+
+    private escapeHtml(value: unknown): string {
+        return String(value ?? '').replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
+    }
+}

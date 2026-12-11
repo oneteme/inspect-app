@@ -1,357 +1,281 @@
-import {DatePipe} from "@angular/common";
 import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core";
-import {DataGroup, DataItem, Timeline, TimelineOptions} from "vis-timeline";
-import {DurationPipe} from "../../../../../shared/pipe/duration.pipe";
+import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
 import {EVENT_USER} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
 import {InstanceEnvironment} from "../../../../../model/trace.model";
 import {EnvRouter} from "../../../../../service/router.service";
 
-type TimelineGroupBy = 'threadName' | 'nodeName' | 'typeTimeline';
+const ONE_HOUR_MS = 3600000;
 
-let options: any = {
-    clickToUse: true,
-    selectable : false,
-    cluster: {
-        clusterCriteria : (firstItem: any, secondItem: any) => {
-            if(firstItem.id.toString().includes("_log") && secondItem.id.toString().includes("_log")){
-                return true;
-            }
-            return false;
-        },
-    },
-    tooltip: {
-        followMouse: true,
-    },
-    margin: {
-        item: {
-            horizontal: -1
-        }
-    },
-    order: (a, b) => {
-        return b.start - a.start // inverser l'ordre
-    }
+/** Hauteur fixe : la fenêtre moins l'en-tête de la page (207px), la barre d'outils de la timeline (42px) et une marge basse (8px). */
+const TIMELINE_HEIGHT = 'calc(100vh - 257px)';
+
+/** Attribut affiché dans « Champs », « Grouper par » et « Filtrer par ». */
+interface OrganizerAttribute {
+    key: string;
+    label: string;
+    icon: string;
+    value: (r: any) => string | undefined;
+    group: (r: any) => string | undefined;
+    groupLabel?: (v: unknown) => string;
 }
+
+const SEARCH_FIELDS = [
+    'id', 'name', 'value', 'type', 'typeTimeline', 'threadName', 'scope', 'thread', 'nodeName', 'location',
+    'host', 'protocol', 'scheme', 'path', 'method', 'command', 'schema', 'productName', 'level', 'message'
+];
+
+const LEGEND_ENTRIES = [
+    {key: 'rest', label: 'HTTP'},
+    {key: 'ftp', label: 'FTP'},
+    {key: 'smtp', label: 'SMTP'},
+    {key: 'ldap', label: 'LDAP'},
+    {key: 'jdbc', label: 'JDBC'},
+    {key: 'local', label: 'LOCAL'},
+    {key: 'event', label: 'EVENT'}
+];
+
+const HTML_ESCAPES: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 
 @Component({
     selector: 'detail-timeline',
-    templateUrl: './detail-timeline.component.html',
-    styleUrls: ['./detail-timeline.component.scss']
+    templateUrl: './detail-timeline.component.html'
 })
 export class DetailTimelineComponent implements OnChanges {
 
-    private readonly durationPipe = new DurationPipe();
     private readonly _router: EnvRouter = inject(EnvRouter);
-    private readonly pipe = new DatePipe('fr-FR');
-    maptype : {
-        [key: string]: (c:any,i:number)=> DataItem
-    } = {
-        'session-stage': (c:any,i:number) => this.mapSessionStage(c,i),
-        'rest'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
-            content:  o.host || 'N/A',
-            title: o.path,
-        })),
-        'ftp'          : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
-            content:  o.host || 'N/A',
-            title: o.command,
-        })),
-        'smtp'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
-            content:  o.host || 'N/A',
-            title: o.command,
-        })),
-        'ldap'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
-            content:  o.host || 'N/A',
-            title: o.command,
-        })),
-        'jdbc'         : (c:any,i:number) => this.mapOb(c,i, (o: any) => ({
-
-            content: o.schema || o.name || 'N/A',
-            title: o.command,
-        })),
-        'event'        : (c:any,i:number) => this.mapEvent(c,i),
-        'local'        : (c:any,i:number) =>this.mapOb(c,i, (o: any) => ({
-
-            content: o.name || 'N/A',
-            title: o.type,
-        })),
-        'log'          : (c:any,i:number) => this.mapLog(c,i)
-    }
-    options: TimelineOptions;
-    dataItems: DataItem[];
-    dataGroups: DataGroup[];
-
-    dataArray: any[] = [];
-    isWebApp: boolean = false;
-    timelineStart: number;
-    timelineEnd: number;
-
-    private visTimeline: Timeline | null = null;
-    groupBy: TimelineGroupBy = 'threadName';
-    readonly groupingOptions: { value: TimelineGroupBy, label: string, icon: string }[] = [
-        {value: 'threadName', label: 'Thread', icon: 'call_split'},
-        {value: 'nodeName', label: 'Serveur', icon: 'dns'},
-        {value: 'typeTimeline', label: 'Type', icon: 'category'}
-    ];
-    activeFilters = new Set<string>(['rest', 'ftp', 'smtp', 'ldap', 'jdbc', 'local', 'event']);
-    searchTerm = '';
-
-    isFilterActive(type: string): boolean {
-        return this.activeFilters.has(type);
-    }
-
-    changeGroupBy(groupBy: TimelineGroupBy): void {
-        this.groupBy = groupBy;
-        const groups = this.buildDataGroups();
-        const items = this.computeDataItems();
-
-        if (this.visTimeline) {
-            this.visTimeline.setGroups(groups);
-            this.visTimeline.setItems(items);
-        } else {
-            this.dataGroups = groups;
-            this.dataItems = items;
-        }
-    }
-
-    toggleFilter(type: string): void {
-        if (this.activeFilters.has(type)) {
-            this.activeFilters.delete(type);
-        } else {
-            this.activeFilters.add(type);
-        }
-        const items = this.computeDataItems();
-        if (this.visTimeline) {
-            this.visTimeline.setItems(items);
-        } else {
-            this.dataItems = items;
-        }
-    }
-
-    updateSearchTerm(searchTerm: string): void {
-        this.searchTerm = searchTerm;
-        const items = this.computeDataItems();
-        if (this.visTimeline) {
-            this.visTimeline.setItems(items);
-        } else {
-            this.dataItems = items;
-        }
-    }
-
-    clearSearch(): void {
-        this.updateSearchTerm('');
-    }
-
-    private getFilteredArray(): any[] {
-        const alwaysVisible = ['session-stage', 'log'];
-        return this.dataArray.filter(c =>
-            (alwaysVisible.includes(c.typeTimeline) || this.activeFilters.has(c.typeTimeline))
-            && this.matchesSearch(c)
-        );
-    }
-
-    private matchesSearch(item: any): boolean {
-        const term = this.searchTerm.trim().toLowerCase();
-        if (!term) {
-            return true;
-        }
-
-        const searchableValues = [
-            item.id,
-            item.name,
-            item.value,
-            item.type,
-            item.typeTimeline,
-            item.threadName,
-            item.scope,
-            item.thread,
-            item.nodeName,
-            item.location,
-            item.host,
-            item.protocol,
-            item.scheme,
-            item.path,
-            item.method,
-            item.command,
-            item.schema,
-            item.productName,
-            item.level,
-            item.message
-        ];
-
-        return searchableValues.some(value =>
-            value != null && String(value).toLowerCase().includes(term)
-        );
-    }
-
-    private computeDataItems(): DataItem[] {
-        const filtered = this.getFilteredArray();
-        if (this.dataArray.length > 50) {
-            return this.getDataForRange(filtered, this.timelineStart / 1000, this.timelineEnd / 1000)
-                .map((c: any, i: number) => this.maptype[c.typeTimeline](c, i));
-        }
-        return filtered.map((c: any, i: number) => this.maptype[c.typeTimeline](c, i));
-    }
-
-    private buildDataGroups(): DataGroup[] {
-        if (this.isWebApp && this.groupBy === 'threadName') {
-            return [{id: 0, content: this.instance.re}];
-        }
-        const groupIds = [...new Set(
-            this.dataArray
-                .filter(c => c.typeTimeline !== 'session-stage' && c.typeTimeline !== 'log')
-                .map(c => this.getGroupId(c))
-        )];
-
-        return groupIds.map(id => ({
-            id,
-            content: this.getGroupLabel(id)
-        }));
-    }
-
-    private getGroupId(item: any): string | number {
-        if (this.isWebApp && this.groupBy === 'threadName') {
-            return 0;
-        }
-
-        switch (this.groupBy) {
-            case 'nodeName':
-                return item.nodeName || item.location || item.host || '?';
-            case 'typeTimeline':
-                return item.typeTimeline || '?';
-            case 'threadName':
-            default:
-                return item.threadName || item.thread || this.request.threadName || '?';
-        }
-    }
-
-    private getGroupLabel(id: string | number): string {
-        if (id === 0 && this.isWebApp && this.groupBy === 'threadName') {
-            return this.instance.re;
-        }
-
-        if (this.groupBy === 'typeTimeline') {
-            return String(id).toUpperCase();
-        }
-
-        return String(id);
-    }
 
     @Input() instance: InstanceEnvironment;
     @Input() request: MainSessionView | RestSessionView;
 
-    ngOnChanges(changes: SimpleChanges): void {
-        if(changes.instance || changes.request){
-            if(this.instance && this.request){
-                this.timelineStart = this.request.start * 1000; // -1ms to avoid the first item being out of the range
-                this.timelineEnd = this.request.end ? this.request.end * 1000 : this.timelineStart + 3600000;
-                let padding = (Math.ceil((this.timelineEnd - this.timelineStart) * 0.01))
-                this.dataArray = [].concat(
-                    (this.request.sessionEvents ?? []).map(r => ({...r, start: r.instant, name: r.value, nodeName: r.location, threadName: r.scope, typeTimeline: 'event'})),
-                    (this.request.restRequests ?? []).map(r => ({...r, typeTimeline: 'rest'})),
-                    (this.request.ftpRequests ?? []).map(r => ({...r, typeTimeline: 'ftp'})),
-                    (this.request.mailRequests ?? []).map(r => ({...r, typeTimeline: 'smtp'})),
-                    (this.request.ldapRequests ?? []).map(r => ({...r, typeTimeline: 'ldap'})),
-                    (this.request.databaseRequests ?? []).map(r => ({...r, typeTimeline: 'jdbc'})),
-                    (this.request.localRequests ?? []).map(r => ({...r, typeTimeline: 'local'})),
-                    (this.request.httpSessionStages ?? []).map(r => ({...r, typeTimeline: 'session-stage'})));
-                this.sortInnerArrayByDate(this.dataArray);
-                this.isWebApp = this.request['type'] === "VIEW";
-                this.dataGroups = this.buildDataGroups();
-                if(this.dataArray.length > 50 ){
-                    this.timelineEnd = (this.dataArray[51].start || this.dataArray[51].instant) * 1000;
-                }
-                this.dataItems = this.computeDataItems();
-                this.options = {
-                    ...options,
-                    start: this.timelineStart - padding,
-                    end: this.timelineEnd + padding
-                };
-            }
-        }
-    }
-
-    sortInnerArrayByDate(innerArray: any[]): any[] {
-        return innerArray.sort((a, b) => {
-            if (a.start > b.start)
-                return 1;
-
-            if (a.start < b.start)
-                return -1;
-
-            if (a.threadName && b.threadName)
-                return a.threadName.localeCompare(b.threadName)
-
-        });
-    }
-
-    getErrorClassName(o: any): string{
-            if(o.status >= 500) return "error"
-            if(o.status >= 400 && o.status < 500) return "client-error"
-            if(o.status >= 200 && o.status < 400) return ""
-        return "unreachable";
-    }
-
-    getDataForRange(arr: any[], start: number, end: number){
-        return arr.filter(c=>(c.start>=start && c.end <=end)
-            || (c.start <start && c.end >= start  && c.end <=end)
-            || (c.start>= start && c.start <= end && c.end > end)
-            || (c.start< start && c.end > end)
-            || (c.instant>= start && c.instant <= end))
-    }
-
-    mapEvent(c:any, id:number) : DataItem{
-
-        const label = EVENT_USER[c.type]?.label ?? c.type;
-        const suffix = c.scope ? `, scope: ${c.scope}` : '';
-        const text = c.name ? `${label}:"${c.name}"${suffix}` : `${label}${suffix}`;
-       let o = {
-            id: c.id ?`${c.id}_${c.typeTimeline}_${id}`: id,
-            group: this.getGroupId(c),
-            content: this.buildActionContent(c),
-            start: c.start * 1000,
-            end: c.start * 1000,
-            title: `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')}</span><br>
-                     <h4>${text}</h4>`,
-           className: c.typeTimeline + ' level-icon',
-           type: 'point'
-       }
-       id++;
-       // @ts-ignore
-        return o;
-    }
-
-    mapOb(c:any, id:number, callback: (o: DataItem) => any) : DataItem{
-        let o = {
-            id: c.id ?`${c.id}_${c.typeTimeline}_${id}`: id,
-            group: this.getGroupId(c),
-            content: callback(c).content,
-            start: c.start * 1000,
-            end: c.end ? c.end * 1000 : new Date().getTime(),
-            title: `${this.pipe.transform(new Date(c.start * 1000), 'HH:mm:ss.SSS')} - ${c.end ? this.pipe.transform(new Date(c.end * 1000), 'HH:mm:ss.SSS'):"En cours..."}</span> ${c.end ? `(${this.durationPipe.transform({start: c.start, end: c.end})})`:""}<br>
-                    <h4>${callback(c).title}</h4>`,
-            className: c.typeTimeline,
-            type: ''
-        }
-        o.type = o.end == o.start ? 'point' : 'range';
-        if (!o.end) {
-            o.className += ' in-progress';
-        }
-        if (o.end > this.timelineEnd) {
-            this.timelineEnd = o.end;
-        }
-        if(o.type == 'range'){
-            o.className += ` ${this.getErrorClassName(c)}`;
-        }
-        id++;
-        return o;
-    }
-
+    dataArray: any[] = [];
+    timelineConfig: TimelineProvider;
+    isWebApp: boolean = false;
 
     private readonly LEVEL_ICONS: {[k: string]: {icon: string, color: string}} = {
         warn:  {icon: 'error',  color: '#9a5b00'},
         error: {icon: 'cancel', color: '#b42318'},
         info:  {icon: 'info',   color: '#1769aa'}
     };
+
+    ngOnChanges(changes: SimpleChanges): void {
+        if (!(changes.instance || changes.request) || !this.instance || !this.request) {
+            return;
+        }
+        this.isWebApp = this.request['type'] === 'VIEW';
+        const rows: any[] = [
+            ...(this.request.sessionEvents ?? []).map(r => ({...r, start: r.instant, name: r.value, nodeName: r.location, threadName: r.scope, typeTimeline: 'event'})),
+            ...(this.request.restRequests ?? []).map(r => ({...r, typeTimeline: 'rest'})),
+            ...(this.request.ftpRequests ?? []).map(r => ({...r, typeTimeline: 'ftp'})),
+            ...(this.request.mailRequests ?? []).map(r => ({...r, typeTimeline: 'smtp'})),
+            ...(this.request.ldapRequests ?? []).map(r => ({...r, typeTimeline: 'ldap'})),
+            ...(this.request.databaseRequests ?? []).map(r => ({...r, typeTimeline: 'jdbc'})),
+            ...(this.request.localRequests ?? []).map(r => ({...r, typeTimeline: 'local'})),
+            ...(this.request.httpSessionStages ?? []).map(r => ({...r, typeTimeline: 'session-stage'}))
+        ];
+        this.dataArray = rows.sort((a, b) => a.start - b.start || (a.threadName ?? '').localeCompare(b.threadName ?? ''));
+        this.timelineConfig = this.buildConfig();
+    }
+
+    onItemDoubleClick(event: TimelineItemEvent): void {
+        const row = event.row;
+        if (row?.id && row.typeTimeline !== 'session-stage') {
+            this._router.open(`#/request/${row.typeTimeline}/${row.id}`);
+        }
+    }
+
+    private buildConfig(): TimelineProvider {
+        const start = this.request.start * 1000;
+        const requestEnd = this.request.end ? this.request.end * 1000 : null;
+        const attributes = this.buildAttributes();
+        let end = requestEnd ?? start + ONE_HOUR_MS;
+        for (const row of this.dataArray.filter(r => this.isRequestRow(r))) {
+            end = Math.max(end, row.end ? row.end * 1000 : Date.now());
+        }
+        const padding = Math.ceil((end - start) * 0.01);
+        const customTimes: TimelineCustomTime[] = requestEnd && end > requestEnd
+            ? [{id: 'async', time: requestEnd, title: 'async'}]
+            : [];
+
+        return {
+            height: TIMELINE_HEIGHT,
+            item: {
+                id: (r: any, idx: number) => `${r.typeTimeline}_${idx}`,
+                start: (r: any) => r.start * 1000,
+                end: (r: any) => r.end ? r.end * 1000 : null,
+                content: (r: any) => this.getContent(r),
+                title: (r: any) => this.getTitle(r),
+                type: (r: any) => this.getType(r),
+                className: (r: any) => this.getClassName(r)
+            },
+            legend: {
+                type: (r: any) => r.typeTimeline === 'session-stage' ? undefined : r.typeTimeline,
+                label: 'Type',
+                icon: 'category',
+                entries: LEGEND_ENTRIES
+            },
+            organizer: {
+                enabled: true,
+                fields: attributes.map((a, i) => ({key: a.key, label: a.label, icon: a.icon, target: 'label', value: (r: any) => a.value(r) ?? (this.isRequestRow(r) ? 'N/A' : undefined), visible: i === 0})),
+                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
+                // La clé « type » remplace le filtre de la légende, à cette position.
+                filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
+                defaultGroupBy: 'thread'
+            },
+            search: {
+                enabled: true,
+                searchFields: SEARCH_FIELDS
+            },
+            inProgress: {enabled: true},
+            customTimes,
+            options: {
+                selectable: false,
+                tooltip: {followMouse: true},
+                margin: {item: {horizontal: -1}},
+                order: (a: any, b: any) => b.start - a.start,
+                start: start - padding,
+                end: end + padding
+            }
+        };
+    }
+
+    /** Attributs communs aux champs, aux groupes et aux filtres, dans le même ordre. Seuls ceux qui ont une valeur dans au moins une ligne sont retenus. */
+    private buildAttributes(): OrganizerAttribute[] {
+        const attributes: OrganizerAttribute[] = [
+            {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r), group: (r: any) => this.getServerGroup(r)},
+            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r)},
+            {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r), group: (r: any) => this.getTypeGroup(r), groupLabel: (v: unknown) => String(v).toUpperCase()}
+        ];
+        return attributes.filter(a => this.dataArray.some(r => a.value(r)));
+    }
+
+    private isRequestRow(row: any): boolean {
+        return row.typeTimeline !== 'event' && row.typeTimeline !== 'session-stage';
+    }
+
+    private getType(r: any): 'background' | 'point' | 'range' {
+        if (r.typeTimeline === 'session-stage') return 'background';
+        if (r.typeTimeline === 'event' || (r.end != null && r.end === r.start)) return 'point';
+        return 'range';
+    }
+
+    private getClassName(r: any): string {
+        if (r.typeTimeline === 'session-stage') {
+            return `stage-${(r.name ?? '').toLowerCase() === 'process' ? 'process' : 'other-process'}`;
+        }
+        if (r.typeTimeline === 'event') {
+            return 'event level-icon';
+        }
+        return this.isRequestRow(r) && this.getType(r) === 'range'
+            ? `${r.typeTimeline} ${this.getErrorClassName(r)}`.trim()
+            : r.typeTimeline;
+    }
+
+    private getContent(r: any): string | HTMLElement {
+        switch (r.typeTimeline) {
+            case 'session-stage':
+                return '';
+            case 'event':
+                return this.buildActionContent(r);
+            case 'jdbc':
+                return r.schema || r.name || 'N/A';
+            case 'local':
+                return r.name || 'N/A';
+            default:
+                return r.host || 'N/A';
+        }
+    }
+
+    private getDetail(r: any): string {
+        switch (r.typeTimeline) {
+            case 'rest':
+                return r.path ?? '';
+            case 'local':
+                return r.type ?? '';
+            case 'ftp':
+            case 'smtp':
+            case 'ldap':
+            case 'jdbc':
+                return r.command ?? '';
+            default:
+                return '';
+        }
+    }
+
+    private getTitle(r: any): string | undefined {
+        if (r.typeTimeline === 'session-stage') {
+            return undefined;
+        }
+        if (r.typeTimeline === 'event') {
+            return `${formatTimelineTime(r.start * 1000)}<br><h4>${this.escapeHtml(this.getEventText(r))}</h4>`;
+        }
+        const time = r.end
+            ? formatTimelineRange(r.start * 1000, r.end * 1000)
+            : `${formatTimelineTime(r.start * 1000)} - En cours...`;
+        return `${time}<br><h4>${this.escapeHtml(this.getDetail(r))}</h4>`;
+    }
+
+    private getEventText(c: any): string {
+        const label = EVENT_USER[c.type]?.label ?? c.type;
+        const suffix = c.scope ? `, scope: ${c.scope}` : '';
+        return c.name ? `${label}:"${c.name}"${suffix}` : `${label}${suffix}`;
+    }
+
+    private escapeHtml(value: unknown): string {
+        return String(value ?? '').replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
+    }
+
+    private getThread(r: any): string | undefined {
+        return r.threadName || r.thread || this.request.threadName;
+    }
+
+    private getServer(r: any): string | undefined {
+        return r.nodeName || r.location || r.host;
+    }
+
+    /** Type de la requête (REST, JDBC…) ; les événements et les étapes n'ont pas de type affiché. */
+    private getTypeField(r: any): string | undefined {
+        return this.isRequestRow(r) ? r.typeTimeline : undefined;
+    }
+
+    /** Serveur (host) pour les appels réseau, schéma ou nom pour JDBC, nom pour LOCAL. */
+    private getServerOrName(r: any): string | undefined {
+        switch (r.typeTimeline) {
+            case 'rest':
+            case 'ftp':
+            case 'smtp':
+            case 'ldap':
+                return r.host;
+            case 'jdbc':
+                return r.schema || r.name;
+            case 'local':
+                return r.name;
+            default:
+                return undefined;
+        }
+    }
+
+    private getThreadGroup(r: any): string | undefined {
+        if (r.typeTimeline === 'session-stage') return undefined;
+        return this.isWebApp ? this.instance.re : this.getThread(r);
+    }
+
+    private getServerGroup(r: any): string | undefined {
+        if (r.typeTimeline === 'session-stage') return undefined;
+        return this.getServer(r);
+    }
+
+    private getTypeGroup(r: any): string | undefined {
+        return r.typeTimeline === 'session-stage' ? undefined : r.typeTimeline;
+    }
+
+    getErrorClassName(o: any): string {
+        if (o.status >= 500) return "error";
+        if (o.status >= 400 && o.status < 500) return "client-error";
+        if (o.status >= 200 && o.status < 400) return "";
+        return "unreachable";
+    }
+
     getEventIcon(type: string): string {
         switch (type) {
             case 'Initialisation':
@@ -365,7 +289,7 @@ export class DetailTimelineComponent implements OnChanges {
                 return 'ads_click';
             case 'scroll':
             case 'Scroll':
-                return 'swap_vert';
+                return 'swipe_vertical';
             case 'resize':
             case 'Resize':
                 return 'resize';
@@ -393,7 +317,6 @@ export class DetailTimelineComponent implements OnChanges {
         }
     }
 
-
     buildActionContent(c: any): HTMLElement {
         const conf = this.LEVEL_ICONS[(c.type ?? '').toLowerCase()];
         const icon = document.createElement('span');
@@ -408,54 +331,5 @@ export class DetailTimelineComponent implements OnChanges {
         icon.style.color = conf?.color ?? '#1769aa';
 
         return icon;
-    }
-
-    mapLog(le: any, id: number): DataItem {
-        const el = document.createElement('span');
-        el.innerHTML = `<span class="material-icons ${le.level.toLowerCase()}" >${le.level.toLowerCase()}</span>`
-        return {
-            id: le.id ?`${le.id}_${le.typeTimeline}` : `${id}_log`,
-            group: this.getGroupId(le),
-            content: el as unknown as any,
-            start: le.instant * 1000,
-            title: `${this.pipe.transform(new Date(le.instant * 1000), 'HH:mm:ss.SSS')}</span><br><h4>${le.message || ''}</h4>`,
-            className: `log-${le.level.toLowerCase()}`,
-        }
-    }
-
-    mapSessionStage(le: any, id: number): DataItem {
-        return {
-          id:  le.id ? `${le.id}_${le.typeTimeline}` : id,
-          content: "",
-          start: le.start * 1000,
-          end: le.end * 1000,
-          className: `stage-${le.name.toLowerCase() ==="process"? "process":"other-process"}`,//
-          type: "background"
-      }
-    }
-
-
-    onTimelineCreate(timeline: Timeline) {
-        this.visTimeline = timeline;
-        if(this.dataItems.length > 50 ) {
-            timeline.on('rangechanged', (props)=>{
-                timeline.setItems(this.getDataForRange(this.getFilteredArray(), props.start.getTime() / 1000, props.end.getTime() / 1000).map((c: any, i: number) =>this.maptype[c.typeTimeline](c, i)));
-            });
-
-        }
-
-        if (this.timelineEnd != this.request.end * 1000) {
-            timeline.addCustomTime(this.request.end * 1000, "async");
-        }
-    }
-
-    onItemCLicked(event: any) {
-        if(event.item){
-            let id = event.item.split('_')[0];
-            let request_type = event.item.split('_')[1];
-            if(request_type !== "log"){
-                this._router.open(`#/request/${request_type}/${id}`)
-            }
-        }
     }
 }

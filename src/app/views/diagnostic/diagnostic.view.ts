@@ -127,23 +127,25 @@ export class DiagnosticView implements OnDestroy {
           this.isLoading = true;
           this.isLoadingLogs = true;
 
-          return merge(
+          const logs$ = merge(
               this._logEntryService.getActivityByPeriod(this.args).pipe(
                   tap(logs => {
                     this.logEntryByPeriod = logs;
                     this.syncAnomalyTabCounts();
                   }),
-                  catchError(() => EMPTY),
-                  finalize(() => this.isLoadingLogs = false)
+                  catchError(() => EMPTY)
               ),
               this._logEntryService.getSystemActivityLogs(this.args).pipe(
                   tap(logs => {
                     this.logSystemByPeriod = logs;
                     this.syncAnomalyTabCounts();
                   }),
-                  catchError(() => EMPTY),
-                  finalize(() => this.isLoadingLogs = false)
-              ),
+                  catchError(() => EMPTY)
+              )
+          ).pipe(finalize(() => this.isLoadingLogs = false));
+
+          return merge(
+              logs$,
               this._instanceService.getInstancesByPeriod({namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end}).pipe(
                   tap(instances => {
                     this.appNames = [...new Set(instances.map(instance => instance.appName).filter(Boolean))];
