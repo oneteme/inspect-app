@@ -8,7 +8,6 @@ import {SizePipe} from './pipe/size.pipe';
 import {TitleCasePipe} from "./pipe/title-case.pipe";
 import {ExceptionTypePipe} from "./pipe/exception-type.pipe";
 import {TruncStringPipe} from "./pipe/trunc-string.pipe";
-import {TimelineComponent} from "./_component/timeline/timeline.component";
 import {TypeColumnFormatPipe} from "./pipe/type-column-format";
 import {StacktraceDialogComponent} from './_component/exception-display/stacktrace-dialog/stacktrace-dialog.component';
 import {VersionBadgeComponent} from "./_component/version-badge/version-badge.component";
@@ -66,7 +65,6 @@ export const MY_DATE_FORMATS = {
     TruncStringPipe,
     TypeColumnFormatPipe,
     NumberFormatterPipe,
-    TimelineComponent,
     StacktraceDialogComponent,
     VersionBadgeComponent,
     BranchChipComponent,
@@ -91,7 +89,6 @@ export const MY_DATE_FORMATS = {
     TruncStringPipe,
     TypeColumnFormatPipe,
     NumberFormatterPipe,
-    TimelineComponent,
     VersionBadgeComponent,
     BranchChipComponent,
     StatusIndicatorComponent,
