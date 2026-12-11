@@ -537,7 +537,7 @@ export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
     { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '44%', minWidth: 250 },
     { key: 'thread', header: 'Thread', icon: 'call_split', width: '20%', minWidth: 120 },
     { key: 'action', header: 'Tag', icon: 'tag', iconFontSet: 'material-symbols-outlined', width: '22%', minWidth: 120 },
-    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px' }
+    { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px', inFieldsMenu: false }
   ],
   slices: [
     {
