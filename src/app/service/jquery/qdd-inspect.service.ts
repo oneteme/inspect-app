@@ -19,8 +19,14 @@ const REQUEST_DATASETS: Record<QddRequestType, {path: string; dataset: string}> 
 
 interface DailyCountResponse {
   year: number | string;
-  day: string;
+  day: number | string;
   count: number;
+}
+function formatDay(day: number | string): string {
+  const d = new Date(day);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${mm}-${dd}`;
 }
 
 @Injectable({providedIn: 'root'})
@@ -41,7 +47,7 @@ export class QddInspectService {
     };
 
     return this.http.get<DailyCountResponse[]>(`${localStorage.getItem('server')}/jquery/request/${path}`, {params}).pipe(
-      map(rows => rows.map(row => ({date: `${row.year}-${row.day}`, count: row.count})))
+        map(rows => rows.map(row => ({date: formatDay(row.day), count: row.count})))
     );
   }
 }

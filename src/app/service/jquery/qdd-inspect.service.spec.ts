@@ -39,8 +39,11 @@ describe('QddInspectService', () => {
       expect(request.request.params.get(`${dataset}.start.ge`)).toBe(start.toISOString());
       expect(request.request.params.get(`${dataset}.start.lt`)).toBe(end.toISOString());
       expect(request.request.params.get('select')).toBe(`${dataset}.start.year:year,${dataset}.start.monthDay:day,count:count`);
-      request.flush([{year: 2026, day: '12-31', count: 2}, {year: 2027, day: '01-01', count: 1}]);
-      expect(result).toEqual([{date: '2026-12-31', count: 2}, {date: '2027-01-01', count: 1}]);
+      request.flush([
+        {year: 2026, day: new Date(2026, 11, 31).getTime(), count: 2},
+        {year: 2027, day: new Date(2027, 0, 1).getTime(), count: 1}
+      ]);
+      expect(result).toEqual([{date: '12-31', count: 2}, {date: '01-01', count: 1}]);
     });
   });
 });

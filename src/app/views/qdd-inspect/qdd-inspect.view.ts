@@ -62,9 +62,25 @@ export class QddInspectView implements OnDestroy {
         );
       }),
       takeUntil(this.destroy$)
-    ).subscribe(rows => {
-      if (rows !== null) this.rows = rows;
+      ).subscribe(rows => {
+      if (rows !== null) {
+        this.syncChartCategories(rows);
+        this.rows = rows;
+      }
     });
+  }
+
+  private syncChartCategories(rows: MissingSessionCount[]): void {
+    this.chartConfig.series = [
+      {name: 'Requêtes sans session', data: {x: field('date'), y: field('count')}}
+    ];
+    this.chartConfig.options = {
+      ...this.chartConfig.options,
+      xAxis: {
+        ...(this.chartConfig.options?.xAxis as any),
+        data: [...new Set(rows.map(row => row.date))]
+      }
+    };
   }
 
   search(event: MouseEvent): void {
