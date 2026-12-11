@@ -24,6 +24,7 @@ import {ExceptionsTableComponent} from "./_component/table/exceptions-table/exce
 import {ConfigDialogComponent} from './_component/config-dialog/config-dialog.component';
 import {PagePanelComponent} from './_component/page-panel/page-panel.component';
 
+import {TimelineComponent} from "./_component/timeline/timeline.component";
 import {SessionTimelineComponent} from './_component/session-timeline/session-timeline.component';
 import {VerticalTabsComponent} from './_component/vertical-tabs/vertical-tabs.component';
 import {NumberFormatterPipe} from './pipe/number.pipe';
@@ -77,6 +78,7 @@ export const MY_DATE_FORMATS = {
     ExceptionsTableComponent,
     ConfigDialogComponent,
     PagePanelComponent,
+    TimelineComponent,
     SessionTimelineComponent,
     VerticalTabsComponent
   ],
@@ -101,6 +103,7 @@ export const MY_DATE_FORMATS = {
     ExceptionsTableComponent,
     ConfigDialogComponent,
     PagePanelComponent,
+    TimelineComponent,
     SessionTimelineComponent,
     VerticalTabsComponent
   ],
