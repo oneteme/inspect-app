@@ -183,11 +183,11 @@ export class DiagnosticView implements OnDestroy {
   }
 
   openLogStacktrace(row: LogEntry): void {
-    this._logEntryService.getStacktrace(row.instanceEnv, row.startMs).subscribe(stack => {
+    this._logEntryService.getStacktrace(row.instanceEnv, row.startMs).subscribe(({stacktrace, errType}) => {
       this._dialog.open(StacktraceDialogComponent, {
         width: '80vw',
         height: '60vh',
-        data: {message: row.message, stack}
+        data: {message: row.message, stack: stacktrace, errType}
       });
     });
   }
