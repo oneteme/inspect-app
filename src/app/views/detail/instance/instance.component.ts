@@ -32,6 +32,11 @@ function escapeHtml(value: unknown): string {
   return String(value ?? '').replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
 }
 
+/** Libellé de lane : icône de version suivie du numéro de version (échappé). */
+function versionGroupLabel(version: string): string {
+  return `<i>label</i>${escapeHtml(version)}`;
+}
+
 @Component({
   selector: 'app-instance',
   templateUrl: './instance.component.html',
@@ -191,7 +196,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
     }
     const versions = [...new Set(this.allInstance.map(a => a?.version))].filter(v => v != null);
     const groupIdByVersion = new Map<string, string>(versions.map((v, i) => [v, `version_${i}`]));
-    const groups: TimelineGroupDef[] = versions.map(v => ({id: groupIdByVersion.get(v), content: escapeHtml(v)}));
+    const groups: TimelineGroupDef[] = versions.map(v => ({id: groupIdByVersion.get(v), content: versionGroupLabel(v)}));
 
     const isClient = this.instance.type === 'CLIENT';
     this.dataArray = this.allInstance.map((a: any, i: number): InstanceTimelineRow => {
@@ -221,10 +226,10 @@ export class InstanceComponent implements OnInit, OnDestroy {
         {key: 'branch', label: 'Branche', icon: 'account_tree', value: (r: InstanceTimelineRow) => r.branch},
         {key: 'hash', label: 'Hash', icon: 'tag', value: (r: InstanceTimelineRow) => r.hash}
       ];
-    const versionAttribute: TimelineFilterDef<InstanceTimelineRow> = {key: 'version', label: 'Version', icon: 'deployed_code_history', value: (r: InstanceTimelineRow) => r.version};
+    const versionAttribute: TimelineFilterDef<InstanceTimelineRow> = {key: 'version', label: 'Version', icon: 'label', value: (r: InstanceTimelineRow) => r.version};
     const fields: TimelineFieldDef<InstanceTimelineRow>[] = [
-      ...attributes.map((a, i): TimelineFieldDef<InstanceTimelineRow> => ({...a, target: i === 0 ? 'label' : 'tooltip', visible: i === 0})),
-      {...versionAttribute, target: 'tooltip', visible: false}
+      ...attributes.map((a, i): TimelineFieldDef<InstanceTimelineRow> => ({...a, target: 'label', visible: i === 0})),
+      {...versionAttribute, target: 'label', visible: false}
     ];
 
     const timelineStart = this.dataArray.reduce((min, r) => Math.min(min, r.start), Infinity);
@@ -248,7 +253,7 @@ export class InstanceComponent implements OnInit, OnDestroy {
       organizer: {
         enabled: true,
         fields,
-        groupBy: [{key: 'version', label: 'Version', icon: 'deployed_code_history', group: (r: InstanceTimelineRow) => r.version ?? undefined}],
+        groupBy: [{key: 'version', label: 'Version', icon: 'label', group: (r: InstanceTimelineRow) => r.version ?? undefined, groupLabel: (v: string) => versionGroupLabel(v)}],
         defaultGroupBy: 'version',
         filters: [...attributes, versionAttribute]
       },
