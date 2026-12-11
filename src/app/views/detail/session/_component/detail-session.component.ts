@@ -104,7 +104,7 @@ export class DetailSessionComponent implements OnChanges {
         errorCount: this.getDatabaseErrorCount()
       },
       {
-        label: 'REST',
+        label: 'HTTP',
         icon: Constants.REQUEST_MAPPING_TYPE['rest'].icon,
         count: this.session.restRequests?.length || 0,
         visible: (this.session.requestsMask & 4) > 0,
