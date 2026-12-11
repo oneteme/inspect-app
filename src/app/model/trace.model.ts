@@ -197,6 +197,7 @@ export interface MachineResource {
   minMeta: number;
   maxMeta: number;
   diskTotalSpace: number;
+  availableProcessors?: number;
 }
 
 export interface SchedulingProperties {
@@ -217,6 +218,7 @@ export interface LogEntry {
   instanceEnv: string;
   startMs: number;
   hasStack: boolean;
+  errType?: string;
 }
 
 export interface StagePayload {

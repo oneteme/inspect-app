@@ -33,14 +33,15 @@ import {RequestTimelineComponent} from "./detail/request/_component/timeline/req
 import {DetailRequestView} from "./detail/request/detail-request.view";
 import {DetailRestView} from "./detail/request/rest/detail-rest.view";
 import {MailTableComponent} from "./detail/request/smtp/_component/mail-table/mail-table.component";
-import {
-  InstanceSelectorDialogComponent
-} from "./supervision/component/instance-selector-dialog/instance-selector-dialog.component";
+import {InstanceSelectorDialogComponent} from "./supervision/component/instance-selector-dialog/instance-selector-dialog.component";
 import {SupervisionView} from "./supervision/supervision.view";
+import {SupervisionView as s } from "./supervision2/supervision.view";
 import {DiagnosticView} from "./diagnostic/diagnostic.view";
 import {DatabaseInfoDialogComponent} from "./diagnostic/component/database-info-dialog/database-info-dialog.component";
 import {InstanceComponent} from './detail/instance/instance.component';
 import {ParameterTableComponent} from "./detail/instance/_component/parameter-table/parameter-table.component";
+import {AdditionalPropertiesDialogComponent} from "./supervision2/component/additional-properties-dialog/additional-properties-dialog.component";
+import {SupervisionInstanceTableComponent} from "./supervision2/component/instance-table/instance-table.component";
 import {InstanceTableComponent as DashboardInstanceTableComponent} from './dashboard/component/instance-table/instance-table.component';
 import {InstanceTableComponent as DetailInstanceTableComponent} from './detail/instance/_component/instance-table/instance-table.component';
 import {DetailViewComponent} from './dashboard/component/detail-view/detail-view.component';
@@ -115,6 +116,8 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     DashboardInstanceTableComponent,
     DetailInstanceTableComponent,
     ParameterTableComponent,
+    AdditionalPropertiesDialogComponent,
+    SupervisionInstanceTableComponent,
     DatabaseInfoDialogComponent,
     BrowserConfigModalComponent,
     DashboardView,
@@ -138,7 +141,8 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     DependentChartComponent,
     MediaTypeChartComponent,
     CompareView,
-    AnalyticsView
+    AnalyticsView,
+    s
   ]
 })
 export class ViewsModule { }

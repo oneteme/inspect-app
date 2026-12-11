@@ -23,10 +23,11 @@ export class StacktraceDialogComponent {
       message: string;
       stack?: string;
       cause?: string | ExceptionInfo;
+      errType?: string;
     }
   ) {
     this._stacktrace = this.stacktraceFormatter(
-        data.message,
+        (data.errType ? `${data.errType}\n${data.message}` : data.message),
         this.parseStackRows(data.stack),
         this.parseCause(data.cause));
   }

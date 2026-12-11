@@ -1,12 +1,13 @@
 
 import { Injectable } from '@angular/core';
 import {
+    HttpErrorResponse,
     HttpEvent,
     HttpHandler,
     HttpInterceptor,
     HttpRequest
 } from '@angular/common/http';
-import { EMPTY, Observable } from 'rxjs';
+import { catchError, EMPTY, Observable, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { Router } from '@angular/router';
 import { resolvedAuth } from './auth-code-flow.config';
@@ -17,7 +18,7 @@ export class AuthInterceptor implements HttpInterceptor {
     constructor(
         private authService: AuthService,
         private router: Router
-    ) {}
+    ) { }
 
     intercept(
         req: HttpRequest<unknown>,
@@ -47,6 +48,15 @@ export class AuthInterceptor implements HttpInterceptor {
                 setHeaders: {
                     Authorization: `Bearer ${token}`
                 }
+            })
+        ).pipe(
+            catchError((error) => {
+                // Token looks valid locally but the server rejected it
+                if (error instanceof HttpErrorResponse && error.status === 401) {
+                    this.authService.login(this.router.url);
+                    return EMPTY;
+                }
+                return throwError(() => error);
             })
         );
     }
