@@ -94,8 +94,8 @@
        [queryParams]="{namespace: instance?.namespace, date: getDate(session?.start * 1000, false).toISOString()}"
        [ngStyle]="{'pointer-events': !instance?.id ? 'none' : ''}"
        [disabled]="!instance?.id"
-       data-inspect-track="Parcours Utilisateur" data-inspect-scope="Menu contextuel">
-        <mat-icon class="material-symbols-outlined">web_traffic</mat-icon>Parcours Utilisateur
+       data-inspect-track="Historique de navigation" data-inspect-scope="Menu contextuel">
+        <mat-icon class="material-symbols-outlined">web_traffic</mat-icon>Historique de navigation
     </a>
     <a mat-menu-item class="inspect-track-target" *ngIf="session?.type == 'SCHEDULE' || session?.type == 'STARTUP'" (click)="navigate($event)"
        data-inspect-track="KPI" data-inspect-scope="Menu contextuel">
