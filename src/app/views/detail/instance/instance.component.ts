@@ -2,7 +2,7 @@ import {Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {combineLatest, finalize, map, Subject, switchMap, takeUntil} from "rxjs";
 import {ActivatedRoute} from "@angular/router";
 import {InstanceEnvironment} from "../../../model/trace.model";
-import {formatTimelineRange, formatTimelineTime, TimelineGroupDef, TimelineProvider} from "@oneteme/jquery-timeline";
+import {formatTimelineRange, formatTimelineTime, TimelineFieldDef, TimelineFilterDef, TimelineGroupDef, TimelineProvider} from "@oneteme/jquery-timeline";
 import {InstanceService} from "../../../service/jquery/instance.service";
 import {groupByColor} from "../../../shared/util";
 import {TabData} from "../../../shared/_component/vertical-tabs/vertical-tabs.component";
@@ -17,10 +17,14 @@ interface InstanceTimelineRow {
   title: string;
   className: string;
   searchText: string;
+  version: string | null;
+  re: string | null;
+  branch: string | null;
+  hash: string | null;
 }
 
-/** Hauteur fixe : la fenêtre moins l'en-tête de la page, les onglets et une marge basse. */
-const TIMELINE_HEIGHT = 'calc(100vh - 257px)';
+/** Hauteur fixe : la fenêtre moins l'en-tête, les onglets, la barre d'outils de la timeline et une marge basse. */
+const TIMELINE_HEIGHT = 'calc(100vh - 272px)';
 
 const HTML_ESCAPES: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 
@@ -189,21 +193,39 @@ export class InstanceComponent implements OnInit, OnDestroy {
     const groupIdByVersion = new Map<string, string>(versions.map((v, i) => [v, `version_${i}`]));
     const groups: TimelineGroupDef[] = versions.map(v => ({id: groupIdByVersion.get(v), content: escapeHtml(v)}));
 
+    const isClient = this.instance.type === 'CLIENT';
     this.dataArray = this.allInstance.map((a: any, i: number): InstanceTimelineRow => {
       const start = Math.trunc(a.start);
       const end = a.end ? Math.trunc(a.end) : null;
-      const content = this.instance.type === 'CLIENT' ? a.re : a.branch ? `${a.branch} / ${a.hash}` : 'N/A';
+      const content = isClient ? a.re : a.branch ? `${a.branch} / ${a.hash}` : 'N/A';
       return {
         id: `instance_${i}`,
         group: groupIdByVersion.get(a.version),
         start,
         end,
-        content: escapeHtml(content),
+        content,
         title: end != null ? formatTimelineRange(start, end) : `${formatTimelineTime(start)} - En cours...`,
         className: this.instance.id === a.id ? 'instance-active' : 'instance',
-        searchText: [a.version, a.re, a.branch, a.hash].filter(Boolean).join(' ')
+        searchText: [a.version, a.re, a.branch, a.hash].filter(Boolean).join(' '),
+        version: a.version ?? null,
+        re: a.re ?? null,
+        branch: a.branch ?? null,
+        hash: a.hash ?? null
       };
     });
+
+    // Attributs propres au type d'instance (client : requête ; serveur : branche et hash).
+    const attributes: TimelineFilterDef<InstanceTimelineRow>[] = isClient
+      ? [{key: 're', label: 'Requête', icon: 'link', value: (r: InstanceTimelineRow) => r.re}]
+      : [
+        {key: 'branch', label: 'Branche', icon: 'account_tree', value: (r: InstanceTimelineRow) => r.branch},
+        {key: 'hash', label: 'Hash', icon: 'tag', value: (r: InstanceTimelineRow) => r.hash}
+      ];
+    const versionAttribute: TimelineFilterDef<InstanceTimelineRow> = {key: 'version', label: 'Version', icon: 'deployed_code_history', value: (r: InstanceTimelineRow) => r.version};
+    const fields: TimelineFieldDef<InstanceTimelineRow>[] = [
+      ...attributes.map((a, i): TimelineFieldDef<InstanceTimelineRow> => ({...a, target: i === 0 ? 'label' : 'tooltip', visible: i === 0})),
+      {...versionAttribute, target: 'tooltip', visible: false}
+    ];
 
     const timelineStart = this.dataArray.reduce((min, r) => Math.min(min, r.start), Infinity);
     const timelineEnd = this.dataArray.reduce((max, r) => Math.max(max, r.end ?? Date.now()), timelineStart);
@@ -216,17 +238,23 @@ export class InstanceComponent implements OnInit, OnDestroy {
         start: (r: InstanceTimelineRow) => r.start,
         end: (r: InstanceTimelineRow) => r.end,
         group: (r: InstanceTimelineRow) => r.group,
-        content: (r: InstanceTimelineRow) => r.content,
+        content: (r: InstanceTimelineRow) => escapeHtml(r.content),
         title: (r: InstanceTimelineRow) => r.title,
         type: (r: InstanceTimelineRow) => r.end != null && r.end <= r.start ? 'point' : 'range',
         className: (r: InstanceTimelineRow) => r.className
       },
       groups,
       search: {enabled: true, searchFields: ['searchText']},
+      organizer: {
+        enabled: true,
+        fields,
+        groupBy: [{key: 'version', label: 'Version', icon: 'deployed_code_history', group: (r: InstanceTimelineRow) => r.version ?? undefined}],
+        defaultGroupBy: 'version',
+        filters: [...attributes, versionAttribute]
+      },
       inProgress: {enabled: true},
       options: {
         selectable: false,
-        clickToUse: true,
         tooltip: {followMouse: true},
         start: timelineStart - padding,
         end: timelineEnd + padding
