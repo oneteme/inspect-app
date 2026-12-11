@@ -16,6 +16,7 @@ import {StatusIndicatorComponent} from "./_component/status-indicator/status-ind
 import {ServerCardComponent} from "./_component/server-card/server-card.component";
 import {BranchChipComponent} from "./_component/branch-hash-badge/branch-chip.component";
 import {JqtCellDefDirective, TableComponent} from "@oneteme/jquery-table";
+import {TimelineComponent as JqueryTimelineComponent} from "@oneteme/jquery-timeline";
 import {StageTableComponent} from "./_component/table/stage-table/stage-table.component";
 import {PulseComponent} from "./_component/pulse/pulse.component";
 import {PulseDialogComponent} from "./_component/pulse/dialog/pulse-dialog.component";
@@ -53,7 +54,8 @@ export const MY_DATE_FORMATS = {
     FormsModule,
     ReactiveFormsModule,
     TableComponent,
-    JqtCellDefDirective
+    JqtCellDefDirective,
+    JqueryTimelineComponent
   ],
   declarations: [
     FilterRowPipe,
