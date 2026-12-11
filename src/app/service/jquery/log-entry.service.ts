@@ -67,15 +67,18 @@ export class LogEntryService {
     return of([]);
   }
 
-  getStacktrace(instanceEnv: string, startMs: number): Observable<string | null> {
+  getStacktrace(instanceEnv: string, startMs: number): Observable<{ stacktrace: string | null; errType: string | null }> {
     return this.getLogEntry<any[]>({
-      select: 'stacktrace:stacktrace',
+      select: 'stacktrace:stacktrace,errType:errType',
       instance_env: instanceEnv,
       'start.ge': new Date(startMs).toISOString(),
       'start.lt': new Date(startMs + 1).toISOString()
     }).pipe(map(rows => {
-      const stack = rows[0]?.stacktrace;
-      return (stack && typeof stack === 'object' ? stack.value : stack) ?? null;
+      const row = rows[0];
+      return {
+        stacktrace: row?.stacktrace?.value ?? row?.stacktrace ?? null,
+        errType: row?.errType?.value ?? row?.errType ?? null
+      };
     }));
   }
 }

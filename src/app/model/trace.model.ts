@@ -218,6 +218,7 @@ export interface LogEntry {
   instanceEnv: string;
   startMs: number;
   hasStack: boolean;
+  errType?: string;
 }
 
 export interface StagePayload {
