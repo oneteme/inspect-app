@@ -14,11 +14,10 @@
         <instance-table [requests]="allInstance">
         </instance-table>
       </div>
-      <div *ngIf="tabs[selectedTabIndex]?.type === 'timeline'" class="tab-panel">
-        <app-timeline [options]="options"
-                      [groups]="dataGroups"
-                      [items]="dataItems">
-        </app-timeline>
+      <div *ngIf="tabs[selectedTabIndex]?.type === 'timeline' && timelineConfig" class="tab-panel">
+        <jquery-timeline [config]="timelineConfig"
+                         [data]="dataArray">
+        </jquery-timeline>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'configuration'" class="tab-panel technical-panel">
         <parameter-table class="technical-table" [data]="resourceData"></parameter-table>

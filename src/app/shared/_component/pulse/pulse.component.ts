@@ -1,17 +1,19 @@
-import {Component, ElementRef, inject, Input, OnDestroy, signal, ViewChild} from "@angular/core";
-import {DataGroup, DataItem, Timeline, TimelineOptions} from "vis-timeline";
+import {Component, inject, Input, OnDestroy, signal} from "@angular/core";
 import {TraceService} from "../../../service/trace.service";
-import {debounceTime, fromEvent, map, merge, Subject, takeUntil} from "rxjs";
+import {forkJoin, Subject, takeUntil} from "rxjs";
 import {MainSession, RestSession} from "../../../model/trace.model";
 import {DatePipe} from "@angular/common";
 import {DurationPipe} from "../../pipe/duration.pipe";
 import {EnvRouter} from "../../../service/router.service";
+import {TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
 
-export interface Pulse {
-  options: TimelineOptions;
-  groups: DataGroup[];
-  items: DataItem[];
-}
+/*
+ * Le dialogue Pulse fait 65vh : en-tête (65px), padding du corps (28px) et barre d'outils de la lib (42px) sont retirés.
+ */
+const PULSE_TIMELINE_HEIGHT = 'calc(65vh - 135px)';
+const PULSE_CONTAINER_HEIGHT = 'calc(65vh - 93px)';
+
+type PulseRow = (RestSession & { typeTimeline: 'rest' }) | (MainSession & { typeTimeline: 'main' });
 
 @Component({
   selector: 'app-pulse',
@@ -25,23 +27,11 @@ export class PulseComponent implements OnDestroy {
   private readonly durationPipe = new DurationPipe();
   private readonly _router: EnvRouter = inject(EnvRouter);
 
-  @ViewChild('input', {static: true}) searchInput: ElementRef<HTMLInputElement>;
+  readonly timelineHeight = PULSE_TIMELINE_HEIGHT;
+  readonly containerHeight = PULSE_CONTAINER_HEIGHT;
 
-  private timeline: Timeline | null = null;
-  private searchTerm = '';
-
-  restSessions: Array<RestSession> = [];
-  mainSessions: Array<MainSession> = [];
-
-  options: TimelineOptions = {
-    verticalScroll: true,
-    orientation: "top",
-    zoomKey: 'ctrlKey',
-    maxHeight: 'calc(55vh - 40px - 44px - 0.5em)',
-  };
-
-  groups: DataGroup[];
-  items: DataItem[];
+  config: TimelineProvider<PulseRow> | null = null;
+  rows: PulseRow[] = [];
 
   loading = signal(true);
 
@@ -57,10 +47,8 @@ export class PulseComponent implements OnDestroy {
 
   @Input() set data(value: {instance: string, instanceStart: Date, start: Date, end: Date}) {
     if(value.instance && value.start && value.end) {
-      this.restSessions = [];
-      this.mainSessions = [];
-      this.groups = [];
-      this.items = [];
+      this.config = null;
+      this.rows = [];
       this.params = value;
       this.loadData();
     }
@@ -68,24 +56,20 @@ export class PulseComponent implements OnDestroy {
 
   private loadData() {
     this.loading.set(true);
-    const rest$ = this._traceService.getRestSessionsByInstance(
-      this.params.instance, this.params.instanceStart, this.params.start, this.params.end
-    ).pipe(map(sessions => ({ type: 'rest' as const, sessions })));
-
-    const main$ = this._traceService.getMainSessionsByInstance(
-      this.params.instance, this.params.instanceStart, this.params.start, this.params.end
-    ).pipe(map(sessions => ({ type: 'main' as const, sessions })));
-
-    merge(rest$.pipe(takeUntil(this.$destroy)), main$.pipe(takeUntil(this.$destroy))).subscribe({
-      next: ({ type, sessions }) => {
-        if (type === 'rest') {
-          this.restSessions = sessions as Array<RestSession>;
-        } else {
-          this.mainSessions = sessions as Array<MainSession>;
-        }
-        this.applyFilter();
-        this.loading.set(false);
-      }
+    forkJoin({
+      rest: this._traceService.getRestSessionsByInstance(
+        this.params.instance, this.params.instanceStart, this.params.start, this.params.end
+      ),
+      main: this._traceService.getMainSessionsByInstance(
+        this.params.instance, this.params.instanceStart, this.params.start, this.params.end
+      )
+    }).pipe(takeUntil(this.$destroy)).subscribe(({rest, main}) => {
+      this.rows = [
+        ...rest.map(s => ({...s, typeTimeline: 'rest' as const})),
+        ...main.map(s => ({...s, typeTimeline: 'main' as const}))
+      ];
+      this.config = this.buildConfig();
+      this.loading.set(false);
     });
   }
 
@@ -94,115 +78,64 @@ export class PulseComponent implements OnDestroy {
     this.$destroy.complete();
   }
 
-  onTimelineCreate(timeline: Timeline) {
-    this.timeline = timeline;
+  onItemDoubleClick(event: TimelineItemEvent<PulseRow>) {
+    const row = event.row;
+    const url = row.typeTimeline === 'rest' ? `#/session/rest/${row.id}` : `#/session/${row.type}/${row.id}`;
+    this._router.open(url, '_blank');
+  }
 
-    timeline.on('doubleClick', (props: any)=> {
-      if(props.item) {
-        let id = props.item.split('_')[0];
-        let type_session = props.item.split('_')[1];
-        let type_main = props.item.split('_')[2];
-        type_session == 'main' ? this._router.open(`#/session/${type_main}/${id}`, '_blank') : this._router.open(`#/session/${type_session}/${id}`, '_blank');
+  private buildConfig(): TimelineProvider<PulseRow> {
+    return {
+      height: this.timelineHeight,
+      item: {
+        id: (r: PulseRow) => `${r.typeTimeline}_${r.id}`,
+        start: (r: PulseRow) => r.start * 1000,
+        end: (r: PulseRow) => (r.end ? r.end * 1000 : null),
+        content: (r: PulseRow) => `[${r.typeTimeline === 'rest' ? r.method : r.type}] ${r.name ?? ''}`,
+        title: (r: PulseRow) => this.buildTitle(r),
+        type: (r: PulseRow) => (!r.end || r.end > r.start ? 'range' : 'point'),
+        className: (r: PulseRow) => `${r.typeTimeline} overflow${r.status >= 400 ? ' error' : ''}`
+      },
+      legend: {
+        type: (r: PulseRow) => r.typeTimeline,
+        label: 'Type',
+        icon: 'category',
+        entries: [{key: 'rest', label: 'HTTP'}, {key: 'main', label: 'Session'}]
+      },
+      organizer: {
+        enabled: true,
+        groupBy: [{key: 'thread', label: 'Thread', icon: 'call_split', group: (r: PulseRow) => r.threadName}],
+        defaultGroupBy: 'thread'
+      },
+      search: {
+        enabled: true,
+        searchFields: [
+          (r: PulseRow) => r.name,
+          (r: PulseRow) => r.threadName,
+          (r: PulseRow) => r.typeTimeline === 'rest' ? `${r.method} ${r.path} ${r.query}` : r.type
+        ]
+      },
+      inProgress: {enabled: true},
+      options: {
+        verticalScroll: true,
+        zoomKey: 'ctrlKey',
+        zoomMax: 60 * 60 * 1000,
+        start: this.params.start,
+        end: this.params.end,
+        min: this.params.start,
+        max: this.params.end
       }
-    });
-
-    // Écouter la barre de recherche
-    fromEvent<InputEvent>(this.searchInput.nativeElement, 'input').pipe(
-      debounceTime(200)
-    ).subscribe(() => {
-      this.searchTerm = this.searchInput.nativeElement.value.toLowerCase();
-      this.applyFilter();
-    });
-
-    // Configurer et afficher les données déjà chargées
-    timeline.setOptions({
-      ...this.options,
-      zoomMax: 1000 * 60 * 60,
-      start: this.params.start,
-      end: this.params.end,
-      min: this.params.start,
-      max: this.params.end
-    });
-
-    this.applyFilter();
-  }
-
-  applyFilter() {
-    if (!this.timeline) return;
-    const term = this.searchTerm;
-    const allItems = this.getDataItems();
-    const filteredItems = term
-      ? allItems.filter(item =>
-          (typeof item.content === 'string' && item.content.toLowerCase().includes(term)) ||
-          (typeof item.title === 'string' && item.title.toLowerCase().includes(term))
-        )
-      : allItems;
-    const activeGroupIds = new Set(filteredItems.map(item => item.group));
-    const filteredGroups = this.getDataGroups().filter(g => activeGroupIds.has(g.id));
-    this.timeline.setGroups(filteredGroups);
-    this.timeline.setItems(filteredItems);
-  }
-
-  getDataGroups(): DataGroup[] {
-    const restGroups = this.restSessions.map(s => ({id: s.threadName, start: s.start})); // Ajouter treeLevel et nestedGroups pour la hiérarchie
-    const mainGroups = this.mainSessions.map(s => ({id: s.threadName, start: s.start}));
-    return [...new Set([...restGroups, ...mainGroups].sort((a, b) => b.start - a.start).map(g => g.id))]
-      .map(g => ({id: g, content: g}));
-  }
-
-  getDataItems(): DataItem[] {
-    const restItems = defaultRestDataItems(this.restSessions, this.pipe, this.durationPipe);
-    const mainItems = defaultMainDataItems(this.mainSessions, this.pipe, this.durationPipe)
-    return [...restItems, ...mainItems];
-  }
-}
-
-const defaultRestDataItems = (sessions: Array<RestSession>, pipe: DatePipe, durationPipe: DurationPipe): DataItem[] => {
-  return sessions.map(s => {
-    const isInProgress = !s.end;
-    let end = s.end ? s.end * 1000 : new Date(new Date().setHours(23, 59, 59, 999)).getTime();
-    let item: DataItem = {
-      id: `${s.id}_rest`,
-      group: s.threadName,
-      start: s.start * 1000,
-      end: end,
-      title: `<span>${pipe.transform(new Date(s.start * 1000), 'HH:mm:ss.SSS')} - ${pipe.transform(new Date(end), 'HH:mm:ss.SSS')}</span>  (${durationPipe.transform({start: s.start, end: end / 1000})})<br><br>
-<span><b>[${s.method}] ${s?.path ? s?.path : ''}<br>${s?.query ? '?' + s?.query : ''}</b></span>`,
-      content: `[${s.method}] ${s?.name ? s?.name : ''}`,
-      className: 'rest overflow'
     };
-    item.type = item.end > item.start ? 'range' : 'point';
-    if (isInProgress) {
-      item.className += ' in-progress';
-    }
-    if (s.status >= 400) {
-      item.className += ' error';
-    }
-    return item;
-  });
-}
+  }
 
-const defaultMainDataItems = (sessions: Array<MainSession>, pipe: DatePipe, durationPipe: DurationPipe): DataItem[] => {
-  return sessions.map(s => {
-    const isInProgress = !s.end;
-    let end = s.end ? s.end * 1000 : new Date(new Date().setHours(23, 59, 59, 999)).getTime();
-    let item: DataItem = {
-      id: `${s.id}_main`,
-      group: s.threadName,
-      start: s.start * 1000,
-      end: end,
-      title: `<span>${pipe.transform(new Date(s.start * 1000), 'HH:mm:ss.SSS')} - ${pipe.transform(new Date(end), 'HH:mm:ss.SSS')}</span>  (${durationPipe.transform({start: s.start, end: end / 1000})})<br><br>
-<span><b>[${s.type}] ${s?.name ? s?.name : ''}</b></span>`,
-      content: `[${s.type}] ${s?.name ? s?.name : ''}`,
-      className: 'main overflow'
-    };
-    item.type = item.end > item.start ? 'range' : 'point';
-    if (isInProgress) {
-      item.className += ' in-progress';
-    }
-    if (s.status >= 400) {
-      item.className += ' error';
-    }
-    return item;
-  });
+  private buildTitle(r: PulseRow): string {
+    const start = this.pipe.transform(new Date(r.start * 1000), 'HH:mm:ss.SSS');
+    const time = r.end
+      ? `<span>${start} - ${this.pipe.transform(new Date(r.end * 1000), 'HH:mm:ss.SSS')}</span>  (${this.durationPipe.transform({start: r.start, end: r.end})})`
+      : `<span>${start} - En cours...</span>`;
+    const detail = r.typeTimeline === 'rest'
+      ? `[${r.method}] ${r.path ?? ''}<br>${r.query ? '?' + r.query : ''}`
+      : `[${r.type}] ${r.name ?? ''}`;
+    return `${time}<br><br>\n<span><b>${detail}</b></span>`;
+  }
 }

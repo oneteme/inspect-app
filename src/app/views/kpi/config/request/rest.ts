@@ -66,7 +66,7 @@ export const REST_VOLUMETRY_CHART_CONFIG = (groupedBy: string, filterGroupedBy: 
       }
     }]
   },
-  indicators: VOLUMETRY_INDICATORS(),
+  indicators: VOLUMETRY_INDICATORS({multi: true}),
   groups: REST_GROUPS_CONFIG(groupedBy),
   filters: REST_FILTERS_CONFIG(filterGroupedBy)
 });

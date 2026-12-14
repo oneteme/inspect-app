@@ -85,13 +85,14 @@ export class DetailSessionComponent implements OnChanges {
   initTabs() {
     this.tabs = [
       {
-        label: 'HTTP',
-        icon: Constants.REQUEST_MAPPING_TYPE['rest'].icon,
-        count: this.session.restRequests?.length || 0,
-        visible: (this.session.requestsMask & 4) > 0,
-        type: 'rest',
-        hasError: this.hasRestErrors(),
-        errorCount: this.getRestErrorCount()
+        label: 'LOCAL',
+        icon: '',
+        svgIcon: 'local-code',
+        count: this.session.localRequests?.length || 0,
+        visible: (this.session.requestsMask & 1) > 0,
+        type: 'local',
+        hasError: this.hasLocalErrors(),
+        errorCount: this.getLocalErrorCount()
       },
       {
         label: 'JDBC',
@@ -101,6 +102,15 @@ export class DetailSessionComponent implements OnChanges {
         type: 'database',
         hasError: this.hasDatabaseErrors(),
         errorCount: this.getDatabaseErrorCount()
+      },
+      {
+        label: 'HTTP',
+        icon: Constants.REQUEST_MAPPING_TYPE['rest'].icon,
+        count: this.session.restRequests?.length || 0,
+        visible: (this.session.requestsMask & 4) > 0,
+        type: 'rest',
+        hasError: this.hasRestErrors(),
+        errorCount: this.getRestErrorCount()
       },
       {
         label: 'FTP',
@@ -130,14 +140,13 @@ export class DetailSessionComponent implements OnChanges {
         errorCount: this.getLdapErrorCount()
       },
       {
-        label: 'LOCAL',
-        icon: '',
-        svgIcon: 'local-code',
-        count: this.session.localRequests?.length || 0,
-        visible: (this.session.requestsMask & 1) > 0,
-        type: 'local',
-        hasError: this.hasLocalErrors(),
-        errorCount: this.getLocalErrorCount()
+        label: 'Événements',
+        icon: Constants.MAPPING_TYPE['event'].icon,
+        count: (this.sessionEvents?.length ?? 0) + (this.sessionExceptions?.length ?? 0),
+        visible: this.sessionEvents?.length > 0 || this.sessionExceptions?.length > 0,
+        type: 'action',
+        hasError: this.sessionExceptions?.length > 0,
+        errorCount: this.sessionExceptions?.length || 0
       },
       {
         label: 'Stages',
@@ -147,15 +156,6 @@ export class DetailSessionComponent implements OnChanges {
         type: 'stage',
         hasError: false,
         errorCount: 0
-      },
-      {
-        label: 'Événements',
-        icon: Constants.MAPPING_TYPE['event'].icon,
-        count: (this.sessionEvents?.length ?? 0) + (this.sessionExceptions?.length ?? 0),
-        visible: this.sessionEvents?.length > 0 || this.sessionExceptions?.length > 0,
-        type: 'action',
-        hasError: this.sessionExceptions?.length > 0,
-        errorCount: this.sessionExceptions?.length || 0
       },
       {
         label: 'Chronologie',

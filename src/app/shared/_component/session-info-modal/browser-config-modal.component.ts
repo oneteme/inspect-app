@@ -30,13 +30,13 @@ interface BrowserConfigView extends BrowserConfigDto {
 })
 export class BrowserConfigModalComponent implements OnInit, OnDestroy {
     private readonly _jqueryService = inject(JQueryService);
-    private readonly _data = inject<{ instanceId: string, os?: string, re?: string }>(MAT_DIALOG_DATA);
     private readonly _destroy$ = new Subject<void>();
 
     isLoading = true;
     configs: BrowserConfigView[] = [];
     osTooltip: string = "Résolution de l'écran";
     reTooltip: string = "Résolution de la page";
+    _data = inject<{ instanceId: string, os?: string, re?: string }>(MAT_DIALOG_DATA);
 
     ngOnInit(): void {
         this._jqueryService.getBrowserConfig({instanceId: [this._data.instanceId]})

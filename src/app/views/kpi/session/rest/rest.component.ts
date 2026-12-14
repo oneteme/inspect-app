@@ -13,8 +13,11 @@ import {buildFilterSelections, toFilterValues,
   formatTrancheRows,
   lineTypeOptions,
   pivotByStack,
-  volumetrySeries,
-  volumetrySubheaderLabel
+  volumetryChart,
+  volumetryParts,
+  volumetryYAliases,
+  volumetrySubheaderLabel,
+  VolumetryRowCache
 } from "../../kpi.config";
 import {STATUS_CHART_PROVIDER_BASE, AUDIENCE_CHART_PROVIDER_BASE} from "../../kpi.constants";
 import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
@@ -113,6 +116,7 @@ export class RestComponent {
   $volumetryOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
   $volumetrySlice: OrganizerSliceState | null = null;
   $volumetryFilterValues: Record<string, string[]> = {};
+  private readonly $volumetryRows = new VolumetryRowCache();
   $volumetryDisplayUnit = '';
 
   $audienceRepartition: Partial<{data: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true };
@@ -378,30 +382,28 @@ export class RestComponent {
 
   private _fetchVolumetry(): void {
     const cfg = this.$volumetryRepartition.chartConfig;
-    const ind = cfg.indicators.items.find(i => i.selected);
+    const parts = volumetryParts(cfg);
     const grp = cfg.groups.items.find(g => g.selected);
-    const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
-    const selectedSeries = volumetrySeries(cfg.series.items, ind);
+    const filters = { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$volumetryGranularity.axis, selections: buildFilterSelections(cfg, this.$volumetryFilterValues) };
 
     this.$volumetryRepartition.loading = true;
     this.$volumetryRepartition.data = [];
-    this._restSessionService.getSizeCustom(
-      { series: selectedSeries, indicator: ind, group: grp, stack: stk },
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$volumetryGranularity.axis, selections: buildFilterSelections(cfg, this.$volumetryFilterValues) }
-    ).pipe(finalize(() => this.$volumetryRepartition.loading = false))
-    .subscribe(data => {
-      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start)
-        : grp?.key === 'size_tranche' ? formatTrancheRows(data, grp.jquery.buildAlias()) : data;
-      const series = buildSeries(selectedSeries, ind, grp, stk, formattedData, cfg.stacked);
-      const pivoted = stk ? pivotByStack(selectedSeries, ind, grp, stk, formattedData) : formattedData;
-      this.$volumetryRepartition.rawData = formattedData;
-      this.$volumetryRepartition.data = pivoted;
-      const yAlias = ind?.jquery.buildAlias(selectedSeries[0]?.jquery.buildAlias() ?? '') ?? '';
-      this.$volumetryDisplayUnit = this._resolveDisplayUnit(ind?.unit, formattedData, yAlias);
+    this.$volumetryRows.load(parts, JSON.stringify({filters, group: grp?.key}), ({indicator, series, stack}) => this._restSessionService.getSizeCustom({ series, indicator, group: grp, stack }, filters))
+    .pipe(finalize(() => this.$volumetryRepartition.loading = false))
+    .subscribe(results => {
+      const rowSets = results.map(data => grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start)
+        : grp?.key === 'size_tranche' ? formatTrancheRows(data, grp.jquery.buildAlias()) : data);
+      const chart = volumetryChart(parts, rowSets, grp, cfg.stacked);
+      const unit = parts[0]?.indicator.unit;
+      this.$volumetryRepartition.rawData = rowSets.flat();
+      this.$volumetryRepartition.data = chart.data;
+      const yAliases = volumetryYAliases(parts);
+      this.$volumetryDisplayUnit = this._resolveDisplayUnit(unit, rowSets.flat(), yAliases);
       this.$volumetryRepartition.chartProvider = {
         ...this.STATUS_CHART_PROVIDER_BASE,
-        series: series,
-        optionsByType: lineTypeOptions(series)
+        series: chart.series,
+        yUnit: unit,
+        optionsByType: lineTypeOptions(chart.series)
       } as ChartProvider<string, number>;
     });
   }

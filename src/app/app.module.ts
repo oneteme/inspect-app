@@ -198,7 +198,7 @@ const routes: Route[] = [
       {
         path: 'analytics/instance/:id',
         component: AnalyticsView,
-        title: 'Parcours Utilisateur'
+        title: 'Historique de navigation'
       },
       {
         path: 'home',

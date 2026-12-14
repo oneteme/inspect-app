@@ -19,7 +19,11 @@
         </div>
 
         <div *ngIf="!isLoading && !configs.length" class="state-message">
-            Aucune information disponible
+            <p *ngIf="_data"> Système : {{ _data.os }}
+            <br>
+                Navigateur utilisé : {{ _data.re }}
+            </p>
+            <p *ngIf="!_data">Aucune information disponible</p>
         </div>
 
         <div *ngIf="!isLoading && configs.length" class="device-frame-wrapper">

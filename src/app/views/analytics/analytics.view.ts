@@ -236,7 +236,7 @@ export class AnalyticsView implements OnDestroy {
             this._pageTitleService.set({
                 icon: 'web_traffic',
                 iconOutlined: true,
-                title: 'Parcours client'
+                title: 'Historique de navigation'
             });
             this.params.namespace = queryParams.namespace || app.defaultNamespace;
             const period = this.resolvePeriod(queryParams);
