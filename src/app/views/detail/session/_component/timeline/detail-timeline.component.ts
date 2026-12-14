@@ -2,7 +2,7 @@ import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core"
 import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
 import {EVENT_USER} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
-import {InstanceEnvironment} from "../../../../../model/trace.model";
+import {InstanceEnvironment, TimelineItem} from "../../../../../model/trace.model";
 import {EnvRouter} from "../../../../../service/router.service";
 
 const ONE_HOUR_MS = 3600000;
@@ -276,10 +276,10 @@ export class DetailTimelineComponent implements OnChanges {
         return "unreachable";
     }
 
-    getEventIcon(type: string): string {
-        switch (type) {
-            case 'Initialisation':
+    getEventIcon(item: TimelineItem): string {
+        switch (item.event?.type) {
             case 'DOMContentLoaded':
+            case 'Initialisation':
                 return 'language';
             case 'click':
             case 'Click':
@@ -293,8 +293,8 @@ export class DetailTimelineComponent implements OnChanges {
             case 'resize':
             case 'Resize':
                 return 'resize';
-            case 'zoom':
-                return 'zoom_in';
+            case 'Zoom':
+                return item.event?.value?.startsWith('-') ? 'zoom_out' : 'zoom_in';
             case 'DOC_HIDDEN':
             case 'Tab-blur':
                 return 'visibility_off';
@@ -321,7 +321,7 @@ export class DetailTimelineComponent implements OnChanges {
         const conf = this.LEVEL_ICONS[(c.type ?? '').toLowerCase()];
         const icon = document.createElement('span');
 
-        icon.textContent = this.getEventIcon(c.type ?? '');
+        icon.textContent = this.getEventIcon({kind: 'event', event: c});
         icon.style.display = 'inline-flex';
         icon.style.alignItems = 'center';
         icon.style.fontFamily = "'Material Symbols Outlined'";
@@ -332,4 +332,9 @@ export class DetailTimelineComponent implements OnChanges {
 
         return icon;
     }
+
+    getItemIcon(item: TimelineItem): string {
+        return item.kind === 'exception' ? 'chat_error' : this.getEventIcon(item);
+    }
+
 }

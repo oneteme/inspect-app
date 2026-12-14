@@ -1,16 +1,10 @@
 import {Component, inject, Input, OnDestroy} from '@angular/core';
 import {finalize, Subject, takeUntil} from 'rxjs';
-import {ExceptionInfo, SessionEvent} from '../../../model/trace.model';
+import {ExceptionInfo, SessionEvent, TimelineItem} from '../../../model/trace.model';
 import {MatDialog} from '@angular/material/dialog';
 import {StacktraceDialogComponent} from '../exception-display/stacktrace-dialog/stacktrace-dialog.component';
 import {ExceptionService} from "../../../service/jquery/exception.service";
 import {formatDuration} from "../../pipe/duration.pipe";
-
-interface TimelineItem {
-    kind: 'event' | 'exception';
-    event?: SessionEvent;
-    exception?: ExceptionInfo;
-}
 
 @Component({
     selector: 'session-timeline',
