@@ -62,12 +62,12 @@
   </div>
 
   <div class="tabs-container">
-    <app-vertical-tabs [tabs]="tabs" [(selectedIndex)]="selectedTabIndex"></app-vertical-tabs>
+    <app-vertical-tabs [tabs]="tabs" [selectedIndex]="selectedTabIndex" (selectedIndexChange)="selectTab($event)"></app-vertical-tabs>
     <div class="tab-content">
       <div *ngIf="tabs[selectedTabIndex]?.type === 'stage'" class="tab-panel">
         <stage-table [requests]="stages"></stage-table>
       </div>
-      <div *ngIf="tabs[selectedTabIndex]?.type === 'timeline'" class="tab-panel">
+      <div *ngIf="timelineOpened" class="tab-panel" [class.hidden]="tabs[selectedTabIndex]?.type !== 'timeline'">
         <request-timeline requestType="jdbc" [request]="request" [stages]="stages"></request-timeline>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'action'" class="tab-panel">

@@ -15,6 +15,15 @@ const PULSE_CONTAINER_HEIGHT = 'calc(65vh - 93px)';
 
 type PulseRow = (RestSession & { typeTimeline: 'rest' }) | (MainSession & { typeTimeline: 'main' });
 
+/** Attribut proposé dans « Champs », « Grouper par » et « Filtrer par », dans le même ordre que la timeline request. */
+interface PulseAttribute {
+  key: string;
+  label: string;
+  icon: string;
+  value: (r: PulseRow) => string | undefined;
+  groupLabel?: (v: unknown) => string;
+}
+
 @Component({
   selector: 'app-pulse',
   templateUrl: './pulse.component.html',
@@ -85,6 +94,11 @@ export class PulseComponent implements OnDestroy {
   }
 
   private buildConfig(): TimelineProvider<PulseRow> {
+    const attributes = this.buildAttributes();
+    // La lib affiche le champ visible sur les barres : sans serveur, on prend le type plutôt que le thread.
+    const defaultField = attributes.some(a => a.key === 'serverName') ? 'serverName' : 'type';
+    // Un groupe par défaut absent de la liste ne regroupe rien : on retombe sur le type si aucune ligne n'a de thread.
+    const defaultGroupBy = attributes.some(a => a.key === 'thread') ? 'thread' : 'type';
     return {
       height: this.timelineHeight,
       item: {
@@ -104,8 +118,10 @@ export class PulseComponent implements OnDestroy {
       },
       organizer: {
         enabled: true,
-        groupBy: [{key: 'thread', label: 'Thread', icon: 'call_split', group: (r: PulseRow) => r.threadName}],
-        defaultGroupBy: 'thread'
+        fields: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, target: 'label' as const, value: a.value, visible: a.key === defaultField})),
+        groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.value, groupLabel: a.groupLabel})),
+        filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
+        defaultGroupBy
       },
       search: {
         enabled: true,
@@ -120,12 +136,21 @@ export class PulseComponent implements OnDestroy {
         verticalScroll: true,
         zoomKey: 'ctrlKey',
         zoomMax: 60 * 60 * 1000,
+        // Pas de min/max : ils bloquent le déplacement horizontal et coupent les libellés en bordure de plage.
         start: this.params.start,
-        end: this.params.end,
-        min: this.params.start,
-        max: this.params.end
+        end: this.params.end
       }
     };
+  }
+
+  /** Seuls les attributs qui ont une valeur dans au moins une ligne sont retenus. */
+  private buildAttributes(): PulseAttribute[] {
+    const attributes: PulseAttribute[] = [
+      {key: 'serverName', label: 'Serveur', icon: 'dns', value: (r: PulseRow) => r.typeTimeline === 'rest' ? r.host : undefined},
+      {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: PulseRow) => r.threadName},
+      {key: 'type', label: 'Type', icon: 'category', value: (r: PulseRow) => r.typeTimeline, groupLabel: (v: unknown) => String(v).toUpperCase()}
+    ];
+    return attributes.filter(a => this.rows.some(r => a.value(r)));
   }
 
   private buildTitle(r: PulseRow): string {
