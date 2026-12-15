@@ -27,10 +27,7 @@
                                   class="event-message"
                                   [class.collapsed]="isMessageCollapsed(item, false)">
                                 <ng-container *ngIf="getItemCategory(item) !== 'status'"> : </ng-container>
-                                {{getDisplayedMessage(item, false)}}
-                            </span>
-                            <span class="long" *ngIf="isExpandedMessageTruncated(item, false)">
-                                Aperçu limité à 10 000 caractères. Cliquez pour copier la valeur complète.
+                                {{item.event?.value}}
                             </span>
                             <button *ngIf="hasLongMessage(item, false)"
                                     class="event-toggle"
@@ -55,13 +52,10 @@
                                         <span>Stacktrace</span>
                                       </button>
                                     </span>
-                                    <span class="exception-message"
+                                  <span class="exception-message"
                                         [class.collapsed]="isMessageCollapsed(item, true)">
-                                        {{getDisplayedMessage(item, true)}}
-                                    </span>
-                                    <span class="long" *ngIf="isExpandedMessageTruncated(item, true)">
-                                        Aperçu limité à 10 000 caractères. Cliquez pour copier la valeur complète.
-                                    </span>
+                                        {{ item.exception?.message ?? '' }}
+                                  </span>
                                     <button *ngIf="hasLongMessage(item, true)"
                                             class="exception-toggle"
                                             (click)="$event.stopPropagation(); toggleMessage(item, true)"

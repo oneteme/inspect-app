@@ -5,6 +5,7 @@ import {MatDialog} from '@angular/material/dialog';
 import {StacktraceDialogComponent} from '../exception-display/stacktrace-dialog/stacktrace-dialog.component';
 import {ExceptionService} from "../../../service/jquery/exception.service";
 import {formatDuration} from "../../pipe/duration.pipe";
+import {normalizeTimestamp} from "../../util";
 
 @Component({
     selector: 'session-timeline',
@@ -31,29 +32,6 @@ export class SessionTimelineComponent implements OnDestroy {
     private _exceptions: ExceptionInfo[] = [];
     displayedItems: TimelineItem[] = [];
     private _items: TimelineItem[] = [];
-
-    private readonly collapsedMessageLimit = 120;
-    private readonly expandedMessageLimit = 10_000;
-
-    getDisplayedMessage(item: TimelineItem, isException: boolean): string {
-        const message = isException
-            ? item.exception?.message ?? ''
-            : item.event?.value ?? '';
-
-        const limit = this.isMessageExpanded(item, isException)
-            ? this.expandedMessageLimit
-            : this.collapsedMessageLimit;
-
-        return message.length > limit
-            ? message.slice(0, limit) + '…'
-            : message;
-    }
-
-    isExpandedMessageTruncated(item: TimelineItem, isException: boolean): boolean {
-        const message = isException ? item.exception?.message : item.event?.value;
-        return this.isMessageExpanded(item, isException)
-            && (message?.length ?? 0) > this.expandedMessageLimit;
-    }
 
     @Input()
     set events(events: SessionEvent[] | null | undefined) {
@@ -104,26 +82,18 @@ export class SessionTimelineComponent implements OnDestroy {
         if (item.kind === 'event') {
             return item.event?.instant ?? null;
         }
-
         const offset = item.exception?.offset;
         if (offset === undefined) {
             return null;
         }
-
-        return this.normalizeTimestamp(offset);
+        return normalizeTimestamp(offset);
     }
 
     getExceptionTimestamp(exception: ExceptionInfo): number | null {
         if (exception.offset === undefined) {
             return null;
         }
-
-        return this.normalizeTimestamp(exception.offset);
-    }
-
-    private normalizeTimestamp(timestamp: number): number {
-        // Les événements utilisent des secondes ; l'API peut fournir l'offset en ms.
-        return Math.abs(timestamp) >= 100000000000 ? timestamp / 1000 : timestamp;
+        return normalizeTimestamp(exception.offset);
     }
 
     getItemCategory(item: TimelineItem): 'page' | 'user' | 'status' | 'exception' | 'unknown' {
