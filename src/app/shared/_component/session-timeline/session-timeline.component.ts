@@ -5,6 +5,7 @@ import {MatDialog} from '@angular/material/dialog';
 import {StacktraceDialogComponent} from '../exception-display/stacktrace-dialog/stacktrace-dialog.component';
 import {ExceptionService} from "../../../service/jquery/exception.service";
 import {formatDuration} from "../../pipe/duration.pipe";
+import {getEventIcon} from "../../../views/constants";
 
 interface TimelineItem {
     kind: 'event' | 'exception';
@@ -118,7 +119,7 @@ export class SessionTimelineComponent implements OnDestroy {
 
     getItemIcon(item: TimelineItem): string {
         // chat_error n'est pas disponible dans la police Material chargée par l'application.
-        return item.kind === 'exception' ? 'chat_error' : this.getEventIcon(item);
+        return item.kind === 'exception' ? 'chat_error' : getEventIcon(item.event?.type, item.event?.value);
     }
 
     getItemCategoryLabel(item: TimelineItem): string {
@@ -274,47 +275,6 @@ export class SessionTimelineComponent implements OnDestroy {
                 return '';
             default:
                 return 'Autre événement';
-        }
-    }
-
-    getEventIcon(item: TimelineItem): string {
-        switch (item.event?.type) {
-            case 'DOMContentLoaded':
-            case 'Initialisation':
-                return 'language';
-            case 'click':
-            case 'Click':
-                return 'left_click';
-            case 'dblclick':
-            case 'Dblclick':
-                return 'ads_click';
-            case 'scroll':
-            case 'Scroll':
-                return 'swipe_vertical';
-            case 'resize':
-            case 'Resize':
-                return 'resize';
-            case 'Zoom':
-                return item.event?.value?.startsWith('-') ? 'zoom_out' : 'zoom_in';
-            case 'DOC_HIDDEN':
-            case 'Tab-blur':
-                return 'visibility_off';
-            case 'DOC_VISIBLE':
-            case 'Tab-focus':
-                return 'visibility';
-            case 'Change':
-                return 'edit';
-            case 'info':
-            case 'INFO':
-                return 'info';
-            case 'warn':
-            case 'WARN':
-                return 'error';
-            case 'error':
-            case 'ERROR':
-                return 'cancel';
-            default:
-                return 'radio_button_checked';
         }
     }
 

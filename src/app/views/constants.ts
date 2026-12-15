@@ -332,3 +332,47 @@ export const EVENT_USER: {[key: string]: {icon: string, label: string, color: st
     "Zoom": {icon: '', label: "Zoom", color: `hsl(180, 40%, 50%)`, class: ''},
     "Resize": {icon: '', label: "Redimensionnement", color: `hsl(170, 50%, 60%)`, class: ''}
 }
+
+/** Icône Material Symbols d'un événement de session, partagée par la liste des événements et la chronologie. */
+export function getEventIcon(type: string | undefined, value?: string): string {
+    switch (type) {
+        case 'DOMContentLoaded':
+        case 'Initialisation':
+            return 'language';
+        case 'click':
+        case 'Click':
+            return 'left_click';
+        case 'dblclick':
+        case 'Dblclick':
+            return 'ads_click';
+        case 'scroll':
+        case 'Scroll':
+            return 'swipe_vertical';
+        case 'resize':
+        case 'Resize':
+            return 'resize';
+        case 'zoom':
+        case 'Zoom':
+            // La valeur d'un zoom est son niveau (ex. "-94%") : négatif = dézoom.
+            return value?.startsWith('-') ? 'zoom_out' : 'zoom_in';
+        case 'DOC_HIDDEN':
+        case 'Tab-blur':
+            return 'visibility_off';
+        case 'DOC_VISIBLE':
+        case 'Tab-focus':
+            return 'visibility';
+        case 'Change':
+            return 'edit';
+        case 'info':
+        case 'INFO':
+            return 'info';
+        case 'warn':
+        case 'WARN':
+            return 'error';
+        case 'error':
+        case 'ERROR':
+            return 'cancel';
+        default:
+            return 'radio_button_checked';
+    }
+}

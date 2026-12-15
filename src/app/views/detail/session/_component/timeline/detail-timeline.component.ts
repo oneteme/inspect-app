@@ -1,6 +1,6 @@
 import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core";
 import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
-import {EVENT_USER} from "../../../../constants";
+import {EVENT_USER, getEventIcon} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
 import {InstanceEnvironment} from "../../../../../model/trace.model";
 import {EnvRouter} from "../../../../../service/router.service";
@@ -10,14 +10,12 @@ const ONE_HOUR_MS = 3600000;
 /** Hauteur fixe : la fenêtre moins l'en-tête de la page (207px), la barre d'outils de la timeline (42px) et une marge basse (8px). */
 const TIMELINE_HEIGHT = 'calc(100vh - 257px)';
 
-/** Attribut affiché dans « Champs », « Grouper par » et « Filtrer par ». */
+/** Attribut affiché dans « Champs », « Grouper par » et « Filtrer par » : la même valeur sert aux trois. */
 interface OrganizerAttribute {
     key: string;
     label: string;
     icon: string;
     value: (r: any) => string | undefined;
-    group: (r: any) => string | undefined;
-    groupLabel?: (v: unknown) => string;
 }
 
 const SEARCH_FIELDS = [
@@ -119,10 +117,10 @@ export class DetailTimelineComponent implements OnChanges {
             organizer: {
                 enabled: true,
                 fields: attributes.map((a, i) => ({key: a.key, label: a.label, icon: a.icon, target: 'label', value: (r: any) => a.value(r) ?? (this.isRequestRow(r) ? 'N/A' : undefined), visible: i === 0})),
-                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
+                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.value})),
                 // La clé « type » remplace le filtre de la légende, à cette position.
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
-                defaultGroupBy: 'thread'
+                defaultGroupBy: this.isWebApp ? 'type' : 'thread'
             },
             search: {
                 enabled: true,
@@ -144,9 +142,9 @@ export class DetailTimelineComponent implements OnChanges {
     /** Attributs communs aux champs, aux groupes et aux filtres, dans le même ordre. Seuls ceux qui ont une valeur dans au moins une ligne sont retenus. */
     private buildAttributes(): OrganizerAttribute[] {
         const attributes: OrganizerAttribute[] = [
-            {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r), group: (r: any) => this.getServerGroup(r)},
-            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r)},
-            {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r), group: (r: any) => this.getTypeGroup(r), groupLabel: (v: unknown) => String(v).toUpperCase()}
+            {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r)},
+            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r)},
+            {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r)}
         ];
         return attributes.filter(a => this.dataArray.some(r => a.value(r)));
     }
@@ -228,19 +226,16 @@ export class DetailTimelineComponent implements OnChanges {
     }
 
     private getThread(r: any): string | undefined {
+        if (r.typeTimeline === 'session-stage') return undefined;
         return r.threadName || r.thread || this.request.threadName;
     }
 
-    private getServer(r: any): string | undefined {
-        return r.nodeName || r.location || r.host;
-    }
-
-    /** Type de la requête (REST, JDBC…) ; les événements et les étapes n'ont pas de type affiché. */
+    /** Type affiché (REST, JDBC, EVENT…) ; les étapes de session n'ont pas de type. */
     private getTypeField(r: any): string | undefined {
-        return this.isRequestRow(r) ? r.typeTimeline : undefined;
+        return r.typeTimeline === 'session-stage' ? undefined : r.typeTimeline.toUpperCase();
     }
 
-    /** Serveur (host) pour les appels réseau, schéma ou nom pour JDBC, nom pour LOCAL. */
+    /** Serveur (host) pour les appels réseau, schéma ou nom pour JDBC, nom pour LOCAL. Les événements n'ont pas de valeur ici : leur icône est conservée. */
     private getServerOrName(r: any): string | undefined {
         switch (r.typeTimeline) {
             case 'rest':
@@ -257,20 +252,6 @@ export class DetailTimelineComponent implements OnChanges {
         }
     }
 
-    private getThreadGroup(r: any): string | undefined {
-        if (r.typeTimeline === 'session-stage') return undefined;
-        return this.isWebApp ? this.instance.re : this.getThread(r);
-    }
-
-    private getServerGroup(r: any): string | undefined {
-        if (r.typeTimeline === 'session-stage') return undefined;
-        return this.getServer(r);
-    }
-
-    private getTypeGroup(r: any): string | undefined {
-        return r.typeTimeline === 'session-stage' ? undefined : r.typeTimeline;
-    }
-
     getErrorClassName(o: any): string {
         if (o.status >= 500) return "error";
         if (o.status >= 400 && o.status < 500) return "client-error";
@@ -278,52 +259,11 @@ export class DetailTimelineComponent implements OnChanges {
         return "unreachable";
     }
 
-    getEventIcon(type: string): string {
-        switch (type) {
-            case 'Initialisation':
-            case 'DOMContentLoaded':
-                return 'language';
-            case 'click':
-            case 'Click':
-                return 'left_click';
-            case 'dblclick':
-            case 'Dblclick':
-                return 'ads_click';
-            case 'scroll':
-            case 'Scroll':
-                return 'swipe_vertical';
-            case 'resize':
-            case 'Resize':
-                return 'resize';
-            case 'zoom':
-                return 'zoom_in';
-            case 'DOC_HIDDEN':
-            case 'Tab-blur':
-                return 'visibility_off';
-            case 'DOC_VISIBLE':
-            case 'Tab-focus':
-                return 'visibility';
-            case 'Change':
-                return 'edit';
-            case 'info':
-            case 'INFO':
-                return 'info';
-            case 'warn':
-            case 'WARN':
-                return 'error';
-            case 'error':
-            case 'ERROR':
-                return 'cancel';
-            default:
-                return 'radio_button_checked';
-        }
-    }
-
     buildActionContent(c: any): HTMLElement {
         const conf = this.LEVEL_ICONS[(c.type ?? '').toLowerCase()];
         const icon = document.createElement('span');
 
-        icon.textContent = this.getEventIcon(c.type ?? '');
+        icon.textContent = getEventIcon(c.type, c.name);
         icon.style.display = 'inline-flex';
         icon.style.alignItems = 'center';
         icon.style.fontFamily = "'Material Symbols Outlined'";
