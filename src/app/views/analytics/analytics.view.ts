@@ -234,7 +234,7 @@ export class AnalyticsView implements OnDestroy {
         ).subscribe(([params, queryParams]) => {
             this.params.instanceId = params.id;
             this._pageTitleService.set({
-                icon: 'web_traffic',
+                icon: 'tab_recent',
                 iconOutlined: true,
                 title: 'Historique de navigation'
             });

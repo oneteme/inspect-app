@@ -39,7 +39,8 @@ const HTML_ESCAPES: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&
 
 @Component({
     selector: 'detail-timeline',
-    templateUrl: './detail-timeline.component.html'
+    templateUrl: './detail-timeline.component.html',
+    styleUrls: ['./detail-timeline.component.scss']
 })
 export class DetailTimelineComponent implements OnChanges {
 
@@ -48,6 +49,7 @@ export class DetailTimelineComponent implements OnChanges {
     @Input() instance: InstanceEnvironment;
     @Input() request: MainSessionView | RestSessionView;
 
+    readonly timelineHeight = TIMELINE_HEIGHT;
     dataArray: any[] = [];
     timelineConfig: TimelineProvider;
     isWebApp: boolean = false;
