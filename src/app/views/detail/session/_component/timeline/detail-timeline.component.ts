@@ -1,8 +1,8 @@
 import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core";
 import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
-import {EVENT_USER} from "../../../../constants";
+import {EVENT_USER, getEventIcon} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
-import {ExceptionInfo, InstanceEnvironment, TimelineItem} from "../../../../../model/trace.model";
+import {ExceptionInfo, InstanceEnvironment} from "../../../../../model/trace.model";
 import {EnvRouter} from "../../../../../service/router.service";
 import {normalizeTimestamp} from "../../../../../shared/util";
 
@@ -41,7 +41,8 @@ const HTML_ESCAPES: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&
 
 @Component({
     selector: 'detail-timeline',
-    templateUrl: './detail-timeline.component.html'
+    templateUrl: './detail-timeline.component.html',
+    styleUrls: ['./detail-timeline.component.scss']
 })
 export class DetailTimelineComponent implements OnChanges {
 
@@ -50,6 +51,7 @@ export class DetailTimelineComponent implements OnChanges {
     @Input() instance: InstanceEnvironment;
     @Input() request: MainSessionView | RestSessionView;
 
+    readonly timelineHeight = TIMELINE_HEIGHT;
     dataArray: any[] = [];
     timelineConfig: TimelineProvider;
     isWebApp: boolean = false;
@@ -132,10 +134,11 @@ export class DetailTimelineComponent implements OnChanges {
                         return a.value(r) ?? (this.isRequestRow(r) ? 'N/A' : undefined);
                     },
                     visible: i === 0
-                })),                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
+                })),
+                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
                 // La clé « type » remplace le filtre de la légende, à cette position.
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
-                defaultGroupBy: 'thread'
+                defaultGroupBy: this.isWebApp ? 'type' : 'thread'
             },
             search: {
                 enabled: true,
@@ -269,7 +272,21 @@ export class DetailTimelineComponent implements OnChanges {
         return this.isRequestRow(r) ? r.typeTimeline : undefined;
     }
 
-    /** Serveur (host) pour les appels réseau, schéma ou nom pour JDBC, nom pour LOCAL. */
+    private getThreadGroup(r: any): string | undefined {
+        if (r.typeTimeline === 'session-stage') return undefined;
+        return this.isWebApp ? this.instance.re : this.getThread(r);
+    }
+
+    private getServerGroup(r: any): string | undefined {
+        if (r.typeTimeline === 'session-stage') return undefined;
+        return this.getServer(r);
+    }
+
+    private getTypeGroup(r: any): string | undefined {
+        return r.typeTimeline === 'session-stage' ? undefined : r.typeTimeline;
+    }
+
+    /** Serveur (host) pour les appels réseau, schéma ou nom pour JDBC, nom pour LOCAL. Les événements n'ont pas de valeur ici : leur icône est conservée. */
     private getServerOrName(r: any): string | undefined {
         switch (r.typeTimeline) {
             case 'exception':
@@ -288,20 +305,6 @@ export class DetailTimelineComponent implements OnChanges {
         }
     }
 
-    private getThreadGroup(r: any): string | undefined {
-        if (r.typeTimeline === 'session-stage') return undefined;
-        return this.isWebApp ? this.instance.re : this.getThread(r);
-    }
-
-    private getServerGroup(r: any): string | undefined {
-        if (r.typeTimeline === 'session-stage') return undefined;
-        return this.getServer(r);
-    }
-
-    private getTypeGroup(r: any): string | undefined {
-        return r.typeTimeline === 'session-stage' ? undefined : r.typeTimeline;
-    }
-
     getErrorClassName(o: any): string {
         if (o.status >= 500) return "error";
         if (o.status >= 400 && o.status < 500) return "client-error";
@@ -309,52 +312,11 @@ export class DetailTimelineComponent implements OnChanges {
         return "unreachable";
     }
 
-    getEventIcon(item: TimelineItem): string {
-        switch (item.event?.type) {
-            case 'DOMContentLoaded':
-            case 'Initialisation':
-                return 'language';
-            case 'click':
-            case 'Click':
-                return 'left_click';
-            case 'dblclick':
-            case 'Dblclick':
-                return 'ads_click';
-            case 'scroll':
-            case 'Scroll':
-                return 'swipe_vertical';
-            case 'resize':
-            case 'Resize':
-                return 'resize';
-            case 'Zoom':
-                return item.event?.value?.startsWith('-') ? 'zoom_out' : 'zoom_in';
-            case 'DOC_HIDDEN':
-            case 'Tab-blur':
-                return 'visibility_off';
-            case 'DOC_VISIBLE':
-            case 'Tab-focus':
-                return 'visibility';
-            case 'Change':
-                return 'edit';
-            case 'info':
-            case 'INFO':
-                return 'info';
-            case 'warn':
-            case 'WARN':
-                return 'error';
-            case 'error':
-            case 'ERROR':
-                return 'cancel';
-            default:
-                return 'radio_button_checked';
-        }
-    }
-
     buildActionContent(c: any): HTMLElement {
         const conf = this.LEVEL_ICONS[(c.type ?? '').toLowerCase()];
         const icon = document.createElement('span');
 
-        icon.textContent = this.getEventIcon({kind: 'event', event: c});
+        icon.textContent = getEventIcon(c.type, c.name);
         icon.style.display = 'inline-flex';
         icon.style.alignItems = 'center';
         icon.style.fontFamily = "'Material Symbols Outlined'";

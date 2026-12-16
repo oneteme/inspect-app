@@ -4,7 +4,7 @@ import {ActivatedRoute} from "@angular/router";
 import {SessionParentService} from "../../../../service/jquery/session-parent.service";
 import {InstanceService} from "../../../../service/jquery/instance.service";
 import {SmtpRequestService} from "../../../../service/jquery/smtp-request.service";
-import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
+import {catchError, combineLatest, finalize, forkJoin, of, shareReplay, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {EnvRouter} from "../../../../service/router.service";
 import {Constants, STATUS} from "../../../constants";
@@ -43,6 +43,15 @@ export class DetailSmtpView implements OnInit, OnDestroy {
   isLoading: boolean;
   tabs: TabData[] = [];
   selectedTabIndex: number = 0;
+  /** La chronologie n'est montée qu'à sa première ouverture, puis masquée pour ne pas être reconstruite à chaque retour. */
+  timelineOpened = false;
+
+  selectTab(index: number) {
+    this.selectedTabIndex = index;
+    if (this.tabs[index]?.type === 'timeline') {
+      this.timelineOpened = true;
+    }
+  }
   sessionParent: { id: string, type: string };
   parentLoading: boolean = false;
 
@@ -113,20 +122,14 @@ export class DetailSmtpView implements OnInit, OnDestroy {
     this.parentLoading = true;
     this.sessionParent = null;
     this._sessionParentService.getSessionParent(RequestType.SMTP, this.params.idSmtp).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
-    forkJoin([
-      this._smtpRequestService.getRequestDetail(this.params.idSmtp),
-      this._smtpRequestService.getStages(this.params.idSmtp),
-      this._smtpRequestService.getMails(this.params.idSmtp)
-    ]).pipe(
+    const request$ = this._smtpRequestService.getRequestDetail(this.params.idSmtp).pipe(shareReplay(1));
+    forkJoin({
+      request: request$,
+      stages: this._smtpRequestService.getStages(this.params.idSmtp),
+      mails: this._smtpRequestService.getMails(this.params.idSmtp),
+      instance: request$.pipe(switchMap(r => this._instanceService.getInstanceDetail(r.instanceId)))
+    }).pipe(
       takeUntil(this.$destroy),
-      switchMap(s => {
-        return forkJoin({
-          request: of(s[0]),
-          stages: of(s[1]),
-          mails: of(s[2]),
-          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
-        })
-      }),
       finalize(() => this.isLoading = false)
     ).subscribe({
       next: result => {
@@ -136,6 +139,7 @@ export class DetailSmtpView implements OnInit, OnDestroy {
         this.request.mails = result.mails;
         this.exceptions = result.stages.filter(s => s.exception).map(s => s.exception);
         this.initTabs();
+        this.timelineOpened = this.tabs[this.selectedTabIndex]?.type === 'timeline';
       }
     });
   }

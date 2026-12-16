@@ -4,7 +4,7 @@ import {ActivatedRoute} from "@angular/router";
 import {SessionParentService} from "../../../../service/jquery/session-parent.service";
 import {InstanceService} from "../../../../service/jquery/instance.service";
 import {FtpRequestService} from "../../../../service/jquery/ftp-request.service";
-import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
+import {catchError, combineLatest, finalize, forkJoin, of, shareReplay, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {EnvRouter} from "../../../../service/router.service";
 import {Constants, STATUS} from "../../../constants";
@@ -38,6 +38,15 @@ export class DetailFtpView implements OnInit, OnDestroy {
 
   tabs: TabData[] = [];
   selectedTabIndex: number = 0;
+  /** La chronologie n'est montée qu'à sa première ouverture, puis masquée pour ne pas être reconstruite à chaque retour. */
+  timelineOpened = false;
+
+  selectTab(index: number) {
+    this.selectedTabIndex = index;
+    if (this.tabs[index]?.type === 'timeline') {
+      this.timelineOpened = true;
+    }
+  }
 
   sessionParent: { id: string, type: string };
   parentLoading: boolean = false;
@@ -101,18 +110,13 @@ export class DetailFtpView implements OnInit, OnDestroy {
     this.sessionParent = null;
 
     this._sessionParentService.getSessionParent(RequestType.FTP, this.params.idFtp).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
-    forkJoin([
-      this._ftpRequestService.getRequestDetail(this.params.idFtp),
-      this._ftpRequestService.getStages(this.params.idFtp)
-    ]).pipe(
+    const request$ = this._ftpRequestService.getRequestDetail(this.params.idFtp).pipe(shareReplay(1));
+    forkJoin({
+      request: request$,
+      stages: this._ftpRequestService.getStages(this.params.idFtp),
+      instance: request$.pipe(switchMap(r => this._instanceService.getInstanceDetail(r.instanceId)))
+    }).pipe(
       takeUntil(this.$destroy),
-      switchMap(s => {
-        return forkJoin({
-          request: of(s[0]),
-          stages: of(s[1]),
-          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
-        })
-      }),
       finalize(() => this.isLoading = false))
     .subscribe({
       next: result => {
@@ -121,6 +125,7 @@ export class DetailFtpView implements OnInit, OnDestroy {
         this.stages = result.stages;
         this.exceptions = result.stages.filter(s => s.exception).map(s => s.exception);
         this.initTabs();
+        this.timelineOpened = this.tabs[this.selectedTabIndex]?.type === 'timeline';
       }
     });
   }

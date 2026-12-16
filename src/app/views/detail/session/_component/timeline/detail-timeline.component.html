@@ -1,5 +1,12 @@
-<jquery-timeline *ngIf="timelineConfig"
+<jquery-timeline *ngIf="dataArray.length; else emptyTpl"
                  [config]="timelineConfig"
                  [data]="dataArray"
                  (itemDoubleClick)="onItemDoubleClick($event)">
 </jquery-timeline>
+
+<ng-template #emptyTpl>
+  <div class="timeline-empty" [style.height]="timelineHeight">
+    <mat-icon class="material-symbols-outlined">timeline</mat-icon>
+    <span>Aucune donnée</span>
+  </div>
+</ng-template>

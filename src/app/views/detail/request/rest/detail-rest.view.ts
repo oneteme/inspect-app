@@ -5,7 +5,7 @@ import {SessionParentService} from "../../../../service/jquery/session-parent.se
 import {InstanceService} from "../../../../service/jquery/instance.service";
 import {RestRequestService} from "../../../../service/jquery/rest-request.service";
 import {EnvRouter} from "../../../../service/router.service";
-import {catchError, combineLatest, finalize, forkJoin, of, Subject, switchMap, takeUntil} from "rxjs";
+import {catchError, combineLatest, finalize, forkJoin, of, shareReplay, Subject, switchMap, takeUntil} from "rxjs";
 import {app} from "../../../../../environments/environment";
 import {RequestType} from "../../../../model/request.model";
 import {Utils} from "../../../../shared/util";
@@ -33,6 +33,15 @@ export class DetailRestView implements OnInit, OnDestroy {
   REQUEST_TYPE = Constants.REQUEST_MAPPING_TYPE;
   tabs: TabData[] = [];
   selectedTabIndex: number = 0;
+  /** La chronologie n'est montée qu'à sa première ouverture, puis masquée pour ne pas être reconstruite à chaque retour. */
+  timelineOpened = false;
+
+  selectTab(index: number) {
+    this.selectedTabIndex = index;
+    if (this.tabs[index]?.type === 'timeline') {
+      this.timelineOpened = true;
+    }
+  }
 
   request: RestRequest;
   stages: HttpRequestStage[];
@@ -102,18 +111,13 @@ export class DetailRestView implements OnInit, OnDestroy {
     this.parentLoading = true;
     this.sessionParent = null;
     this._sessionParentService.getSessionParent(RequestType.REST, this.params.idRest).pipe(takeUntil(this.$destroy), catchError(() => of(null)),finalize(()=>(this.parentLoading = false))).subscribe(d=>this.sessionParent = d);
-    forkJoin([
-      this._restRequestService.getRequestDetail(this.params.idRest),
-      this._restRequestService.getStages(this.params.idRest)
-    ]).pipe(
+    const request$ = this._restRequestService.getRequestDetail(this.params.idRest).pipe(shareReplay(1));
+    forkJoin({
+      request: request$,
+      stages: this._restRequestService.getStages(this.params.idRest),
+      instance: request$.pipe(switchMap(r => this._instanceService.getInstanceDetail(r.instanceId)))
+    }).pipe(
       takeUntil(this.$destroy),
-      switchMap(s => {
-        return forkJoin({
-          request: of(s[0]),
-          stages: of(s[1]),
-          instance: this._instanceService.getInstanceDetail(s[0].instanceId)
-        })
-      }),
       finalize(() => this.isLoading = false)
     ).subscribe({
       next: (result) => {
@@ -122,6 +126,7 @@ export class DetailRestView implements OnInit, OnDestroy {
         this.stages = result.stages;
         this.exceptions = result.request.bodyContent ? [{ message: result.request.bodyContent, type: null, cause: null, stackTraceRows: null }] : result.stages.filter(s => s.exception).map(s => s.exception);
         this.initTabs();
+        this.timelineOpened = this.tabs[this.selectedTabIndex]?.type === 'timeline';
       }
     });
   }
