@@ -1,6 +1,6 @@
 import {Component, Input} from "@angular/core";
 import {TableProvider} from "@oneteme/jquery-table";
-import {DEFAULT_TABLE_CONFIG} from "../../../../../shared/_component/table/table.config";
+import {DEFAULT_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
 
 
 

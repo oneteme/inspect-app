@@ -8,6 +8,18 @@ import {firstOrThrow, msToSeconds, parseJsonField} from "./request-detail";
 /** Colonnes de la page de détail d'une instance ; les alias donnent les clés du modèle `InstanceEnvironment`. */
 const INSTANCE_DETAIL_COLUMNS = 'id,type,start,end,app_name:name,version,address,os,re,user,collector,branch,hash,namespace,environement:env,resource,configuration,additionalProperties';
 
+/** Colonnes de base de la liste des instances. */
+const SUPERVISION_INSTANCE_LIST_COLUMNS = 'id,app_name:appName,type,start,end,version,branch,hash,collector,additionalProperties';
+
+/** Colonnes lazy de la liste : clé de table vers expression jquery. */
+const LAZY_SUPERVISION_INSTANCE_COLUMNS: Record<string, string> = {
+  address: 'address',
+  os: 'os',
+  re: 're',
+  user: 'user',
+  configuration: 'configuration'
+};
+
 export interface SupervisionInstancePeriod {
   id: string;
   version: string;
@@ -22,6 +34,7 @@ export interface SupervisionInstancePeriod {
   os: string;
   re: string;
   appName?: string;
+  type?: string;
   user?: string;
 }
 
@@ -49,6 +62,18 @@ export class InstanceService {
           additionalProperties: parseJsonField(row.additionalProperties)
         };
       })
+    );
+  }
+
+  getInstanceConfiguration(id: string): Observable<InspectCollectorConfiguration | null> {
+    return this.getInstance<any[]>({'id.eq': id, select: 'configuration'}).pipe(
+      map(rows => parseJsonField<InspectCollectorConfiguration>(rows?.[0]?.configuration) ?? null)
+    );
+  }
+
+  getInstanceResource(id: string): Observable<Record<string, unknown> | null> {
+    return this.getInstance<any[]>({'id.eq': id, select: 'resource'}).pipe(
+      map(rows => parseJsonField<Record<string, unknown>>(rows?.[0]?.resource) ?? null)
     );
   }
 
@@ -130,9 +155,10 @@ export class InstanceService {
     collector: string,
     configuration: InspectCollectorConfiguration,
     re:string,
+    type: string,
   }[]> {
     let args: any = {
-      'select': 'id,start,end,version,address,branch,hash,os,re,collector,configuration',
+      'select': 'id,type,start,end,version,address,branch,hash,os,re,collector,configuration',
       'namespace': filters.namespace,
       'app_name': filters.appName,
       'order': 'start.asc'
@@ -143,20 +169,25 @@ export class InstanceService {
     return this.getInstance<any>(args).pipe(map(res => res.map(r => ({...r, configuration: parseJsonField<InspectCollectorConfiguration>(r.configuration) ?? null}))));
   }
 
-  getSupervisionInstancesPeriodsByAppName(filters: {namespace: string, appName: string, address: string | undefined}): Observable<SupervisionInstancePeriod[]> {
+  /**
+   * Instances (toutes applications ou celles filtrées) qui chevauchent la période.
+   * Colonnes de base + colonnes lazy demandées (clés de la table des instances).
+   */
+  getSupervisionInstancesPeriods(filters: {namespace: string, start: Date, end: Date, appNames?: string[], type?: string}, lazyColumns: readonly string[] = []): Observable<SupervisionInstancePeriod[]> {
+    const criteria = `start.le(${filters.end.toISOString()}).and(end.ge(${filters.start.toISOString()}).or(end.isNull))`;
     const args: Record<string, string> = {
-      select: 'id,start,end,version,address,branch,hash,os,re,collector,configuration,additionalProperties',
+      select: [SUPERVISION_INSTANCE_LIST_COLUMNS, ...lazyColumns.map(c => LAZY_SUPERVISION_INSTANCE_COLUMNS[c])].join(','),
       namespace: filters.namespace,
-      app_name: filters.appName,
-      order: 'start.asc'
+      [criteria]: '',
+      order: 'app_name.asc,start.desc'
     };
-    if (filters.address) {
-      args.address = filters.address;
+    if (filters.appNames?.length) {
+      args['app_name.in'] = filters.appNames.join(',');
     }
-    return this.getInstance<(Omit<SupervisionInstancePeriod, 'configuration' | 'additionalProperties'> & {
-      configuration: unknown;
-      additionalProperties: unknown;
-    })[]>(args).pipe(map(rows => rows.map(row => ({
+    if (filters.type) {
+      args['type'] = filters.type;
+    }
+    return this.getInstance<any[]>(args).pipe(map(rows => rows.map(row => ({
       ...row,
       configuration: parseJsonField<InspectCollectorConfiguration>(row.configuration) ?? null,
       additionalProperties: parseJsonField<Record<string, unknown>>(row.additionalProperties) ?? null

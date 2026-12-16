@@ -166,8 +166,7 @@ export class DetailSessionMainView implements OnInit, OnDestroy {
         return {
             namespace: this.instance.namespace,
             start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(),
-            end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString(),
-            app_name: this.instance.name
+            end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()
         };
     }
 

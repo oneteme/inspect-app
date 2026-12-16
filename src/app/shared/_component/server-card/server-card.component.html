@@ -20,7 +20,7 @@
               <span class="date-day">{{ (_instance.instant * 1000) | date: 'dd/MM/yyyy' }}&nbsp;</span>
               <span class="date-time">{{ (_instance.instant * 1000) | date: 'HH:mm:ss' }}</span>
             </div>
-            <span (click)="navigateOnServerClick($event)" class="server-name">
+            <span (click)="navigate($event)" class="server-name">
               {{ _instance.name }}
             </span>
           </div>

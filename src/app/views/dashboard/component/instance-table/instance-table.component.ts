@@ -37,8 +37,7 @@ export class InstanceTableComponent {
         this.podsByApp = value || {};
     }
 
-    @Output() onNavigateSupervision = new EventEmitter<{event: MouseEvent, instanceId: string}>();
-    @Output() onNavigateDetail = new EventEmitter<{event: MouseEvent, instanceId: string}>();
+    @Output() onNavigateInstance = new EventEmitter<{event: MouseEvent, appName: string, instanceId: string}>();
 
     hoveredApp: string | null = null;
     pinnedApp: string | null = null;

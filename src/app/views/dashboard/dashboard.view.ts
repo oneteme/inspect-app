@@ -430,15 +430,9 @@ export class DashboardView implements OnInit, OnDestroy {
     }
   }
 
-  onNavigateSupervision(event: MouseEvent, instanceId: string) {
-    this._router.navigateOnClick(event, ['/supervision/server', instanceId], {
-      queryParams: this.buildQueryParams(this.params)
-    });
-  }
-
-  onNavigateDetail(event: MouseEvent, instanceId: string) {
-    this._router.navigateOnClick(event, ['/instance/detail', instanceId], {
-      queryParams: this.buildQueryParams(this.params)
+  onNavigateInstance(event: MouseEvent, appName: string, instanceId: string) {
+    this._router.navigateOnClick(event, ['/supervision', appName], {
+      queryParams: {instance: instanceId, ...this.buildQueryParams(this.params)}
     });
   }
 

@@ -1,21 +1,25 @@
-import {Component, inject, OnDestroy, OnInit} from "@angular/core";
-import {ActivatedRoute} from "@angular/router";
+import {Component, HostListener, inject, OnDestroy, OnInit} from "@angular/core";
+import {ActivatedRoute, NavigationEnd} from "@angular/router";
 import {DecimalPipe} from "@angular/common";
-import {combineLatest, debounceTime, EMPTY, finalize, Subject, switchMap, takeUntil} from "rxjs";
+import {distinctUntilChanged, filter, finalize, forkJoin, map, startWith, Subject, switchMap, takeUntil, of, catchError, Observable} from "rxjs";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {TraceService} from "../../service/trace.service";
-import {InstanceEnvironment} from "../../model/trace.model";
 import {MachineUsageService} from "../../service/jquery/resource-usage.service";
 import {ChartProvider, field} from "@oneteme/jquery-core";
-import {MatDialog} from "@angular/material/dialog";
 import {EnvRouter} from "../../service/router.service";
 import {InstanceService} from "../../service/jquery/instance.service";
-import {InstanceSelectorDialogComponent} from "./component/instance-selector-dialog/instance-selector-dialog.component";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {PageTitleService} from '../../service/page-title.service';
 import {getDefaultRelativePeriod, toDisplayedPeriodEnd, toPeriodEnd} from '../../shared/period-filter';
 import {IPeriod, IStep, IStepFrom} from '../../model/conf.model';
+import {InspectCollectorConfiguration, InstanceEnvironment, MachineResource} from "../../model/trace.model";
 import {convertScheduleInterval, shallowEqual} from "../../shared/util";
+import {app} from "../../../environments/environment";
+import {Constants} from "../constants";
+
+interface InstanceUsage {
+  detail: InstanceEnvironment | null;
+  usage: { date: number }[];
+}
 
 @Component({
   templateUrl: './supervision.view.html',
@@ -24,32 +28,44 @@ import {convertScheduleInterval, shallowEqual} from "../../shared/util";
 export class SupervisionView implements OnInit, OnDestroy {
   private readonly _router = inject(EnvRouter);
   private readonly _activatedRoute = inject(ActivatedRoute);
-  private readonly _traceService = inject(TraceService);
   private readonly _machineUsageService = inject(MachineUsageService);
   private readonly _instanceService = inject(InstanceService);
-  private readonly _dialog = inject(MatDialog);
   private readonly _decimalPipe = inject(DecimalPipe);
   private readonly _snackBar = inject(MatSnackBar);
   private readonly _pageTitleService = inject(PageTitleService);
   private readonly $destroy = new Subject<void>();
-  private readonly $requestCancel = new Subject<void>();
+  private readonly $loadCancel = new Subject<void>();
+  private readonly $timelineCancel = new Subject<void>();
 
   readonly formGroup = new FormGroup({
     range: new FormGroup({
       start: new FormControl<Date | null>(null, [Validators.required]),
       end: new FormControl<Date | null>(null, [Validators.required])
     }),
-    instance: new FormControl<{
-      id: string;
-      appName: string;
-      start: number;
-      end: number
-    } | null>(null, [Validators.required]),
-    server: new FormControl<string | null>(null)
+    app: new FormControl<string | null>(null, [Validators.required])
   });
+  appNames: string[] = [];
+  isLoadingApps = false;
+  private loadedNamespace: string | null = null;
+
+  private readonly _yFormatter = (v: number) => this._decimalPipe.transform(v);
+  /** Le tooltip reste dans son graphique : avec beaucoup d'instances, il ne doit pas agrandir la page. */
+  private readonly _tooltip = {confine: true, extraCssText: 'max-width:90%;max-height:100%;overflow:hidden;'};
+  /** Style des séries « maximum » : aire pointillée en dégradé. */
+  private readonly _maxSeriesStyle = {
+    lineStyle: {type: 'dashed'}, areaStyle: {
+      color: {
+        type: 'linear',
+        x: 0,
+        y: 0,
+        x2: 0,
+        y2: 1,
+        colorStops: [{offset: 0, color: '#feb019CC'}, {offset: 1, color: '#feb01911'}]
+      }
+    }
+  };
 
   readonly USAGE_RESOURCE_BY_PERIOD_LINE: ChartProvider<string, number> = {
-    height: 300,
     group: 'sync',
     groupSync: ['tooltip', 'datazoom'],
     stacked: false,
@@ -67,27 +83,16 @@ export class SupervisionView implements OnInit, OnDestroy {
     }, {data: {x: field('date'), y: field('usedHeap')}, name: 'Utilisée', color: '#008ffb'}],
     options: {
       animation: false,
+      tooltip: this._tooltip,
       dataZoom: [{type: 'inside', xAxisIndex: 0}],
       xAxis: {axisLabel: {hideOverlap: true}},
-      yAxis: {axisLabel: {formatter: (v: number) => this._decimalPipe.transform(v)}},
-      series: [{
-        lineStyle: {type: 'dashed'}, areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [{offset: 0, color: '#feb019CC'}, {offset: 1, color: '#feb01911'}]
-          }
-        }
-      }]
+      yAxis: {axisLabel: {formatter: this._yFormatter}},
+      series: [this._maxSeriesStyle]
     }
   };
   readonly USAGE_DISK_BY_PERIOD_LINE: ChartProvider<string, number> = {
     group: 'sync',
     groupSync: ['tooltip', 'datazoom'],
-    height: 300,
     stacked: false,
     ytitle: '',
     series: [{
@@ -99,31 +104,20 @@ export class SupervisionView implements OnInit, OnDestroy {
     }, {data: {x: field('date'), y: field('usedDiskSpace')}, name: 'Utilisée', color: '#008ffb'}],
     options: {
       animation: false,
+      tooltip: this._tooltip,
       dataZoom: [{type: 'inside', xAxisIndex: 0}],
       xAxis: {axisLabel: {hideOverlap: true}},
-      yAxis: {axisLabel: {formatter: (v: number) => this._decimalPipe.transform(v)}},
-      series: [{
-        lineStyle: {type: 'dashed'}, areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [{offset: 0, color: '#FEB019CC'}, {offset: 1, color: '#FEB01911'}]
-          }
-        }
-      }]
+      yAxis: {axisLabel: {formatter: this._yFormatter}},
+      series: [this._maxSeriesStyle]
     }
   };
   readonly USAGE_CPU_BY_PERIOD_LINE: ChartProvider<string, number> = {
     group: 'sync',
     groupSync: ['tooltip', 'datazoom'],
-    height: 300,
     stacked: false,
     series: [{data: {x: field('date'), y: field('cpuUsage')}, name: 'CPU utilisée', color: '#7c3aed'}],
     options: {
-      animation: false, dataZoom: [{type: 'inside', xAxisIndex: 0}], xAxis: {axisLabel: {hideOverlap: true}}, yAxis: {
+      animation: false, tooltip: this._tooltip, dataZoom: [{type: 'inside', xAxisIndex: 0}], xAxis: {axisLabel: {hideOverlap: true}}, yAxis: {
         min: 0, axisLabel: {formatter: (v: number) => `${this._decimalPipe.transform(v)} %`}
       }, legend: {show: true}
     }
@@ -131,7 +125,6 @@ export class SupervisionView implements OnInit, OnDestroy {
   readonly USAGE_THREADS_BY_PERIOD_LINE: ChartProvider<string, number> = {
     group: 'sync',
     groupSync: ['tooltip', 'datazoom'],
-    height: 300,
     stacked: false,
     series: [{
       data: {x: field('date'), y: field('nbActiveThread')},
@@ -140,280 +133,308 @@ export class SupervisionView implements OnInit, OnDestroy {
     }, {data: {x: field('date'), y: field('nbStartThread')}, name: 'Threads démons', color: '#ea580c'}],
     options: {
       animation: false,
+      tooltip: this._tooltip,
       dataZoom: [{type: 'inside', xAxisIndex: 0}],
       xAxis: {axisLabel: {hideOverlap: true}},
-      yAxis: {axisLabel: {formatter: (v: number) => this._decimalPipe.transform(v)}},
+      yAxis: {axisLabel: {formatter: this._yFormatter}},
       legend: {show: true}
     }
   };
-  servers: string[] = [];
-  instance: Partial<InstanceEnvironment> = {};
-  instances: { id: string, appName: string, start: number, end: number }[] = [];
-  usageResourceByPeriod: any[] = [];
-  params: Partial<{ instance: string, namespace: string, start: Date, end: Date }> = {};
 
+  usageResourceByPeriod: any[] = [];
+  /** Ressource (mémoire, disque, processeurs) de l'instance affichée, pour les badges des graphiques. */
+  chartResource: MachineResource | null = null;
+  timelineInstances: any[] = [];
+  isTimelineOpen = false;
+  /** La chronologie est créée à la première ouverture puis conservée, pour que la fermeture soit animée. */
+  isTimelineMounted = false;
+  private timelineKey: string | null = null;
+  activeCount = 0;
   isLoading = false;
-  isLoadingInstances = false;
-  reloadInstances = true;
+  params: Partial<{ app: string, instance: string, namespace: string, start: Date, end: Date }> = {};
   period: IPeriod | IStep | IStepFrom;
 
-  constructor() {
-    combineLatest([this._activatedRoute.params, this._activatedRoute.queryParams]).pipe(takeUntil(this.$destroy)).subscribe({
-      next: ([params, queryParams]: any) => {
-        this.params.instance = params.instance;
-        this.params.namespace = queryParams.namespace;
-
-        if (queryParams.start && queryParams.end) {
-          this.period = new IPeriod(new Date(queryParams.start), new Date(queryParams.end));
-        } else if (queryParams.step && queryParams.from) {
-          this.period = new IStepFrom(Number(queryParams.step), Number(queryParams.from));
-        } else if (queryParams.step) {
-          this.period = new IStep(Number(queryParams.step));
-        } else {
-          this.period = getDefaultRelativePeriod();
-        }
-
-        this.params.start = this.period.start;
-        this.params.end = this.period.end;
-
-        this.patchDateValue(this.params.start, toDisplayedPeriodEnd(this.params.end));
-
-        this.getInstances(this.params.start, this.params.end);
-        this.getInstance();
-      }
-    });
-  }
-
   ngOnInit() {
-    this.formGroup.controls.range.valueChanges.pipe(debounceTime(300), takeUntil(this.$destroy)).subscribe(() => {
-      const range = this.formGroup.controls.range;
-      const start = range.controls.start.value;
-      const end = range.controls.end.value;
-      if (range.valid && start && end && start <= end) {
-        this.getInstances(start, toPeriodEnd(end));
-      }
-    });
-    this._pageTitleService.set({
-      icon: 'browse_activity',
-      iconOutlined: true,
-      title: 'Supervision',
-      subtitle: 'Serveur'
-    });
+    this._router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => this._activatedRoute.snapshot),
+      distinctUntilChanged((previous, current) =>
+        shallowEqual(previous.params, current.params) && shallowEqual(previous.queryParams, current.queryParams)),
+      takeUntil(this.$destroy)
+    ).subscribe(() => this.loadRoute());
   }
 
   ngOnDestroy() {
-    this.$requestCancel.next();
-    this.$requestCancel.complete();
+    this.$loadCancel.next();
+    this.$loadCancel.complete();
     this.$destroy.next();
     this.$destroy.complete();
     this._pageTitleService.clear();
   }
 
-  getInstances(start: Date, end: Date,) {
-    this.instances = [];
-    this.servers = [];
-    this.isLoadingInstances = true;
-    this._instanceService.getInstancesByPeriod({namespace: this.params.namespace, start: start, end: end})
-        .pipe(finalize(() => this.isLoadingInstances = false))
-        .subscribe({
-          next: res => {
-            if (res.length) {
-              this.instances = res;
-              this.servers = [...new Set(this.instances.map(i => i.appName))];
-              let s = this.instances.find(i => i.id == this.params.instance);
-              if (s) {
-                this.patchInstanceValue(s)
-                this.patchServerValue(s.appName)
-              }
-            }
-          }
-        });
+  private loadRoute() {
+    const {params, queryParams} = this._activatedRoute.snapshot;
+    this.params.app = params.app;
+    this.params.namespace = queryParams.namespace || app.defaultNamespace;
+    this.params.instance = queryParams.instance || undefined;
+
+    if (queryParams.start && queryParams.end) {
+      this.period = new IPeriod(new Date(queryParams.start), new Date(queryParams.end));
+    } else if (queryParams.step && queryParams.from) {
+      this.period = new IStepFrom(Number(queryParams.step), Number(queryParams.from));
+    } else if (queryParams.step) {
+      this.period = new IStep(Number(queryParams.step));
+    } else {
+      this.period = getDefaultRelativePeriod();
+    }
+    this.params.start = this.period.start;
+    this.params.end = this.period.end;
+
+    this.formGroup.patchValue({
+      range: {start: this.params.start, end: toDisplayedPeriodEnd(this.params.end)},
+      app: this.params.app
+    }, {emitEvent: false});
+    if (this.loadedNamespace !== this.params.namespace) {
+      this.loadedNamespace = this.params.namespace;
+      this.loadApplications();
+    } else if (!this.appNames.includes(this.params.app)) {
+      this.appNames = [...this.appNames, this.params.app].sort();
+    }
+    this.updatePageTitle();
+    this.loadTimeline();
+    this.load();
   }
 
-  getInstance() {
-    this.$requestCancel.next();
-    this.isLoading = true;
-    this.instance = null;
-    this.usageResourceByPeriod = [];
-    this._traceService.getInstance(this.params.instance)
-        .pipe(switchMap(res => {
-          if (res?.namespace !== this.params.namespace) {
-            this._snackBar.open(`L'identifiant de cette instance ne correspond pas à l'environnement ${this.params.namespace}`, "Fermer", {
-              horizontalPosition: "center", verticalPosition: "top", duration: 5000
-            });
-            return EMPTY;
-          }
-          this.instance = res;
-          this.updatePageTitle();
-          if (!this.formGroup.controls.server.value) {
-            const instanceAsRow = {id: res.id, appName: res.name, start: res.instant, end: res.end};
-            if (!this.servers.includes(res.name)) {
-              this.servers = [...this.servers, res.name];
-            }
-            if (!this.instances.some(i => i.id === res.id)) {
-              this.instances = [...this.instances, instanceAsRow];
-            }
-            this.patchServerValue(res.name);
-            this.patchInstanceValue(instanceAsRow);
-          }
-          return this._machineUsageService.getResourceMachineByPeriod({
-            instance: this.params.instance,
-            start: this.params.start,
-            end: this.params.end
-          });
-        }), finalize(() => (this.isLoading = false)), takeUntil(this.$requestCancel), takeUntil(this.$destroy)).subscribe({
-      next: (usage) => {
-        this.usageResourceByPeriod = [];
-        if (usage?.length) {
-          const interval = convertScheduleInterval(this.instance.configuration.scheduling.interval);
-          const intervalMs = Number(interval) * 1000;
+  toggleTimeline() {
+    this.isTimelineOpen = !this.isTimelineOpen;
+    this.isTimelineMounted ||= this.isTimelineOpen;
+  }
 
-          if (!Number.isFinite(intervalMs) || intervalMs <= 0) {
-            throw new Error("L'intervalle de collecte doit être positif.");
-          }
+  /** Un clic en dehors du dock referme la chronologie (les menus et dialogues en overlay n'y comptent pas). */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    if (!this.isTimelineOpen) {
+      return;
+    }
+    const target = event.target as Element | null;
+    if (target?.isConnected && !target.closest('.timeline-dock, .cdk-overlay-container')) {
+      this.isTimelineOpen = false;
+    }
+  }
 
-          const addZeroPoints = (previousDate: number, endDate: number) => {
-            const firstMissingDate = previousDate + intervalMs;
-
-            if (endDate - previousDate <= intervalMs * 1.5) { //1.5 avoids errors and wrong charts
-              return;
-            }
-
-            const zeroPoint = (date: number) => ({
-              date: new Date(date),
-              maxHeap: 0,
-              diskTotalSpace: 0,
-              usedHeap: 0,
-              commitedHeap: 0,
-              usedDiskSpace: 0,
-              cpuUsage: 0,
-              nbActiveThread: 0,
-              nbStartThread: 0
-            });
-
-            this.usageResourceByPeriod.push(zeroPoint(firstMissingDate));
-
-            if (endDate - 1 > firstMissingDate) {
-              this.usageResourceByPeriod.push(zeroPoint(endDate - 1));
-            }
-          };
-
-          let previousDate: number | undefined;
-
-          for (const r of usage) {
-            const date = new Date(r.date);
-
-            if (previousDate !== undefined) {
-              addZeroPoints(previousDate, date.getTime());
-            }
-
-            this.usageResourceByPeriod.push({
-              ...r,
-              date,
-              maxHeap: this.instance.resource.maxHeap,
-              diskTotalSpace: this.instance.resource.diskTotalSpace
-            });
-
-            previousDate = date.getTime();
-          }
-
-          addZeroPoints(previousDate, Math.min(Date.now(), this.params.end.getTime()));
-        }
-        this.updatePageTitle();
-      }
+  /** Sélection depuis la chronologie : même navigation que depuis la liste, avec la période de l'instance. */
+  onTimelineInstanceSelected(instance: { id: string, start: number, end: number | null }) {
+    const period = new IPeriod(new Date(instance.start), new Date(instance.end ?? Date.now()));
+    this.isTimelineOpen = false;
+    this._router.navigate(['supervision', this.params.app], {
+      queryParams: {
+        instance: instance.id,
+        namespace: this.params.namespace,
+        ...period.buildParams(),
+        step: null,
+        from: null
+      },
+      queryParamsHandling: 'merge'
     });
   }
 
+  /**
+   * Historique des démarrages de l'application. Pour une application cliente, il est restreint à l'adresse
+   * de l'instance affichée, ou à celle de la plus récente sans `?instance=`.
+   */
+  private loadTimeline() {
+    const appKey = `${this.params.namespace}/${this.params.app}`;
+    const instanceId = this.params.instance;
+    const sameApp = appKey === this.timelineKey;
+    if (sameApp && (!instanceId || this.timelineInstances.some(i => i.id === instanceId))) {
+      return;
+    }
+    this.timelineKey = appKey;
+    this.timelineInstances = [];
+    this.$timelineCancel.next();
+
+    const detail$ = instanceId
+        ? this._instanceService.getInstanceDetail(instanceId).pipe(catchError(() => of(null)))
+        : of(null);
+    detail$.pipe(
+        switchMap(detail => this._instanceService.getInstancesPeriodsByAppName({
+          namespace: this.params.namespace,
+          appName: this.params.app,
+          address: detail?.type === 'CLIENT' ? detail.address : undefined
+        }).pipe(map(instances => {
+          if (detail || instances[instances.length - 1]?.type !== 'CLIENT') {
+            return instances;
+          }
+          const latestAddress = instances[instances.length - 1].address;
+          return instances.filter(i => i.address === latestAddress);
+        }))),
+        takeUntil(this.$destroy),
+        takeUntil(this.$timelineCancel)
+    ).subscribe({
+      next: instances => this.timelineInstances = instances,
+      error: () => this.notify("Impossible de charger la chronologie des instances.")
+    });
+  }
+
+  private loadApplications() {
+    this.appNames = [this.params.app];
+    this.isLoadingApps = true;
+    this._instanceService.getApplications(['SERVER', 'CLIENT'], this.params.namespace)
+        .pipe(finalize(() => this.isLoadingApps = false), takeUntil(this.$destroy))
+        .subscribe({
+          next: res => this.appNames = [...new Set([this.params.app, ...res.map(r => r.appName)])].sort(),
+          error: () => this.notify("Impossible de charger la liste des applications.")
+        });
+  }
+
+  private load() {
+    this.$loadCancel.next();
+    this.isLoading = true;
+    this.usageResourceByPeriod = [];
+    this.chartResource = null;
+    this.activeCount = 0;
+    this._instanceService.getSupervisionInstancesPeriods({
+      namespace: this.params.namespace,
+      start: this.params.start,
+      end: this.params.end,
+      appNames: [this.params.app]
+    }).pipe(
+      switchMap((instances): Observable<InstanceUsage | null> => {
+        this.activeCount = instances.length;
+        this.updatePageTitle();
+        const instanceId = this.params.instance ?? this.latestInstanceId(instances);
+        if (!instanceId) {
+          return of(null);
+        }
+        return forkJoin({
+          detail: this._instanceService.getInstanceDetail(instanceId).pipe(catchError(() => of(null))),
+          usage: this._machineUsageService.getResourceMachineByPeriod({
+            instance: instanceId,
+            start: this.params.start,
+            end: this.params.end
+          })
+        }).pipe(map(({detail, usage}) => ({detail, usage: usage ?? []})));
+      }),
+      finalize(() => this.isLoading = false),
+      takeUntil(this.$loadCancel),
+      takeUntil(this.$destroy)
+    ).subscribe({
+      next: result => {
+        if (!result) {
+          this.notify("Aucune instance active sur la période pour cette application.");
+          return;
+        }
+        this.chartResource = result.detail?.resource ?? null;
+        this.usageResourceByPeriod = this.buildUsageRows(result.detail, result.usage);
+      },
+      error: () => this.notify("Impossible de charger les données des instances.")
+    });
+  }
+
+  /** Instance la plus récente de la période : la liste n'est pas triée par date de début. */
+  private latestInstanceId(instances: { id: string, start: number }[]): string | undefined {
+    return instances.reduce<{ id: string, start: number } | undefined>(
+        (latest, instance) => !latest || instance.start > latest.start ? instance : latest, undefined)?.id;
+  }
+
+  /** Une ligne par point, triée par date. Les trous de collecte sont comblés par des zéros. */
+  private buildUsageRows(detail: InstanceEnvironment | null, usage: { date: number }[]): any[] {
+    const maxHeap = detail?.resource?.maxHeap ?? 0;
+    const diskTotalSpace = detail?.resource?.diskTotalSpace ?? 0;
+    const intervalMs = this.collectIntervalMs(detail);
+    const canFillGaps = Number.isFinite(intervalMs) && intervalMs > 0;
+    const rows: any[] = [];
+    const zeroRow = (time: number) => ({
+      date: new Date(time), maxHeap: 0, diskTotalSpace: 0,
+      usedHeap: 0, commitedHeap: 0, usedDiskSpace: 0, cpuUsage: 0, nbActiveThread: 0, nbStartThread: 0
+    });
+    const addZeroRows = (previousDate: number, endDate: number) => {
+      if (!canFillGaps || endDate - previousDate <= intervalMs * 1.5) { //1.5 avoids errors and wrong charts
+        return;
+      }
+      const firstMissingDate = previousDate + intervalMs;
+      rows.push(zeroRow(firstMissingDate));
+      if (endDate - 1 > firstMissingDate) {
+        rows.push(zeroRow(endDate - 1));
+      }
+    };
+
+    let previousDate: number | undefined;
+    for (const point of usage) {
+      const time = new Date(point.date).getTime();
+      if (previousDate !== undefined) {
+        addZeroRows(previousDate, time);
+      }
+      rows.push({...point, maxHeap, diskTotalSpace, date: new Date(time)});
+      previousDate = time;
+    }
+    if (previousDate !== undefined) {
+      const lastDate = detail?.end ? detail.end * 1000 : Date.now();
+      addZeroRows(previousDate, Math.min(lastDate, Date.now(), this.params.end.getTime()));
+    }
+
+    return rows.sort((a, b) => a.date.getTime() - b.date.getTime());
+  }
+
+  private collectIntervalMs(detail: InstanceEnvironment | null): number {
+    const interval = detail?.configuration?.scheduling?.interval;
+    if (interval == null) {
+      return NaN;
+    }
+    try {
+      return Number(convertScheduleInterval(interval)) * 1000;
+    } catch {
+      return NaN;
+    }
+  }
+
   private updatePageTitle() {
-    if (!this.instance) return;
+    const count = this.activeCount;
     this._pageTitleService.set({
-      icon: 'browse_activity', iconOutlined: true, title: this.instance.name, subtitle: 'Supervision • Serveur'
+      icon: Constants.MAPPING_TYPE['instances'].icon,
+      iconOutlined: true,
+      title: this.params.app,
+      subtitle: this.isLoading || !count
+          ? 'Instances actives sur la période'
+          : `${count} instance${count > 1 ? 's' : ''} active${count > 1 ? 's' : ''} sur la période`
+    });
+  }
+
+  private notify(message: string) {
+    this._snackBar.open(message, 'Fermer', {
+      horizontalPosition: 'center', verticalPosition: 'top', duration: 5000
     });
   }
 
   search() {
-    if (this.formGroup.valid) {
-      const {start, end} = this.formGroup.controls.range.getRawValue();
-      if (!this.isLoadedPeriod(start, end)) {
-        this.period = new IPeriod(start, toPeriodEnd(end));
-      }
-
-      const periodParams = this.period.buildParams();
-      const newQueryParams = {
-        namespace: this.params.namespace, app_name: this.formGroup.controls.server.value || null, ...periodParams
-      };
-      const newInstanceId = this.formGroup.controls.instance.value.id;
-      const currentInstanceId = this._activatedRoute.snapshot.params['instance'];
-      const instanceChanged = currentInstanceId !== newInstanceId;
-
-      if (instanceChanged || !shallowEqual(this._activatedRoute.snapshot.queryParams, newQueryParams)) {
-        // L'instance ou les params ont changé, naviguer (met à jour l'URL)
-        this._router.navigate(['supervision', 'server', newInstanceId], {
-          queryParams: newQueryParams
-        });
-      } else {
-        this.reloadInstances = false;
-        this.params.start = this.period.start;
-        this.params.end = this.period.end;
-        this.patchDateValue(this.params.start, toDisplayedPeriodEnd(this.params.end));
-        this.getInstances(this.params.start, this.params.end);
-        this.getInstance();
-      }
+    const range = this.formGroup.controls.range;
+    if (!range.valid) {
+      return;
     }
-  }
-
-  private isLoadedPeriod(start: Date, end: Date): boolean {
-    return start.getTime() === this.params.start.getTime() && end.getTime() === toDisplayedPeriodEnd(this.params.end).getTime();
-  }
-
-  patchDateValue(start: Date, end: Date) {
-    this.formGroup.patchValue({
-      range: {
-        start: start, end: end
-      }
-    }, {emitEvent: false});
-  }
-
-  patchInstanceValue(instance: { id: string, appName: string, start: number, end: number }) {
-    this.formGroup.patchValue({
-      instance: instance
-    }, {emitEvent: false});
-  }
-
-  patchServerValue(server: string) {
-    this.formGroup.patchValue({
-      server: server
-    }, {emitEvent: false});
-  }
-
-  openInstanceSelector() {
-    const dialogRef = this._dialog.open(InstanceSelectorDialogComponent, {
-      width: '500px', data: {
-        servers: this.servers,
-        instances: this.instances,
-        selectedServer: this.formGroup.controls.server.value,
-        selectedInstance: this.formGroup.controls.instance.value,
-        isLoadingInstances: this.isLoadingInstances
-      }
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.patchServerValue(result.server);
-        this.patchInstanceValue(result.instance);
-        this.search();
-      }
-    });
-  }
-
-  onServerChange() {
-    if (this.filtredInstances.length > 0) {
-      const lastInstance = this.filtredInstances.reduce((a, b) => (a.start > b.start ? a : b), this.filtredInstances[0]);
-      this.patchInstanceValue(lastInstance);
+    const {start, end} = range.getRawValue();
+    if (start.getTime() !== this.params.start.getTime()
+        || end.getTime() !== toDisplayedPeriodEnd(this.params.end).getTime()) {
+      this.period = new IPeriod(start, toPeriodEnd(end));
     }
-  }
+    const app = this.formGroup.controls.app.value ?? this.params.app;
+    const appChanged = app !== this.params.app;
+    const queryParams: Record<string, any> = {
+      ...this._activatedRoute.snapshot.queryParams,
+      namespace: this.params.namespace
+    };
+    for (const key of ['start', 'end', 'step', 'from']) {
+      delete queryParams[key];
+    }
+    if (appChanged) {
+      delete queryParams['instance'];
+    }
+    Object.assign(queryParams, this.period.buildParams());
 
-  get filtredInstances() {
-    return this.instances.filter(s => s.appName == this.formGroup.controls.server?.value);
+    if (!appChanged && shallowEqual(this._activatedRoute.snapshot.queryParams, queryParams)) {
+      this.loadRoute();
+    } else {
+      this._router.navigate(['supervision', app], {queryParams});
+    }
   }
 }
