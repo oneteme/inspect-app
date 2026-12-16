@@ -12,7 +12,6 @@
   <ng-template jqtCellDef="version" let-row>
     <app-version-badge
         [backgroundColor]="versionColor[row.version]"
-        [configuration]="row.configuration"
         [configLoader]="configLoader(row)"
         [collector]="row.collector"
         [name]="row.appName"

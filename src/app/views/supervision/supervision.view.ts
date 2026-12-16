@@ -11,7 +11,7 @@ import {MatSnackBar} from "@angular/material/snack-bar";
 import {PageTitleService} from '../../service/page-title.service';
 import {getDefaultRelativePeriod, toDisplayedPeriodEnd, toPeriodEnd} from '../../shared/period-filter';
 import {IPeriod, IStep, IStepFrom} from '../../model/conf.model';
-import {InspectCollectorConfiguration, InstanceEnvironment, MachineResource} from "../../model/trace.model";
+import {InstanceEnvironment, MachineResource} from "../../model/trace.model";
 import {convertScheduleInterval, shallowEqual} from "../../shared/util";
 import {app} from "../../../environments/environment";
 import {Constants} from "../constants";

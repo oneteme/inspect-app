@@ -16,8 +16,7 @@ const LAZY_SUPERVISION_INSTANCE_COLUMNS: Record<string, string> = {
   address: 'address',
   os: 'os',
   re: 're',
-  user: 'user',
-  configuration: 'configuration'
+  user: 'user'
 };
 
 export interface SupervisionInstancePeriod {
@@ -29,7 +28,6 @@ export interface SupervisionInstancePeriod {
   start: number;
   end: number | null;
   collector: string;
-  configuration: InspectCollectorConfiguration | null;
   additionalProperties: Record<string, unknown> | null;
   os: string;
   re: string;
@@ -153,12 +151,11 @@ export class InstanceService {
     start: number,
     end: number,
     collector: string,
-    configuration: InspectCollectorConfiguration,
     re:string,
     type: string,
   }[]> {
     let args: any = {
-      'select': 'id,type,start,end,version,address,branch,hash,os,re,collector,configuration',
+      'select': 'id,type,start,end,version,address,branch,hash,os,re,collector',
       'namespace': filters.namespace,
       'app_name': filters.appName,
       'order': 'start.asc'
@@ -166,7 +163,7 @@ export class InstanceService {
     if(filters.address){
       args['address']= filters.address;
     }
-    return this.getInstance<any>(args).pipe(map(res => res.map(r => ({...r, configuration: parseJsonField<InspectCollectorConfiguration>(r.configuration) ?? null}))));
+    return this.getInstance(args);
   }
 
   /**
@@ -189,7 +186,6 @@ export class InstanceService {
     }
     return this.getInstance<any[]>(args).pipe(map(rows => rows.map(row => ({
       ...row,
-      configuration: parseJsonField<InspectCollectorConfiguration>(row.configuration) ?? null,
       additionalProperties: parseJsonField<Record<string, unknown>>(row.additionalProperties) ?? null
     }))));
   }
