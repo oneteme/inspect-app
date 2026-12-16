@@ -27,6 +27,8 @@
   <ng-template jqtCellDef="additionalProperties" let-row>
     <button *ngIf="row.additionalProperties" mat-icon-button type="button"
             matTooltip="Voir l'environnement / la configuration" aria-label="Voir l'environnement / la configuration"
+            data-inspect-location="Instances" data-inspect-scope="Tableau des instances"
+            data-inspect-track="Environnement / Configuration"
             (click)="openAdditionalProperties($event, row)">
       <mat-icon class="material-symbols-outlined">devices</mat-icon>
     </button>
