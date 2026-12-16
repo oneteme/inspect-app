@@ -80,12 +80,12 @@
                     </span>
                   </div>
               </div>
-              <div (click)="openModal(_instance.type)"
+              <button (click)="openModal(_instance.type)"
                    [matTooltip]="isInstanceServer(_instance.type) ?  'Détails Instance' : 'Détails Poste'"
                    class="browser-icon-btn">
                   <mat-icon class="material-symbols-outlined">{{ _instance.type === 'CLIENT' ? 'devices' : 'data_table' }}
                   </mat-icon>
-              </div>
+              </button>
           </div>
       </div>
     </div>
