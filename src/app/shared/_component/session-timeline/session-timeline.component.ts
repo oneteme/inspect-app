@@ -1,16 +1,11 @@
 import {Component, inject, Input, OnDestroy} from '@angular/core';
 import {finalize, Subject, takeUntil} from 'rxjs';
-import {ExceptionInfo, SessionEvent} from '../../../model/trace.model';
+import {ExceptionInfo, SessionEvent, TimelineItem} from '../../../model/trace.model';
 import {MatDialog} from '@angular/material/dialog';
 import {StacktraceDialogComponent} from '../exception-display/stacktrace-dialog/stacktrace-dialog.component';
 import {ExceptionService} from "../../../service/jquery/exception.service";
 import {formatDuration} from "../../pipe/duration.pipe";
-
-interface TimelineItem {
-    kind: 'event' | 'exception';
-    event?: SessionEvent;
-    exception?: ExceptionInfo;
-}
+import {normalizeTimestamp} from "../../util";
 
 @Component({
     selector: 'session-timeline',
@@ -23,6 +18,7 @@ export class SessionTimelineComponent implements OnDestroy {
     copiedItem: TimelineItem | null = null;
     copyFeedback = '';
     copySucceeded = false;
+    private readonly expandedEventMessages = new Set<TimelineItem>();
     private readonly expandedExceptionMessages = new Set<TimelineItem>();
     private readonly exceptionMessageLengthThreshold = 120;
     private readonly _destroy$ = new Subject<void>();
@@ -86,26 +82,18 @@ export class SessionTimelineComponent implements OnDestroy {
         if (item.kind === 'event') {
             return item.event?.instant ?? null;
         }
-
         const offset = item.exception?.offset;
         if (offset === undefined) {
             return null;
         }
-
-        return this.normalizeTimestamp(offset);
+        return normalizeTimestamp(offset);
     }
 
     getExceptionTimestamp(exception: ExceptionInfo): number | null {
         if (exception.offset === undefined) {
             return null;
         }
-
-        return this.normalizeTimestamp(exception.offset);
-    }
-
-    private normalizeTimestamp(timestamp: number): number {
-        // Les événements utilisent des secondes ; l'API peut fournir l'offset en ms.
-        return Math.abs(timestamp) >= 100000000000 ? timestamp / 1000 : timestamp;
+        return normalizeTimestamp(exception.offset);
     }
 
     getItemCategory(item: TimelineItem): 'page' | 'user' | 'status' | 'exception' | 'unknown' {
@@ -136,23 +124,34 @@ export class SessionTimelineComponent implements OnDestroy {
             .join(' : ');
     }
 
-    hasLongExceptionMessage(item: TimelineItem): boolean {
-        return (item.exception?.message?.length ?? 0) > this.exceptionMessageLengthThreshold;
+    hasLongMessage(item: TimelineItem, isException: boolean): boolean {
+        if (isException) {
+            return (item.exception?.message?.length ?? 0) > this.exceptionMessageLengthThreshold;
+        }
+        return (item.event?.value?.length ?? 0) > this.exceptionMessageLengthThreshold;
     }
 
-    isExceptionMessageExpanded(item: TimelineItem): boolean {
-        return this.expandedExceptionMessages.has(item);
+    isMessageExpanded(item: TimelineItem, isException: boolean): boolean {
+        return isException ? this.expandedExceptionMessages.has(item) : this.expandedEventMessages.has(item);
     }
 
-    isExceptionMessageCollapsed(item: TimelineItem): boolean {
-        return this.hasLongExceptionMessage(item) && !this.isExceptionMessageExpanded(item);
+    isMessageCollapsed(item: TimelineItem, isException: boolean): boolean {
+        return this.hasLongMessage(item, isException) && !this.isMessageExpanded(item, isException);
     }
 
-    toggleExceptionMessage(item: TimelineItem): void {
-        if (this.isExceptionMessageExpanded(item)) {
-            this.expandedExceptionMessages.delete(item);
+    toggleMessage(item: TimelineItem, isException: boolean): void {
+        if (this.isMessageExpanded(item, isException)) {
+            if (isException) {
+                this.expandedExceptionMessages.delete(item);
+            } else {
+                this.expandedEventMessages.delete(item);
+            }
         } else {
-            this.expandedExceptionMessages.add(item);
+            if (isException) {
+                this.expandedExceptionMessages.add(item);
+            } else {
+                this.expandedEventMessages.add(item);
+            }
         }
     }
 

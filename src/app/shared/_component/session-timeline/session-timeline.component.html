@@ -23,11 +23,19 @@
                     <span class="event-main-line">
                         <strong *ngIf="getItemCategory(item) !== 'status'" class="event-label">{{getItemLabel(item)}}</strong>
                         <ng-container *ngIf="item.kind === 'event'; else exceptionSentence">
-                            <span *ngIf="item.event?.value">
+                            <span *ngIf="item.event?.value"
+                                  class="event-message"
+                                  [class.collapsed]="isMessageCollapsed(item, false)">
                                 <ng-container *ngIf="getItemCategory(item) !== 'status'"> : </ng-container>
-                                « {{item.event?.value}} »
+                                {{item.event?.value}}
                             </span>
-                            <span *ngIf="item.event?.location" class="event-location"> {{item.event?.location}}</span>
+                            <button *ngIf="hasLongMessage(item, false)"
+                                    class="event-toggle"
+                                    (click)="$event.stopPropagation(); toggleMessage(item, false)"
+                                    (keydown)="$event.stopPropagation()"
+                                    [attr.aria-expanded]="isMessageExpanded(item, false)">
+                                {{isMessageExpanded(item, false) ? 'Voir moins' : 'Voir plus'}}
+                            </button>
                         </ng-container>
                         <ng-template #exceptionSentence>
                             <span *ngIf="item.exception?.type || item.exception?.message"
@@ -44,17 +52,16 @@
                                         <span>Stacktrace</span>
                                       </button>
                                     </span>
-                                  <span
-                                          class="exception-message"
-                                          [class.collapsed]="isExceptionMessageCollapsed(item)">
-                                            « {{ item.exception?.message ?? '' }} »
+                                  <span class="exception-message"
+                                        [class.collapsed]="isMessageCollapsed(item, true)">
+                                        {{ item.exception?.message ?? '' }}
                                   </span>
-                                    <button *ngIf="hasLongExceptionMessage(item)"
+                                    <button *ngIf="hasLongMessage(item, true)"
                                             class="exception-toggle"
-                                            (click)="$event.stopPropagation(); toggleExceptionMessage(item)"
+                                            (click)="$event.stopPropagation(); toggleMessage(item, true)"
                                             (keydown)="$event.stopPropagation()"
-                                            [attr.aria-expanded]="isExceptionMessageExpanded(item)">
-                                        {{isExceptionMessageExpanded(item) ? 'Voir moins' : 'Voir plus'}}
+                                            [attr.aria-expanded]="isMessageExpanded(item, true)">
+                                        {{isMessageExpanded(item, true) ? 'Voir moins' : 'Voir plus'}}
                                     </button>
                                 </span>
                             </span>

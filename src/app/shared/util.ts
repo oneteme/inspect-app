@@ -556,3 +556,8 @@ export function convertScheduleInterval(interval: number | string): string {
 
     return String(match[1] ? -seconds : seconds);
 }
+
+export function normalizeTimestamp(timestamp: number): number {
+    // Les événements utilisent des secondes ; l'API peut fournir l'offset en ms.
+    return Math.abs(timestamp) >= 100000000000 ? timestamp / 1000 : timestamp;
+}
