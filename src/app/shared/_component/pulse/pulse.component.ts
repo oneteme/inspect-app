@@ -15,7 +15,6 @@ const PULSE_CONTAINER_HEIGHT = 'calc(65vh - 93px)';
 
 type PulseRow = (RestSession & { typeTimeline: 'rest' }) | (MainSession & { typeTimeline: 'main' });
 
-/** Attribut proposé dans « Champs », « Grouper par » et « Filtrer par », dans le même ordre que la timeline request. */
 interface PulseAttribute {
   key: string;
   label: string;
@@ -95,9 +94,7 @@ export class PulseComponent implements OnDestroy {
 
   private buildConfig(): TimelineProvider<PulseRow> {
     const attributes = this.buildAttributes();
-    // La lib affiche le champ visible sur les barres : sans serveur, on prend le type plutôt que le thread.
     const defaultField = attributes.some(a => a.key === 'serverName') ? 'serverName' : 'type';
-    // Un groupe par défaut absent de la liste ne regroupe rien : on retombe sur le type si aucune ligne n'a de thread.
     const defaultGroupBy = attributes.some(a => a.key === 'thread') ? 'thread' : 'type';
     return {
       height: this.timelineHeight,
@@ -136,14 +133,12 @@ export class PulseComponent implements OnDestroy {
         verticalScroll: true,
         zoomKey: 'ctrlKey',
         zoomMax: 60 * 60 * 1000,
-        // Pas de min/max : ils bloquent le déplacement horizontal et coupent les libellés en bordure de plage.
         start: this.params.start,
         end: this.params.end
       }
     };
   }
 
-  /** Seuls les attributs qui ont une valeur dans au moins une ligne sont retenus. */
   private buildAttributes(): PulseAttribute[] {
     const attributes: PulseAttribute[] = [
       {key: 'serverName', label: 'Serveur', icon: 'dns', value: (r: PulseRow) => r.typeTimeline === 'rest' ? r.host : undefined},
