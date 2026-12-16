@@ -78,6 +78,14 @@
   min-height: 26px;
 }
 
+.selected-instance {
+  code {
+    font-size: 10px;
+    color: #475569;
+    margin-left: 12px;
+  }
+}
+
 .server-version-row {
   display: flex;
   align-items: center;
@@ -207,16 +215,56 @@
 .server-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5em;
-  padding: 0 16px;
+  min-width: 0;
   height: 40px;
+  padding: 0 10px;
   flex-shrink: 0;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
-  background: #f8fafc;
-  flex-wrap: wrap;
+
+  .footer-section {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  > .footer-section,
+  > .footer-section > .footer-section {
+    flex: 1;
+  }
+
+  > .footer-section > .meta-chip,
+  .browser-icon-btn {
+    flex-shrink: 0;
+  }
 }
 
+.selected-instance-footer {
+  flex: 1;
+  min-width: 0;
+
+  .selected-instance-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .meta-chip,
+  app-branch-chip {
+    flex-shrink: 0;
+  }
+
+  .meta-chip {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .meta-icon {
+    flex-shrink: 0;
+  }
+}
 
 .browser-icon-btn {
   display: inline-flex;
