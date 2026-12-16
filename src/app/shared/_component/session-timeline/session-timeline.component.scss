@@ -248,6 +248,44 @@
   }
 }
 
+.event-message {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  &.collapsed {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.event-toggle {
+  align-self: center;
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: #334155;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1464dc;
+    outline-offset: 2px;
+  }
+}
+
 .exception-bar {
   display: flex;
   align-items: center;

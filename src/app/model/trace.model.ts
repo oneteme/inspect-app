@@ -237,3 +237,9 @@ export interface BrowserConfigDto {
   userTheme: string;
   instanceId: string;
 }
+
+export interface TimelineItem {
+  kind: 'event' | 'exception';
+  event?: SessionEvent;
+  exception?: ExceptionInfo;
+}

@@ -2,20 +2,23 @@ import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core"
 import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
 import {EVENT_USER, getEventIcon} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
-import {InstanceEnvironment} from "../../../../../model/trace.model";
+import {ExceptionInfo, InstanceEnvironment} from "../../../../../model/trace.model";
 import {EnvRouter} from "../../../../../service/router.service";
+import {normalizeTimestamp} from "../../../../../shared/util";
 
 const ONE_HOUR_MS = 3600000;
 
 /** Hauteur fixe : la fenêtre moins l'en-tête de la page (207px), la barre d'outils de la timeline (42px) et une marge basse (8px). */
 const TIMELINE_HEIGHT = 'calc(100vh - 257px)';
 
-/** Attribut affiché dans « Champs », « Grouper par » et « Filtrer par » : la même valeur sert aux trois. */
+/** Attribut affiché dans « Champs », « Grouper par » et « Filtrer par ». */
 interface OrganizerAttribute {
     key: string;
     label: string;
     icon: string;
     value: (r: any) => string | undefined;
+    group: (r: any) => string | undefined;
+    groupLabel?: (v: unknown) => string;
 }
 
 const SEARCH_FIELDS = [
@@ -30,7 +33,8 @@ const LEGEND_ENTRIES = [
     {key: 'ldap', label: 'LDAP'},
     {key: 'jdbc', label: 'JDBC'},
     {key: 'local', label: 'LOCAL'},
-    {key: 'event', label: 'EVENT'}
+    {key: 'event', label: 'EVENT'},
+    {key: 'exception', label: 'EXCEPTION'}
 ];
 
 const HTML_ESCAPES: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
@@ -65,6 +69,7 @@ export class DetailTimelineComponent implements OnChanges {
         this.isWebApp = this.request['type'] === 'VIEW';
         const rows: any[] = [
             ...(this.request.sessionEvents ?? []).map(r => ({...r, start: r.instant, name: r.value, nodeName: r.location, threadName: r.scope, typeTimeline: 'event'})),
+            ...(this.request.exceptions ?? []).map(r => ({...r, start: normalizeTimestamp(r.offset), type: r.type, name: r.message, typeTimeline: 'exception'})),
             ...(this.request.restRequests ?? []).map(r => ({...r, typeTimeline: 'rest'})),
             ...(this.request.ftpRequests ?? []).map(r => ({...r, typeTimeline: 'ftp'})),
             ...(this.request.mailRequests ?? []).map(r => ({...r, typeTimeline: 'smtp'})),
@@ -116,8 +121,21 @@ export class DetailTimelineComponent implements OnChanges {
             },
             organizer: {
                 enabled: true,
-                fields: attributes.map((a, i) => ({key: a.key, label: a.label, icon: a.icon, target: 'label', value: (r: any) => a.value(r) ?? (this.isRequestRow(r) ? 'N/A' : undefined), visible: i === 0})),
-                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.value})),
+                fields: attributes.map((a, i) => ({
+                    key: a.key,
+                    label: a.label,
+                    icon: a.icon,
+                    target: 'label',
+                    value: (r: any) => {
+                        if (r.typeTimeline === 'exception') {
+                            return undefined;
+                        }
+
+                        return a.value(r) ?? (this.isRequestRow(r) ? 'N/A' : undefined);
+                    },
+                    visible: i === 0
+                })),
+                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
                 // La clé « type » remplace le filtre de la légende, à cette position.
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
                 defaultGroupBy: this.isWebApp ? 'type' : 'thread'
@@ -142,20 +160,22 @@ export class DetailTimelineComponent implements OnChanges {
     /** Attributs communs aux champs, aux groupes et aux filtres, dans le même ordre. Seuls ceux qui ont une valeur dans au moins une ligne sont retenus. */
     private buildAttributes(): OrganizerAttribute[] {
         const attributes: OrganizerAttribute[] = [
-            {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r)},
-            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r)},
-            {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r)}
+            {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r), group: (r: any) => this.getServerGroup(r)},
+            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r)},
+            {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r), group: (r: any) => this.getTypeGroup(r), groupLabel: (v: unknown) => String(v).toUpperCase()}
         ];
         return attributes.filter(a => this.dataArray.some(r => a.value(r)));
     }
 
     private isRequestRow(row: any): boolean {
-        return row.typeTimeline !== 'event' && row.typeTimeline !== 'session-stage';
+        return row.typeTimeline !== 'event'
+            && row.typeTimeline !== 'exception'
+            && row.typeTimeline !== 'session-stage';
     }
 
     private getType(r: any): 'background' | 'point' | 'range' {
         if (r.typeTimeline === 'session-stage') return 'background';
-        if (r.typeTimeline === 'event' || (r.end != null && r.end === r.start)) return 'point';
+        if (r.typeTimeline === 'event' || r.typeTimeline === 'exception' || (r.end != null && r.end === r.start)) return 'point';
         return 'range';
     }
 
@@ -165,6 +185,9 @@ export class DetailTimelineComponent implements OnChanges {
         }
         if (r.typeTimeline === 'event') {
             return 'event level-icon';
+        }
+        if (r.typeTimeline === 'exception') {
+            return 'exception level-icon';
         }
         return this.isRequestRow(r) && this.getType(r) === 'range'
             ? `${r.typeTimeline} ${this.getErrorClassName(r)}`.trim()
@@ -177,6 +200,8 @@ export class DetailTimelineComponent implements OnChanges {
                 return '';
             case 'event':
                 return this.buildActionContent(r);
+            case 'exception':
+                return this.buildExceptionContent(r);
             case 'jdbc':
                 return r.schema || r.name || 'N/A';
             case 'local':
@@ -209,6 +234,11 @@ export class DetailTimelineComponent implements OnChanges {
         if (r.typeTimeline === 'event') {
             return `${formatTimelineTime(r.start * 1000)}<br><h4>${this.escapeHtml(this.getEventText(r))}</h4>`;
         }
+
+        if (r.typeTimeline === 'exception') {
+            return `${formatTimelineTime(r.start * 1000)}<br><h4>${this.escapeHtml(this.getExceptionText(r))}</h4>`;
+        }
+
         const time = r.end
             ? formatTimelineRange(r.start * 1000, r.end * 1000)
             : `${formatTimelineTime(r.start * 1000)} - En cours...`;
@@ -221,23 +251,46 @@ export class DetailTimelineComponent implements OnChanges {
         return c.name ? `${label}:"${c.name}"${suffix}` : `${label}${suffix}`;
     }
 
+    private getExceptionText(exception: ExceptionInfo): string {
+        return [exception.type, exception.message].filter(Boolean).join(': ');
+    }
+
     private escapeHtml(value: unknown): string {
         return String(value ?? '').replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
     }
 
     private getThread(r: any): string | undefined {
-        if (r.typeTimeline === 'session-stage') return undefined;
         return r.threadName || r.thread || this.request.threadName;
     }
 
-    /** Type affiché (REST, JDBC, EVENT…) ; les étapes de session n'ont pas de type. */
+    private getServer(r: any): string | undefined {
+        return r.nodeName || r.location || r.host;
+    }
+
+    /** Type de la requête (REST, JDBC…) ; les événements et les étapes n'ont pas de type affiché. */
     private getTypeField(r: any): string | undefined {
-        return r.typeTimeline === 'session-stage' ? undefined : r.typeTimeline.toUpperCase();
+        return this.isRequestRow(r) ? r.typeTimeline : undefined;
+    }
+
+    private getThreadGroup(r: any): string | undefined {
+        if (r.typeTimeline === 'session-stage') return undefined;
+        return this.isWebApp ? this.instance.re : this.getThread(r);
+    }
+
+    private getServerGroup(r: any): string | undefined {
+        if (r.typeTimeline === 'session-stage') return undefined;
+        return this.getServer(r);
+    }
+
+    private getTypeGroup(r: any): string | undefined {
+        return r.typeTimeline === 'session-stage' ? undefined : r.typeTimeline;
     }
 
     /** Serveur (host) pour les appels réseau, schéma ou nom pour JDBC, nom pour LOCAL. Les événements n'ont pas de valeur ici : leur icône est conservée. */
     private getServerOrName(r: any): string | undefined {
         switch (r.typeTimeline) {
+            case 'exception':
+                return r.type || undefined;
             case 'rest':
             case 'ftp':
             case 'smtp':
@@ -272,6 +325,20 @@ export class DetailTimelineComponent implements OnChanges {
         icon.style.lineHeight = '1';
         icon.style.color = conf?.color ?? '#1769aa';
 
+        return icon;
+    }
+
+    buildExceptionContent(c: any): HTMLElement {
+        const conf = this.LEVEL_ICONS[(c.type ?? '').toLowerCase()];
+        const icon = document.createElement('span');
+        icon.textContent = 'error';
+        icon.style.display = 'inline-flex';
+        icon.style.alignItems = 'center';
+        icon.style.fontFamily = "'Material Symbols Outlined'";
+        icon.style.fontVariationSettings = "'FILL' 1, 'wght' 600";
+        icon.style.fontSize = '20px';
+        icon.style.lineHeight = '1';
+        icon.style.color = conf?.color ?? '#FF0000';
         return icon;
     }
 }
