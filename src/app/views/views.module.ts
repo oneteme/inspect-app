@@ -33,17 +33,15 @@ import {RequestTimelineComponent} from "./detail/request/_component/timeline/req
 import {DetailRequestView} from "./detail/request/detail-request.view";
 import {DetailRestView} from "./detail/request/rest/detail-rest.view";
 import {MailTableComponent} from "./detail/request/smtp/_component/mail-table/mail-table.component";
-import {InstanceSelectorDialogComponent} from "./supervision/component/instance-selector-dialog/instance-selector-dialog.component";
+import {InstancesView} from "./instances/instances.view";
 import {SupervisionView} from "./supervision/supervision.view";
-import {SupervisionView as s } from "./supervision2/supervision.view";
+import {InstancesTableComponent} from "./instances/component/instances-table/instances-table.component";
+import {InstancesTimelineComponent} from "./supervision/component/instances-timeline/instances-timeline.component";
 import {DiagnosticView} from "./diagnostic/diagnostic.view";
 import {DatabaseInfoDialogComponent} from "./diagnostic/component/database-info-dialog/database-info-dialog.component";
-import {InstanceComponent} from './detail/instance/instance.component';
-import {ParameterTableComponent} from "./detail/instance/_component/parameter-table/parameter-table.component";
-import {AdditionalPropertiesDialogComponent} from "./supervision2/component/additional-properties-dialog/additional-properties-dialog.component";
-import {SupervisionInstanceTableComponent} from "./supervision2/component/instance-table/instance-table.component";
+import {ParameterTableComponent} from "./instances/component/parameter-table/parameter-table.component";
+import {AdditionalPropertiesDialogComponent} from "./instances/component/additional-properties-dialog/additional-properties-dialog.component";
 import {InstanceTableComponent as DashboardInstanceTableComponent} from './dashboard/component/instance-table/instance-table.component';
-import {InstanceTableComponent as DetailInstanceTableComponent} from './detail/instance/_component/instance-table/instance-table.component';
 import {DetailViewComponent} from './dashboard/component/detail-view/detail-view.component';
 import {RequestKpiView} from "./kpi/request/request-kpi.view";
 import {RestComponent as RequestRestComponent} from "./kpi/request/rest/rest.component";
@@ -109,15 +107,14 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     CompactNumberPipe,
     SearchRequestView,
     MailTableComponent,
-    InstanceSelectorDialogComponent,
-    SupervisionView,
     DiagnosticView,
-    InstanceComponent,
     DashboardInstanceTableComponent,
-    DetailInstanceTableComponent,
     ParameterTableComponent,
     AdditionalPropertiesDialogComponent,
-    SupervisionInstanceTableComponent,
+    InstancesView,
+    SupervisionView,
+    InstancesTableComponent,
+    InstancesTimelineComponent,
     DatabaseInfoDialogComponent,
     BrowserConfigModalComponent,
     DashboardView,
@@ -141,8 +138,7 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     DependentChartComponent,
     MediaTypeChartComponent,
     CompareView,
-    AnalyticsView,
-    s
+    AnalyticsView
   ]
 })
 export class ViewsModule { }

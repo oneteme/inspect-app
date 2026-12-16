@@ -1,4 +1,4 @@
-<jquery-table class="flex-table" [config]="tableConfig" [data]="_requests">
+<jquery-table class="flex-table" [config]="tableConfig" [data]="_requests" [isLoading]="isLoading">
   <ng-template jqtCellDef="duration" let-row>
     <div *ngIf="!row.end" style="display: flex; align-items: center; gap: 6px;">
       <mat-spinner [diameter]="14"></mat-spinner>
@@ -12,7 +12,7 @@
   <ng-template jqtCellDef="version" let-row>
     <app-version-badge
         [backgroundColor]="versionColor[row.version]"
-        [configuration]="row.configuration"
+        [configLoader]="configLoader(row)"
         [collector]="row.collector"
         [name]="row.appName"
         [version]="row.version" />
@@ -26,13 +26,16 @@
 
   <ng-template jqtCellDef="additionalProperties" let-row>
     <button *ngIf="row.additionalProperties" mat-icon-button type="button"
-            matTooltip="Voir l'environnement" aria-label="Voir l'environnement"
+            matTooltip="Voir l'environnement / la configuration" aria-label="Voir l'environnement / la configuration"
+            data-inspect-location="Instances" data-inspect-scope="Tableau des instances"
+            data-inspect-track="Environnement / Configuration"
             (click)="openAdditionalProperties($event, row)">
-      <mat-icon>open_in_new</mat-icon>
+      <mat-icon class="material-symbols-outlined">devices</mat-icon>
     </button>
   </ng-template>
 
   <ng-template jqtCellDef="branch" let-row>
-    <app-branch-chip [branch]="row.branch" [hash]="row.hash"/>
+    <app-branch-chip *ngIf="row.branch; else noBranch" [branch]="row.branch" [hash]="row.hash"/>
+    <ng-template #noBranch><span class="no-branch" matTooltip="Aucune branche renseignée">—</span></ng-template>
   </ng-template>
 </jquery-table>

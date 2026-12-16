@@ -4,6 +4,7 @@ import {TableProvider} from '@oneteme/jquery-table';
 import {INSTANCE_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
 import {groupByColor} from "../../../../shared/util";
 import {PodStatus} from "../../dashboard.view";
+import {Constants} from "../../../constants";
 
 @Component({
     selector: 'dashboard-instance-table',
@@ -21,6 +22,7 @@ export class InstanceTableComponent {
     _rows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[] = [];
     versionColor: any = {};
     today = new Date();
+    readonly trackLocation = Constants.MAPPING_TYPE['deploiment'].title + ' • ' + Constants.MAPPING_TYPE['dashboard'].title;
 
     private podsByApp: {[app: string]: {id: string, status: PodStatus}[]} = {};
     loadConfiguration = (appName: string) => this._instanceService.getLastServerConfiguration(this.namespace, appName);
@@ -37,8 +39,7 @@ export class InstanceTableComponent {
         this.podsByApp = value || {};
     }
 
-    @Output() onNavigateSupervision = new EventEmitter<{event: MouseEvent, instanceId: string}>();
-    @Output() onNavigateDetail = new EventEmitter<{event: MouseEvent, instanceId: string}>();
+    @Output() onNavigateInstance = new EventEmitter<{event: MouseEvent, appName: string, instanceId: string}>();
 
     hoveredApp: string | null = null;
     pinnedApp: string | null = null;

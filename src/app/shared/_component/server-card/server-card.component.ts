@@ -51,13 +51,9 @@ export class ServerCardComponent {
 
 
   navigate(event: MouseEvent) {
-    this._router.navigateOnClick(event, ['/supervision/server', this._instance.id], {
-      queryParams: this.buildSupervisionQueryParams()
+    this._router.navigateOnClick(event, ['/supervision', this._instance.name], {
+      queryParams: {instance: this._instance.id, ...this.buildSupervisionQueryParams()}
     });
-  }
-
-  navigateOnServerClick(event: MouseEvent) {
-    this._router.navigateOnClick(event, ['/instance/detail', this._instance.id], { queryParams: {namespace: this._instance.namespace} });
   }
 
   openBrowserInfo(): void {
@@ -98,9 +94,6 @@ export class ServerCardComponent {
     if (currentQueryParams.start && currentQueryParams.end) {
       queryParams.start = currentQueryParams.start;
       queryParams.end = currentQueryParams.end;
-      if (currentQueryParams.app_name) {
-        queryParams.app_name = currentQueryParams.app_name;
-      }
       return queryParams;
     }
 

@@ -1,90 +1,189 @@
-.activity-container {
-  display: flex;
-  flex: 1;
-}
-
-.stats-sidebar {
-  min-width: 200px;
-  padding: 10px;
+// Les 4 graphiques se partagent la hauteur disponible pour être visibles sans défilement.
+:host {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 16px;
+  height: 100%;
+  min-height: 0;
 }
 
-.activity-content {
-  flex-grow: 1;
-  min-height: 350px;
-  padding: 0 0.5em 0 0.5em;
+.kpi-page {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
 }
 
-.stats-card {
-  background: linear-gradient(145deg, #ffffff, #f0f0f0);
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  transition: transform 0.2s;
-  cursor: pointer;
-  &.trace {
-    &:hover {
-      transform: translateY(-3px);
-    }
-  }
-  &.unavailable {
-    &:hover {
-        transform: translateY(-3px);
-    }
-  }
-  &.report:hover {
-    transform: translateY(-3px);
+.kpi-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(280px, 1fr);
+}
+
+.kpi-chart-card {
+  min-height: 0;
+  overflow: hidden;
+  grid-column: span 1;
+
+  .kpi-chart-body {
+    min-height: 0;
+    align-items: stretch;
+    padding: 4px 8px 8px;
   }
 }
 
-.stats-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #3f51b5;
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
 }
 
-.stats-card.report .stats-icon {
-  background: linear-gradient(145deg, #FF9800, #F57C00);
-  box-shadow: 0 4px 6px rgba(255, 152, 0, 0.25);
+@media (max-width: 800px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 320px;
+  }
 }
 
-.stats-card.report .stats-value {
-  color: #FF9800;
+// Chronologie : bouton fixé en bas à gauche avec le libellé à la verticale ; le panneau s'étire vers la droite le long du bas.
+$dock-toggle-w: 36px;
+// Hauteur du bouton au-dessus du bas de l'écran ; le panneau, lui, touche le bas.
+$dock-toggle-lift: 12px;
+
+.timeline-dock {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: 960;
+  pointer-events: none;
 }
 
-.stats-card.unavailable .stats-icon {
-  background: linear-gradient(145deg, #7f8c8d, #576574);
-  box-shadow: 0 4px 6px rgba(127, 140, 141, 0.25);
-}
-
-.stats-card.unavailable .stats-value {
-  color: #7f8c8d;
-}
-
-.stats-info {
+// Le bouton est posé par-dessus le panneau : une fois ouvert, il se fond dedans sans changer de place.
+.timeline-dock-toggle {
+  position: absolute;
+  left: 0;
+  bottom: $dock-toggle-lift;
+  z-index: 1;
+  width: $dock-toggle-w;
   display: flex;
   flex-direction: column;
-}
-
-.stats-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-}
-
-.stats-label {
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0 8px;
+  border: 1px solid #e2e8f0;
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  background: #fff;
+  color: #475569;
   font-size: 12px;
-  color: #666;
+  font-weight: 500;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .12);
+  transition: color .15s ease, background .15s ease, border-color .28s ease, box-shadow .28s ease;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    line-height: 18px;
+  }
+
+  &:hover {
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  .dock-chevron {
+    transition: transform .2s ease;
+  }
 }
 
+.timeline-dock--open .timeline-dock-toggle {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+}
+
+// L'icône suit le sens de lecture du libellé (de bas en haut).
+.dock-icon {
+  transform: rotate(-90deg);
+}
+
+.timeline-dock-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+// Panneau sans bord : il part du bord gauche de la page, sur toute la largeur, collé au bas de l'écran.
+.timeline-dock-panel {
+  width: 0;
+  overflow: hidden;
+  background: #fff;
+  visibility: hidden;
+  pointer-events: none;
+  transition: width .28s cubic-bezier(.4, 0, .2, 1), box-shadow .28s ease, visibility 0s linear .28s;
+}
+
+.timeline-dock--open .timeline-dock-panel {
+  width: 100vw;
+  box-shadow: 0 -2px 12px rgba(15, 23, 42, .12);
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+// Largeur fixe : le graphique garde sa taille pendant l'animation d'ouverture.
+.timeline-dock-inner {
+  width: 100vw;
+  min-height: 0;
+}
+
+// La marge gauche laisse la place au bouton, qui se trouve dans le panneau.
+.timeline-dock-content {
+  padding: 10px 16px 10px ($dock-toggle-w + 8px);
+}
+
+.timeline-dock--open .dock-chevron {
+  transform: rotate(180deg);
+}
+
+// Badges de ressources (cœurs, mémoire, disque).
+.chart-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.chart-meta-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  line-height: 1.4;
+
+  span {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  b {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-dock-panel,
+  .timeline-dock-toggle .dock-chevron { transition: none; }
+}

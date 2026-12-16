@@ -27,12 +27,11 @@ import { Interceptor } from "./shared/interceptor/interceptor";
 import { SearchRequestView } from "./views/search/request/search-request.view";
 import { Constants } from "./views/constants";
 import { DetailRequestView } from "./views/detail/request/detail-request.view";
-import { InstanceComponent } from './views/detail/instance/instance.component';
 import { NavbarComponent } from './components/navbar/navbar.component';
 import { AboutDialogComponent } from './components/about/about-dialog.component';
 import { AddEnvironmentDialogComponent } from './components/environment/add-environment-dialog.component';
+import { InstancesView } from "./views/instances/instances.view";
 import { SupervisionView } from "./views/supervision/supervision.view";
-import { SupervisionView as s } from "./views/supervision2/supervision.view";
 import { DiagnosticView } from "./views/diagnostic/diagnostic.view";
 import { RequestKpiView } from "./views/kpi/request/request-kpi.view";
 import { SessionKpiView } from "./views/kpi/session/session-kpi.view";
@@ -166,18 +165,6 @@ const routes: Route[] = [
         ]
       },
       {
-        path: 'instance',
-        children: [
-          {
-            path: 'detail/:id_instance',
-            component: InstanceComponent,
-            title: (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
-              return `Instance • ${route.paramMap.get('id_instance')}`;
-            }
-          }
-        ]
-      },
-      {
         path: 'event',
         children: [
           {
@@ -215,13 +202,13 @@ const routes: Route[] = [
         title: 'Diagnostic'
       },
       {
-        path: 'supervision/server/:instance',
-        component: SupervisionView,
-        title: 'Supervision • Application'
+        path: 'instances',
+        component: InstancesView,
+        title: 'Instances'
       },
       {
-        path: 'supervision2/server/:nomserver',
-        component:  s,
+        path: 'supervision/:app',
+        component: SupervisionView,
         title: 'Supervision • Application'
       },
       {

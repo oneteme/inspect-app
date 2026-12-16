@@ -1,30 +1,35 @@
+<div class="timeline-dock" [class.timeline-dock--open]="isTimelineOpen">
+  <button type="button" class="timeline-dock-toggle" (click)="toggleTimeline()"
+          [attr.aria-expanded]="isTimelineOpen" aria-controls="instances-timeline-panel"
+          matTooltip="Chronologie des instances" matTooltipPosition="right"
+          data-inspect-location="Supervision" data-inspect-scope="Chronologie"
+          [attr.data-inspect-track]="isTimelineOpen ? 'Fermer la chronologie' : 'Ouvrir la chronologie'">
+    <mat-icon class="material-symbols-outlined dock-icon" aria-hidden="true">view_timeline</mat-icon>
+    <span class="timeline-dock-label">Chronologie</span>
+    <mat-icon class="dock-chevron" aria-hidden="true">chevron_right</mat-icon>
+  </button>
+  <section class="timeline-dock-panel" id="instances-timeline-panel" aria-label="Chronologie des instances"
+           [attr.aria-hidden]="!isTimelineOpen">
+    <div class="timeline-dock-inner">
+      <div class="timeline-dock-content">
+        <instances-timeline *ngIf="isTimelineMounted" [instances]="timelineInstances" [activeId]="params.instance"
+                            (instanceSelected)="onTimelineInstanceSelected($event)"></instances-timeline>
+      </div>
+    </div>
+  </section>
+</div>
+
 <page-panel panelTitle="Paramètres" panelIcon="tune">
-  <!-- Filtres -->
   <div class="pp-filters">
     <app-period-date-range [formGroup]="formGroup.controls.range"></app-period-date-range>
-    <mat-form-field style="width: 100%" class="no-subscript md-3 host-filter" [class.loading]="isLoadingInstances"
-                  appearance="outline">
-      <mat-label>Serveur</mat-label>
-      <mat-select [formControl]="formGroup.controls.server" (selectionChange)="onServerChange()" >
-          <mat-select-trigger>
-              {{ formGroup.controls.server?.value || '' }}
-          </mat-select-trigger>
-          <mat-option *ngFor="let serverName of servers" [value]="serverName">
-              <div style="display: flex; flex-direction: column;">
-                  {{ serverName }}
-              </div>
-          </mat-option>
+    <mat-form-field class="no-subscript host-filter" [class.loading]="isLoadingApps" appearance="outline">
+      <mat-label>Application</mat-label>
+      <mat-select [formControl]="formGroup.controls.app">
+        <mat-option *ngFor="let name of appNames" [value]="name">{{ name }}</mat-option>
       </mat-select>
-      <mat-spinner *ngIf="isLoadingInstances" [diameter]="18"></mat-spinner>
-  </mat-form-field>
+      <mat-spinner *ngIf="isLoadingApps" [diameter]="18"></mat-spinner>
+    </mat-form-field>
     <div class="pp-actions">
-      <button mat-mini-fab
-              [color]="formGroup.controls.instance.value ? 'primary' : 'warn'"
-              (click)="openInstanceSelector()"
-              [disabled]="isLoadingInstances || !formGroup.controls.server.valid"
-              [matTooltip]="formGroup.controls.instance.value ? 'Sélectionner une instance' : 'Instance requise - Cliquez pour sélectionner'">
-        <mat-icon matSuffix>list_alt</mat-icon>
-      </button>
       <button mat-mini-fab color="primary" (click)="search()">
         <mat-icon matSuffix>search</mat-icon>
       </button>
@@ -34,38 +39,45 @@
 
 <div class="kpi-page">
   <div class="kpi-grid">
-  <div class="kpi-chart-card span-2">
+    <div class="kpi-chart-card">
       <div class="kpi-chart-header">
-          <div class="kpi-chart-title-group">
-              <span class="kpi-accent-bar blue-bar"></span>
-              <mat-icon class="kpi-chart-icon material-symbols-outlined">speed</mat-icon>
-              <span class="kpi-chart-title">CPU</span>
-          </div>
+        <div class="kpi-chart-title-group">
+          <span class="kpi-accent-bar blue-bar"></span>
+          <mat-icon class="kpi-chart-icon material-symbols-outlined">speed</mat-icon>
+          <span class="kpi-chart-title">CPU</span>
+        </div>
+        <div class="chart-meta" *ngIf="chartResource?.availableProcessors != null">
+          <span class="chart-meta-item"><span>Cœurs</span><b>{{ chartResource.availableProcessors }}</b></span>
+        </div>
       </div>
       <div class="kpi-chart-body">
-          <chart type="line" [config]="USAGE_CPU_BY_PERIOD_LINE"
-                 [data]="usageResourceByPeriod" [isLoading]="isLoading"></chart>
+        <chart type="line" [config]="USAGE_CPU_BY_PERIOD_LINE"
+               [data]="usageResourceByPeriod" [isLoading]="isLoading"></chart>
       </div>
-  </div>
-  <div class="kpi-chart-card span-2">
+    </div>
+    <div class="kpi-chart-card">
       <div class="kpi-chart-header">
-          <div class="kpi-chart-title-group">
-              <span class="kpi-accent-bar green-bar"></span>
-              <mat-icon class="kpi-chart-icon material-symbols-outlined">call_split</mat-icon>
-              <span class="kpi-chart-title">Threads</span>
-          </div>
+        <div class="kpi-chart-title-group">
+          <span class="kpi-accent-bar green-bar"></span>
+          <mat-icon class="kpi-chart-icon material-symbols-outlined">call_split</mat-icon>
+          <span class="kpi-chart-title">Threads</span>
+        </div>
       </div>
       <div class="kpi-chart-body">
-          <chart type="line" [config]="USAGE_THREADS_BY_PERIOD_LINE"
-                 [data]="usageResourceByPeriod" [isLoading]="isLoading"></chart>
+        <chart type="line" [config]="USAGE_THREADS_BY_PERIOD_LINE"
+               [data]="usageResourceByPeriod" [isLoading]="isLoading"></chart>
       </div>
-  </div>
-    <div class="kpi-chart-card span-2">
+    </div>
+    <div class="kpi-chart-card">
       <div class="kpi-chart-header">
         <div class="kpi-chart-title-group">
           <span class="kpi-accent-bar purple-bar"></span>
           <mat-icon class="kpi-chart-icon material-symbols-outlined">memory</mat-icon>
           <span class="kpi-chart-title">Mémoire</span>
+        </div>
+        <div class="chart-meta" *ngIf="chartResource">
+          <span class="chart-meta-item" *ngIf="chartResource.minHeap != null"><span>Min</span><b>{{ chartResource.minHeap | number }} Mo</b></span>
+          <span class="chart-meta-item" *ngIf="chartResource.maxHeap != null"><span>Max</span><b>{{ chartResource.maxHeap | number }} Mo</b></span>
         </div>
       </div>
       <div class="kpi-chart-body">
@@ -73,12 +85,15 @@
                [data]="usageResourceByPeriod" [isLoading]="isLoading"></chart>
       </div>
     </div>
-    <div class="kpi-chart-card span-2">
+    <div class="kpi-chart-card">
       <div class="kpi-chart-header">
         <div class="kpi-chart-title-group">
           <span class="kpi-accent-bar orange-bar"></span>
           <mat-icon class="kpi-chart-icon material-symbols-outlined">hard_drive</mat-icon>
           <span class="kpi-chart-title">Disque</span>
+        </div>
+        <div class="chart-meta" *ngIf="chartResource?.diskTotalSpace != null">
+          <span class="chart-meta-item"><span>Total</span><b>{{ chartResource.diskTotalSpace | number }} Mo</b></span>
         </div>
       </div>
       <div class="kpi-chart-body">
@@ -88,4 +103,3 @@
     </div>
   </div>
 </div>
-
