@@ -41,8 +41,8 @@
   </ng-template>
 
   <ng-template jqtCellDef="action" let-row>
-    <span [matTooltip]="row.linked || row.status < 100 ? 'Détail de la session' : 'Aucune session liée'">
-      <button mat-icon-button color="primary" [disabled]="!(row.linked || row.status < 100)"
+    <span [matTooltip]="row.linked || row.status == 10 || row.status == 504 ? 'Détail de la session' : 'Aucune session liée'">
+      <button mat-icon-button color="primary" [disabled]="!(row.linked || row.status == 10 || row.status == 504)"
               (click)="selectedRemote($event, row.id); $event.stopPropagation()">
         <mat-icon class="material-symbols-outlined">link</mat-icon>
       </button>
