@@ -48,12 +48,21 @@ export abstract class BaseRequestDetailView<R extends AbstractRequest & { host: 
   isLoading: boolean;
   tabs: TabData[] = [];
   selectedTabIndex: number = 0;
+  /** La chronologie n'est montée qu'à sa première ouverture, puis masquée pour ne pas être reconstruite à chaque retour. */
+  timelineOpened = false;
   sessionParent: { id: string, type: string };
   parentLoading: boolean = false;
   timelineStart: number;
   timelineEnd: number;
 
   protected abstract fetch(id: string): Observable<[R, S[]]>;
+
+  selectTab(index: number) {
+    this.selectedTabIndex = index;
+    if (this.tabs[index]?.type === 'timeline') {
+      this.timelineOpened = true;
+    }
+  }
 
   ngOnInit() {
     combineLatest([

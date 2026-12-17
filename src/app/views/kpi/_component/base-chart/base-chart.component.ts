@@ -17,8 +17,8 @@ export abstract class BaseChartComponent {
       grid: {
         top: 16,
         bottom: 48,
-        left: 8,
-        right: 16,
+        left: 20,
+        right: 20,
         containLabel: true
       },
       xAxis: {
