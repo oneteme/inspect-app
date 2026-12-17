@@ -19,6 +19,7 @@ interface RequestTimelineRow {
     className: string;
     searchText: string;
     stageName?: string;
+    parameters?: string;
     serverName?: string;
     thread?: string;
     requestType: RequestTimelineType;
@@ -35,6 +36,8 @@ interface OrganizerAttribute {
 }
 
 const STAGE_ATTRIBUTE: OrganizerAttribute = {key: 'stage', label: 'Étape', icon: 'linear_scale', value: r => r.stageName, group: r => r.stageName};
+
+const PARAMETERS_ATTRIBUTE: OrganizerAttribute = {key: 'parametres', label: 'Paramètres', icon: 'data_object', value: r => r.parameters, group: r => r.parameters};
 
 const ORGANIZER_ATTRIBUTES: OrganizerAttribute[] = [
     {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: r => r.serverName, group: r => r.serverName},
@@ -83,6 +86,7 @@ export class RequestTimelineComponent implements OnChanges {
 
     dataArray: RequestTimelineRow[] = [];
     timelineConfig: TimelineProvider<RequestTimelineRow>;
+    private lanes: StageSource[] = [];
 
     ngOnChanges(): void {
         if (!this.request || !this.stages) {
@@ -90,9 +94,10 @@ export class RequestTimelineComponent implements OnChanges {
         }
         const start = Math.trunc(this.request.start * 1000);
         const end = this.request.end ? Math.trunc(this.request.end * 1000) : start + ONE_HOUR_MS;
+        this.lanes = [...this.stages].sort((a, b) => a.start - b.start);
         this.dataArray = [
             this.buildRequestRow(start, end),
-            ...this.stages.map((stage, i) => this.buildStageRow(stage, i))
+            ...this.lanes.map((stage, i) => this.buildStageRow(stage, i))
         ];
         this.timelineConfig = this.buildConfig(start, end);
     }
@@ -102,8 +107,9 @@ export class RequestTimelineComponent implements OnChanges {
         const dimensions = ORGANIZER_ATTRIBUTES.filter(a => this.dataArray.some(r => a.value(r)));
         // Même ordre pour Champs, Grouper par et Filtrer par.
         const attributes = [...dimensions, STAGE_ATTRIBUTE];
-        // La lib affiche le champ visible sur les barres : sans serveur, on prend l'étape plutôt que le thread ou le type.
-        const defaultField = dimensions.some(a => a.key === 'serverName') ? 'serverName' : STAGE_ATTRIBUTE.key;
+        const hasParameters = this.dataArray.some(r => r.parameters);
+        const fieldAttributes = hasParameters ? [PARAMETERS_ATTRIBUTE, ...attributes] : attributes;
+        const defaultField = hasParameters ? PARAMETERS_ATTRIBUTE.key : dimensions.some(a => a.key === 'serverName') ? 'serverName' : STAGE_ATTRIBUTE.key;
         return {
             height: TIMELINE_HEIGHT,
             item: {
@@ -120,10 +126,9 @@ export class RequestTimelineComponent implements OnChanges {
             search: {enabled: true, searchFields: ['searchText']},
             organizer: {
                 enabled: true,
-                fields: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, target: 'label' as const, value: a.value, visible: a.key === defaultField})),
+                fields: fieldAttributes.map(a => ({key: a.key, label: a.label, icon: a.icon, target: 'label' as const, value: a.value, visible: a.key === defaultField})),
                 groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
-                filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
-                defaultGroupBy: 'stage'
+                filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true}))
             },
             inProgress: {enabled: true},
             options: {
@@ -138,7 +143,7 @@ export class RequestTimelineComponent implements OnChanges {
     private buildGroups(): TimelineGroupDef[] {
         return [
             {id: REQUEST_GROUP, content: this.escapeHtml(this.getRequestLabel())},
-            ...this.stages.map((stage, i): TimelineGroupDef => ({
+            ...this.lanes.map((stage, i): TimelineGroupDef => ({
                 id: this.getStageGroup(i),
                 content: this.escapeHtml(stage.name),
                 title: this.requestType === 'jdbc' ? JDBC_ACTION_DESCRIPTIONS[stage.name] : undefined
@@ -181,11 +186,16 @@ export class RequestTimelineComponent implements OnChanges {
             className: `${this.requestType} overflow ${getErrorClassName(stage)}`.trim(),
             searchText: [stage.name, stage.command, args, stage.payload?.count].filter(v => v != null && v !== '').join(' '),
             stageName: stage.name,
+            parameters: this.getParameters(stage, args),
             ...this.getOrganizerValues()
         };
     }
 
-    /** Une étape appartient à la requête : elle reprend son serveur, son thread et son type pour le regroupement. */
+    private getParameters(stage: StageSource, args: string | undefined): string | undefined {
+        const count = stage.payload?.count;
+        return [args, count?.length ? `×${count.join(', ')}` : undefined].filter(Boolean).join(' ') || undefined;
+    }
+
     private getOrganizerValues(): Pick<RequestTimelineRow, 'serverName' | 'thread' | 'requestType'> {
         return {serverName: this.getServerName(), thread: this.request.threadName, requestType: this.requestType};
     }
