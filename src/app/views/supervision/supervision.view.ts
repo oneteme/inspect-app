@@ -142,15 +142,12 @@ export class SupervisionView implements OnInit, OnDestroy {
   };
 
   usageResourceByPeriod: any[] = [];
-  /** Ressource (mémoire, disque, processeurs) de l'instance affichée, pour les badges des graphiques. */
   chartResource: MachineResource | null = null;
   timelineInstances: any[] = [];
-  /** Libellé du dock : « Instance » s'il n'y en a qu'une dans la chronologie, « Instances » sinon. */
   get instancesLabel(): string {
     return this.timelineInstances.length === 1 ? 'Instance' : 'Instances';
   }
   isTimelineOpen = false;
-  /** La chronologie est créée une fois les instances chargées (ou à la première ouverture), puis conservée. */
   isTimelineMounted = false;
   private timelineKey: string | null = null;
   activeCount = 0;
@@ -215,7 +212,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     this.isTimelineMounted ||= this.isTimelineOpen;
   }
 
-  /** Crée la chronologie (fermée) au repos du navigateur, pour qu'elle soit déjà prête à la première ouverture. */
   private premountTimeline() {
     if (this.isTimelineMounted || !this.timelineInstances.length) {
       return;
@@ -228,7 +224,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     }
   }
 
-  /** Un clic en dehors du dock referme la chronologie (les menus et dialogues en overlay n'y comptent pas). */
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     if (!this.isTimelineOpen) {
@@ -240,7 +235,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     }
   }
 
-  /** Sélection depuis la chronologie : même navigation que depuis la liste, avec la période de l'instance. */
   onTimelineInstanceSelected(instance: { id: string, start: number, end: number | null }) {
     const period = new IPeriod(new Date(instance.start), new Date(instance.end ?? Date.now()));
     this.isTimelineOpen = false;
@@ -256,10 +250,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Historique des démarrages de l'application. Pour une application cliente, il est restreint à l'adresse
-   * de l'instance affichée, ou à celle de la plus récente sans `?instance=`.
-   */
   private loadTimeline() {
     const appKey = `${this.params.namespace}/${this.params.app}`;
     const instanceId = this.params.instance;
@@ -352,13 +342,11 @@ export class SupervisionView implements OnInit, OnDestroy {
     });
   }
 
-  /** Instance la plus récente de la période : la liste n'est pas triée par date de début. */
   private latestInstanceId(instances: { id: string, start: number }[]): string | undefined {
     return instances.reduce<{ id: string, start: number } | undefined>(
         (latest, instance) => !latest || instance.start > latest.start ? instance : latest, undefined)?.id;
   }
 
-  /** Une ligne par point, triée par date. Les trous de collecte sont comblés par des zéros. */
   private buildUsageRows(detail: InstanceEnvironment | null, usage: { date: number }[]): any[] {
     const maxHeap = detail?.resource?.maxHeap ?? 0;
     const diskTotalSpace = detail?.resource?.diskTotalSpace ?? 0;

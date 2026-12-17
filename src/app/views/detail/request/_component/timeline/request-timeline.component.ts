@@ -37,7 +37,6 @@ interface OrganizerAttribute {
 
 const STAGE_ATTRIBUTE: OrganizerAttribute = {key: 'stage', label: 'Étape', icon: 'linear_scale', value: r => r.stageName, group: r => r.stageName};
 
-/** Champ « Paramètres » : arguments et compteurs de l'étape, affiché par défaut sur les barres. */
 const PARAMETERS_ATTRIBUTE: OrganizerAttribute = {key: 'parametres', label: 'Paramètres', icon: 'data_object', value: r => r.parameters, group: r => r.parameters};
 
 const ORGANIZER_ATTRIBUTES: OrganizerAttribute[] = [
@@ -87,7 +86,6 @@ export class RequestTimelineComponent implements OnChanges {
 
     dataArray: RequestTimelineRow[] = [];
     timelineConfig: TimelineProvider<RequestTimelineRow>;
-    /** Une lane par étape, dans l'ordre chronologique : le serveur ne garantit pas cet ordre. */
     private lanes: StageSource[] = [];
 
     ngOnChanges(): void {
@@ -110,9 +108,7 @@ export class RequestTimelineComponent implements OnChanges {
         // Même ordre pour Champs, Grouper par et Filtrer par.
         const attributes = [...dimensions, STAGE_ATTRIBUTE];
         const hasParameters = this.dataArray.some(r => r.parameters);
-        // « Paramètres » n'est proposé que dans Champs : le grouper ou le filtrer n'a pas de sens.
         const fieldAttributes = hasParameters ? [PARAMETERS_ATTRIBUTE, ...attributes] : attributes;
-        // La lib affiche le champ visible sur les barres : les paramètres des étapes, sinon le serveur ou l'étape.
         const defaultField = hasParameters ? PARAMETERS_ATTRIBUTE.key : dimensions.some(a => a.key === 'serverName') ? 'serverName' : STAGE_ATTRIBUTE.key;
         return {
             height: TIMELINE_HEIGHT,
@@ -195,13 +191,11 @@ export class RequestTimelineComponent implements OnChanges {
         };
     }
 
-    /** Arguments suivis des compteurs de l'étape, par exemple « autoCommit=false ×193 ». */
     private getParameters(stage: StageSource, args: string | undefined): string | undefined {
         const count = stage.payload?.count;
         return [args, count?.length ? `×${count.join(', ')}` : undefined].filter(Boolean).join(' ') || undefined;
     }
 
-    /** Une étape appartient à la requête : elle reprend son serveur, son thread et son type pour le regroupement. */
     private getOrganizerValues(): Pick<RequestTimelineRow, 'serverName' | 'thread' | 'requestType'> {
         return {serverName: this.getServerName(), thread: this.request.threadName, requestType: this.requestType};
     }
