@@ -26,6 +26,7 @@ import {TabData} from "../../shared/_component/vertical-tabs/vertical-tabs.compo
 import {EnvRouter} from "../../service/router.service";
 import {DiagnosticChart, DiagnosticChartContext} from './diagnostic-chart';
 import {ACTIVITY_CHART_CONFIG, SEQUENCE_LOSS_CHART_CONFIG} from './diagnostic.config';
+import {Constants} from '../constants';
 
 @Component({
   templateUrl: './diagnostic.view.html',
@@ -94,7 +95,7 @@ export class DiagnosticView implements OnDestroy {
   }, this.chartContext(() => this._sequenceLossChartRef), this._instanceTraceService);
 
   constructor() {
-    this._pageTitleService.set({icon: 'troubleshoot', iconOutlined: true, title: 'Diagnostic'});
+    this._pageTitleService.set({icon: 'troubleshoot', iconOutlined: true, title: 'Diagnostic', subtitle: Constants.MAPPING_TYPE['diagnostic']?.subtitle});
     this._databaseRequestService.getDatabaseInfo().pipe(
         tap(info => {
           if (info?.[0]) {

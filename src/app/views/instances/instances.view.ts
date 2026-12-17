@@ -82,7 +82,7 @@ export class InstancesView implements OnInit, OnDestroy {
     this._pageTitleService.set({
       icon: Constants.MAPPING_TYPE['instances'].icon,
       iconOutlined: true,
-      title: Constants.MAPPING_TYPE['instances'].title,
+      title: Constants.MAPPING_TYPE['instances'].title + ' • Suivi',
       subtitle: Constants.MAPPING_TYPE['instances'].subtitle
     });
 
