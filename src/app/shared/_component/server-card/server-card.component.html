@@ -28,11 +28,8 @@
               {{ _instance.name }}
             </span>
           </div>
-            <div class="selected-instance">
-                <code>{{ _instance.id }}</code>
-            </div>
-            <div class="server-version-row">
-                <div class="server-env-row">
+          <div class="server-version-row">
+            <div class="server-env-row">
               <span *ngIf="_instance.env; else noEnv" class="env-badge">{{ _instance.env }}</span>
               <ng-template #noEnv>
                 <span class="env-badge empty" matTooltip="Environnement non renseigné">Env. N/A</span>
@@ -63,34 +60,14 @@
           <mat-icon class="material-symbols-outlined meta-icon">badge</mat-icon>
           <span>{{ _instance.user || 'N/A' }}</span>
         </div>
-          <div class="footer-section">
-              <div class="selected-instance-footer">
-                  <div class="selected-instance-meta" *ngIf="_instance?.id">
-                    <span class="meta-chip" *ngIf="_instance.os" matTooltip="OS">
-                        <mat-icon class="material-symbols-outlined meta-icon" aria-hidden="true">computer</mat-icon>
-                        <span>{{ _instance.os }}</span>
-                    </span>
-                      <span class="meta-chip" *ngIf="_instance.re" matTooltip="RE">
-                        <mat-icon class="material-symbols-outlined meta-icon" aria-hidden="true">sdk</mat-icon>
-                        <span>{{ _instance.re }}</span>
-                    </span>
-                      <app-branch-chip *ngIf="_instance.branch"
-                                       [branch]="_instance.branch" [hash]="_instance.hash"
-                                       [matTooltip]="_instance.branch + (_instance.hash ? ' / ' + _instance.hash : '')">
-                      </app-branch-chip>
-                      <span class="meta-chip" *ngIf="_instance.hash && !_instance.branch">
-                        <mat-icon class="material-symbols-outlined meta-icon" aria-hidden="true">commit</mat-icon>
-                        <code>{{ _instance.hash }}</code>
-                    </span>
-                  </div>
-              </div>
-              <button (click)="openModal(_instance.type)"
-                   [matTooltip]="isInstanceServer(_instance.type) ?  'Détails Instance' : 'Détails Poste'"
-                   class="browser-icon-btn">
-                  <mat-icon class="material-symbols-outlined">{{ _instance.type === 'CLIENT' ? 'devices' : 'data_table' }}
-                  </mat-icon>
-              </button>
-          </div>
+      </div>
+      <div class="footer-section">
+        <button (click)="openModal(_instance.type)"
+                [matTooltip]="isInstanceServer(_instance.type) ?  'Détails Instance' : 'Détails Poste'"
+                class="browser-icon-btn">
+            <mat-icon class="material-symbols-outlined">{{ _instance.type === 'CLIENT' ? 'devices' : 'data_table' }}
+            </mat-icon>
+        </button>
       </div>
     </div>
 
