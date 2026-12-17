@@ -877,6 +877,8 @@ $env-other: #64748b;
       font-size: 20px;
       height: 20px;
       margin-right: 0 !important;
+      // mat-icon coupe son contenu (overflow: hidden) : certains glyphes (ex. instances) débordent
+      overflow: visible;
     }
 
     span {

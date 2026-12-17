@@ -146,7 +146,7 @@ export class SupervisionView implements OnInit, OnDestroy {
   chartResource: MachineResource | null = null;
   timelineInstances: any[] = [];
   isTimelineOpen = false;
-  /** La chronologie est créée à la première ouverture puis conservée, pour que la fermeture soit animée. */
+  /** La chronologie est créée une fois les instances chargées (ou à la première ouverture), puis conservée. */
   isTimelineMounted = false;
   private timelineKey: string | null = null;
   activeCount = 0;
@@ -211,6 +211,19 @@ export class SupervisionView implements OnInit, OnDestroy {
     this.isTimelineMounted ||= this.isTimelineOpen;
   }
 
+  /** Crée la chronologie (fermée) au repos du navigateur, pour qu'elle soit déjà prête à la première ouverture. */
+  private premountTimeline() {
+    if (this.isTimelineMounted || !this.timelineInstances.length) {
+      return;
+    }
+    const mount = () => this.isTimelineMounted = true;
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(mount, {timeout: 1000});
+    } else {
+      setTimeout(mount, 200);
+    }
+  }
+
   /** Un clic en dehors du dock referme la chronologie (les menus et dialogues en overlay n'y comptent pas). */
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
@@ -272,7 +285,10 @@ export class SupervisionView implements OnInit, OnDestroy {
         takeUntil(this.$destroy),
         takeUntil(this.$timelineCancel)
     ).subscribe({
-      next: instances => this.timelineInstances = instances,
+      next: instances => {
+        this.timelineInstances = instances;
+        this.premountTimeline();
+      },
       error: () => this.notify("Impossible de charger la chronologie des instances.")
     });
   }

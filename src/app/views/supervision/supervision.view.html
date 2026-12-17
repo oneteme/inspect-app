@@ -5,7 +5,7 @@
           data-inspect-location="Supervision" data-inspect-scope="Chronologie"
           [attr.data-inspect-track]="isTimelineOpen ? 'Fermer la chronologie' : 'Ouvrir la chronologie'">
     <mat-icon class="material-symbols-outlined dock-icon" aria-hidden="true">view_timeline</mat-icon>
-    <span class="timeline-dock-label">Chronologie</span>
+    <span class="timeline-dock-label">{{ timelineInstances.length === 1 ? 'Instance' : 'Instances' }}</span>
     <mat-icon class="dock-chevron" aria-hidden="true">chevron_right</mat-icon>
   </button>
   <section class="timeline-dock-panel" id="instances-timeline-panel" aria-label="Chronologie des instances"
