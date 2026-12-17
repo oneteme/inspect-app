@@ -37,10 +37,6 @@ export interface DatabaseRequestDto extends DatabaseRequest {
 
 }
 
-export interface AnalyticDto extends MainSession {
-  sessionEvents?: Array<SessionEvent>;
-}
-
 export interface MainSessionView extends MainSession {
   exceptions?: ExceptionInfo[];
   restRequests?: RestRequestDto[];

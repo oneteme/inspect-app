@@ -1,8 +1,9 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {map, Observable} from "rxjs";
-import {AnalyticDto, MainSessionType, SessionEventDto} from "../model/request.model";
+import {MainSessionType, SessionEventDto} from "../model/request.model";
 import {SessionEvent} from "../model/trace.model";
+import {RawEvent} from "../shared/navigation-history";
 
 /** Colonnes de base de la liste ; l'alias (`colonne:alias`) donne la clé de la réponse. sessionId reste en base : il sert au lien de détail. */
 const SESSION_EVENT_LIST_COLUMNS = 'start:instant,type,value,sessionId,scope,instance.app_name:appName';
@@ -19,16 +20,6 @@ export class EventSessionService {
     constructor(private http: HttpClient) {
     }
 
-    getUserActionsByInstance(instanceId: string, date: Date, end: Date, offset?: number, limit?: number): Observable<AnalyticDto[]> {
-        let params: any = {
-            'date': date.toISOString(),
-            'end': end.toISOString()
-        }
-        if(offset) params['offset'] = offset;
-        if(limit) params['limit'] = limit;
-        return this.http.get<AnalyticDto[]>(`${this.server}/session/instance/${instanceId}/action`, { params: params });
-    }
-
     getSessionEventsBySession(idSession: string): Observable<SessionEvent[]> {
         return this.http.get<SessionEvent[]>(`${this.server}/session/${idSession}/event`);
     }
@@ -40,6 +31,12 @@ export class EventSessionService {
         return this.http.get<any[]>(`${localStorage.getItem('server')}/jquery/session/event`, {params}).pipe(
             map(rows => rows.map(row => ({ ...row, instant: row.instant / 1000 })))
         );
+    }
+
+    /** Événements de visibilité et de clic bruts d'un navigateur ; `start` reste en millisecondes. */
+    getNavigationEvents(criteria: Record<string, string>): Observable<RawEvent[]> {
+        const params = { ...criteria, join: 'instance', select: 'start,type,sessionId,instance.id:instanceId', order: 'start.asc' };
+        return this.http.get<RawEvent[]>(`${localStorage.getItem('server')}/jquery/session/event`, {params});
     }
 
     getSessionEventTypeCount(params: any): Observable<{count: number, type: string}[]> {

@@ -1,20 +1,32 @@
 import {Component, inject, OnDestroy} from "@angular/core";
-import {EventSessionService} from "../../service/event-session.service";
+import {DOCUMENT} from "@angular/common";
 import {ActivatedRoute} from "@angular/router";
 import {EnvRouter} from "../../service/router.service";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {DateAdapter, MAT_DATE_FORMATS} from "@angular/material/core";
 import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
-import {PageEvent} from "@angular/material/paginator";
 import {CustomDateAdapter} from "../../shared/material/custom-date-adapter";
 import {CustomDateRangeSelectionStrategy} from "../../shared/material/custom-date-range-selection-strategy";
 import {MY_DATE_FORMATS} from "../../shared/shared.module";
 import {app} from "../../../environments/environment";
-import {AnalyticDto} from "../../model/request.model";
 import {PageTitleService} from '../../service/page-title.service';
 import {combineLatest, finalize, Subject, takeUntil} from "rxjs";
 import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
+import {NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
+import {
+    buildCsv, changedParamKeys, displayRoute, findPauses, formatPrecise, formatSpan, NavigationHistory, NavigationPage,
+    NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
+} from "../../shared/navigation-history";
+
+type SearchFilter = 'hideBackground' | 'onlyParams' | 'onlyClicks';
+
+/** Silence minimal entre deux navigations pour le signaler dans l'historique. */
+const PAUSE_MS = 15 * 60_000;
+const HIGHLIGHT_MS = 2000;
+const TOP_PAGES_LIMIT = 5;
+const TAB_COLORS = ['#1464dc', '#d97706', '#7c3aed', '#0d9488', '#db2777', '#65a30d'];
+const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
 
 @Component({
     templateUrl: './analytics.view.html',
@@ -32,10 +44,11 @@ import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-f
     ]
 })
 export class AnalyticsView implements OnDestroy {
-    private readonly _sessionEventService = inject(EventSessionService);
+    private readonly _navigationService = inject(NavigationHistoryService);
     private readonly _activatedRoute = inject(ActivatedRoute);
     private readonly _router = inject(EnvRouter);
     private readonly _pageTitleService = inject(PageTitleService);
+    private readonly _document = inject(DOCUMENT);
     private readonly $destroy = new Subject<void>();
     private readonly $cancelRequests = new Subject<void>();
     readonly filterForm = new FormGroup({
@@ -45,25 +58,37 @@ export class AnalyticsView implements OnDestroy {
         })
     });
 
-    sessions: AnalyticDto[] = [];
-    private _allSessions: AnalyticDto[] = [];
-    count: number = 0;
-    totalSessions: number = 0;
-    readonly pageSize: number =5;
-    currentPage: number = 0;
-    firstActivity: number | null = null;
-    lastActivity: number | null = null;
-    totalVisibleDuration: number = 0;
-    totalSessionDuration: number = 0;
-    presenceMeasuredSessions: number = 0;
-    private readonly _visibleDurations = new Map<string, number>();
-    private _analysisTimestamp: number = Date.now() / 1000;
+    readonly formatSpan = formatSpan;
+    readonly formatPrecise = formatPrecise;
+    readonly plural = plural;
+    readonly displayRoute = displayRoute;
 
-    params: Partial<{namespace: string, instanceId: string, start: Date, end: Date, offset: number, limit: number}> = {};
-
-    loading: boolean;
+    params: Partial<{namespace: string, instanceId: string, start: Date, end: Date}> = {};
+    result: NavigationResult | null = null;
+    loading = false;
     periodError = false;
     loadError = false;
+
+    selectedTab: number | null = null;
+    axisTicks: number[] = [];
+    query = '';
+    hideBackground = false;
+    onlyParams = false;
+    onlyClicks = false;
+    highlightedId: string | null = null;
+    /** Étapes affichées dans l'historique : onglet sélectionné + filtres de recherche. Recalculées par applyFilters(). */
+    filteredPages: NavigationPage[] = [];
+    /** Nombre d'étapes avant les filtres de recherche (onglet sélectionné uniquement). */
+    stepCount = 0;
+    /** Classement des routes les plus consultées, limité à l'onglet sélectionné le cas échéant. */
+    topPages: RankedPage[] = [];
+
+    private _highlightTimer: ReturnType<typeof setTimeout>;
+    private _pauses = new Map<string, number>();
+    private readonly _expanded = new Set<string>();
+    private readonly _changedParams = new Map<string, Set<string>>();
+    private readonly _tabPages = new Map<number, NavigationPage[]>();
+    private readonly _queryParams = new Map<string, QueryParam[]>();
 
     constructor() {
         this.onRouteChange();
@@ -73,157 +98,267 @@ export class AnalyticsView implements OnDestroy {
         this.$destroy.next();
         this.$destroy.complete();
         this.$cancelRequests.complete();
+        clearTimeout(this._highlightTimer);
         this._pageTitleService.clear();
     }
 
-    getUserActions() {
+    get history(): NavigationHistory | null {
+        return this.result?.history ?? null;
+    }
+
+    get hasData(): boolean {
+        return !!this.history && this.history.pages.length > 0;
+    }
+
+    get filtersActive(): boolean {
+        return !!this.query.trim() || this.hideBackground || this.onlyParams || this.onlyClicks;
+    }
+
+    applyFilters(): void {
+        const all = this.history?.pages ?? [];
+        const ofTab = this.selectedTab === null ? all : all.filter(page => page.tab === this.selectedTab);
+        const query = this.query.trim().toLowerCase();
+        this.stepCount = ofTab.length;
+        this.topPages = rankPages(ofTab, TOP_PAGES_LIMIT);
+        this.filteredPages = ofTab.filter(page =>
+            (!query || page.name.toLowerCase().includes(query) || page.views.some(view => view.location.toLowerCase().includes(query))) &&
+            (!this.hideBackground || !this.isMostlyBackground(page)) &&
+            (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)) &&
+            (!this.onlyClicks || page.clicks > 0));
+        this._pauses = findPauses(this.filteredPages, PAUSE_MS);
+    }
+
+    onSearch(value: string): void {
+        this.query = value;
+        this.applyFilters();
+    }
+
+    toggleFilter(filter: SearchFilter): void {
+        this[filter] = !this[filter];
+        this.applyFilters();
+    }
+
+    resetFilters(): void {
+        this.query = '';
+        this.hideBackground = false;
+        this.onlyParams = false;
+        this.onlyClicks = false;
+        this.applyFilters();
+    }
+
+    /** Durée sans aucune navigation avant cette étape (0 si la visite est continue). */
+    pauseBefore(page: NavigationPage): number {
+        return this._pauses.get(page.id) ?? 0;
+    }
+
+    get hasGroups(): boolean {
+        return this.filteredPages.some(page => page.views.length > 1);
+    }
+
+    get allExpanded(): boolean {
+        return this.filteredPages.filter(page => page.views.length > 1).every(page => this._expanded.has(page.id));
+    }
+
+    toggleAll(): void {
+        const expand = !this.allExpanded;
+        for (const page of this.filteredPages.filter(group => group.views.length > 1)) {
+            if (expand) {
+                this._expanded.add(page.id);
+            } else {
+                this._expanded.delete(page.id);
+            }
+        }
+    }
+
+    /** Paramètres dont la valeur change d'une vue à l'autre d'un même groupe. */
+    changedParams(page: NavigationPage): Set<string> {
+        let changed = this._changedParams.get(page.id);
+        if (!changed) {
+            changed = changedParamKeys(page.views);
+            this._changedParams.set(page.id, changed);
+        }
+        return changed;
+    }
+
+    /** Résumé d'un groupe ×N : ce qui distingue ses vues. */
+    groupNote(page: NavigationPage): string {
+        const changed = [...this.changedParams(page)];
+        if (changed.length > 0) {
+            return plural(changed.length, 'paramètre varie', 'paramètres varient') + ' : ' + changed.join(', ');
+        }
+        const sameLocation = page.views.every(view => view.location === page.views[0].location);
+        return sameLocation ? plural(page.views.length - 1, 'rechargement') + ' de la même adresse' : '';
+    }
+
+    /** Amène une étape à l'écran (depuis la frise des onglets), en levant les filtres qui la masquent. */
+    goToPage(page: NavigationPage): void {
+        if (this.selectedTab !== null && this.selectedTab !== page.tab) {
+            this.selectedTab = null;
+        }
+        this.applyFilters();
+        if (!this.filteredPages.includes(page)) {
+            this.resetFilters();
+        }
+        this.highlightedId = page.id;
+        clearTimeout(this._highlightTimer);
+        this._highlightTimer = setTimeout(() => {
+            this.highlightedId = null;
+        }, HIGHLIGHT_MS);
+        this.scrollTo('page-' + page.id, 'center');
+    }
+
+    /** Un clic sur une route du classement filtre l'historique sur cette route. */
+    filterByRoute(ranked: RankedPage): void {
+        this.query = this.isRouteFiltered(ranked) ? '' : this.displayRoute(ranked.route);
+        this.applyFilters();
+        if (this.query) {
+            this.scrollTo('history-card', 'start');
+        }
+    }
+
+    isRouteFiltered(ranked: RankedPage): boolean {
+        return this.query === this.displayRoute(ranked.route);
+    }
+
+    /** Export CSV des vues actuellement affichées. */
+    exportCsv(): void {
+        const user = (this.history?.summary.user || 'utilisateur').replace(/[^\w.-]/g, '_');
+        const link = this._document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([buildCsv(this.filteredPages)], {type: 'text/csv;charset=utf-8'}));
+        link.download = `parcours-${user}.csv`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
+
+    /** Défilement différé : le temps que l'étape visée soit rendue après la levée d'un filtre. */
+    private scrollTo(elementId: string, block: ScrollLogicalPosition): void {
+        setTimeout(() => this._document.getElementById(elementId)?.scrollIntoView({behavior: 'smooth', block}));
+    }
+
+    /** Largeur de la barre d'une route, relative à la première du classement. */
+    topPageShare(ranked: RankedPage, reference: RankedPage): number {
+        return reference.activeMs > 0 ? ranked.activeMs / reference.activeMs * 100 : ranked.views / reference.views * 100;
+    }
+
+    /** Les heures seules ne suffisent plus dès que la visite chevauche plusieurs jours. */
+    get multiDay(): boolean {
+        const summary = this.history?.summary;
+        return !!summary && new Date(summary.start).toDateString() !== new Date(summary.end).toDateString();
+    }
+
+    getHistory() {
         this.$cancelRequests.next();
         this.loading = true;
         this.loadError = false;
 
-        const request$ = this._sessionEventService.getUserActionsByInstance(this.params.instanceId, this.params.start, this.params.end);
-
-        request$
-            .pipe(takeUntil(this.$cancelRequests), takeUntil(this.$destroy), finalize(() => this.loading = false))
+        this._navigationService.load(this.params.instanceId, this.params.start, this.params.end)
+            .pipe(takeUntil(this.$cancelRequests), takeUntil(this.$destroy), finalize(() => {
+                this.loading = false;
+            }))
             .subscribe({
                 next: result => {
-                    this._allSessions = result.map(session => ({
-                        ...session,
-                        sessionEvents: [...(session.sessionEvents ?? [])]
-                            .sort((first, second) => first.instant - second.instant)
-                    }));
-                    this.totalSessions = this._allSessions.length;
-                    this.currentPage = 0;
-                    this.updateDisplayedSessions();
+                    this.result = result;
+                    this.selectedTab = null;
+                    this._expanded.clear();
+                    this._changedParams.clear();
+                    this._tabPages.clear();
+                    this.resetFilters();
+                    this.axisTicks = this.buildAxisTicks();
                 },
                 error: () => {
                     this.loadError = true;
-                    this._allSessions = [];
-                    this.sessions = [];
-                    this.totalSessions = 0;
+                    this.result = null;
+                    this.applyFilters();
                 }
             });
     }
 
-    private updateDisplayedSessions(): void {
-        const offset = this.currentPage * this.pageSize;
-        this.params.offset = offset;
-        this.sessions = this._allSessions.slice(offset, offset + this.pageSize);
-        this.refreshAnalytics();
+    activePercentage(activeMs: number, durationMs: number): number {
+        return durationMs > 0 ? Math.min(100, Math.round(activeMs / durationMs * 100)) : 0;
     }
 
-    private refreshAnalytics(): void {
-        this._analysisTimestamp = Date.now() / 1000;
-        this.count = this.sessions.reduce(
-                        (total, session) => total + (session.sessionEvents?.length ?? 0),
-                        0
-                    );
-        const instants = this.sessions
-            .flatMap(session => session.sessionEvents ?? [])
-            .map(sessionEvent => sessionEvent.instant);
-
-        this.firstActivity = instants.length ? Math.min(...instants) : null;
-        this.lastActivity = instants.length ? Math.max(...instants) : null;
-        this._visibleDurations.clear();
-        this.totalSessionDuration = this.sessions.reduce(
-            (total, session) => total + this.getSessionDuration(session),
-            0
-        );
-        this.presenceMeasuredSessions = 0;
-        this.totalVisibleDuration = this.sessions.reduce((total, session) => {
-            const visibleDuration = this.calculateVisibleDuration(session);
-
-            if (visibleDuration === null) {
-                return total;
-            }
-
-            this._visibleDurations.set(session.id, visibleDuration);
-            this.presenceMeasuredSessions++;
-            return total + visibleDuration;
-        }, 0);
-    }
-
-    getVisibleDuration(session: AnalyticDto): number {
-        return this._visibleDurations.get(session.id) ?? 0;
-    }
-
-    hasPresenceMeasurement(session: AnalyticDto): boolean {
-        return this._visibleDurations.has(session.id);
-    }
-
-    getPresencePercentage(session: AnalyticDto): number {
-        const sessionDuration = this.getSessionDuration(session);
-
-        if (!sessionDuration) {
-            return 0;
+    /** Mémorisé par location : appelé plusieurs fois par ligne à chaque détection de changements. */
+    queryParams(location: string): QueryParam[] {
+        let params = this._queryParams.get(location);
+        if (!params) {
+            params = parseQueryParams(location);
+            this._queryParams.set(location, params);
         }
-
-        return Math.min(100, Math.round((this.getVisibleDuration(session) / sessionDuration) * 100));
+        return params;
     }
 
-    isSessionInProgress(session: AnalyticDto): boolean {
-        const end = Number(session.end);
-        return !Number.isFinite(end) || end < session.start;
+    /** Dans un groupe dont les paramètres varient, seuls ceux qui changent sont montrés : les autres sont identiques d'une vue à l'autre. */
+    visibleParams(location: string, changed?: Set<string>): QueryParam[] {
+        const params = this.queryParams(location);
+        return changed?.size ? params.filter(param => changed.has(param.key)) : params;
     }
 
-    getSessionEnd(session: AnalyticDto): number {
-        return this.isSessionInProgress(session) ? this._analysisTimestamp : session.end;
+    paramsTooltip(params: QueryParam[]): string {
+        return params.map(param => `${param.key} = ${param.value || '(vide)'}`).join('\n');
     }
 
-    getSessionDuration(session: AnalyticDto): number {
-        return Math.max(0, this.getSessionEnd(session) - session.start);
-    }
-
-    formatElapsedDuration(durationInSeconds: number): string {
-        const durationInMilliseconds = Math.max(0, Math.round(durationInSeconds * 1000));
-
-        if (durationInMilliseconds < 1000) {
-            return `${durationInMilliseconds} ms`;
+    /** Un séparateur de jour n'est utile que si la visite chevauche plusieurs jours. */
+    startsNewDay(pages: NavigationPage[], index: number): boolean {
+        if (!this.multiDay) {
+            return false;
         }
-
-        if (durationInMilliseconds < 60000) {
-            return `${(durationInMilliseconds / 1000).toFixed(1)} s`;
-        }
-
-        const minutes = Math.floor(durationInMilliseconds / 60000);
-        const seconds = Math.floor((durationInMilliseconds % 60000) / 1000);
-        return `${minutes} min ${seconds.toString().padStart(2, '0')} s`;
+        return index === 0 || new Date(pages[index - 1].start).toDateString() !== new Date(pages[index].start).toDateString();
     }
 
-    private calculateVisibleDuration(session: AnalyticDto): number | null {
-        const visibilityEvents = (session.sessionEvents ?? []).filter(sessionEvent =>
-            sessionEvent.type === 'DOC_VISIBLE' || sessionEvent.type === 'DOC_HIDDEN'
-        );
-
-        if (!visibilityEvents.length) {
-            return null;
-        }
-
-        let visibleSince: number | null = null;
-        let visibleDuration = 0;
-
-        for (let index = 0; index < visibilityEvents.length; index++) {
-            const sessionEvent = visibilityEvents[index];
-
-            if (sessionEvent.type === 'DOC_VISIBLE' && visibleSince === null) {
-                visibleSince = sessionEvent.instant;
-            }
-
-            if (sessionEvent.type === 'DOC_HIDDEN' && visibleSince !== null) {
-                visibleDuration += Math.max(0, sessionEvent.instant - visibleSince);
-                visibleSince = null;
-            } else if (sessionEvent.type === 'DOC_HIDDEN' && index === 0) {
-                visibleDuration += Math.max(0, sessionEvent.instant - session.start);
-            }
-        }
-
-        if (visibleSince !== null) {
-            visibleDuration += Math.max(0, this.getSessionEnd(session) - visibleSince);
-        }
-
-        return visibleDuration;
+    formatDay(instant: number): string {
+        return DAY_FORMAT.format(instant);
     }
 
+    tabColor(index: number): string {
+        return TAB_COLORS[index % TAB_COLORS.length];
+    }
+
+    /** Part du temps passée en arrière-plan : signale les pages laissées ouvertes sans être consultées. */
+    isMostlyBackground(page: Pick<NavigationPage, 'activeMs' | 'durationMs'>): boolean {
+        return page.durationMs >= 60_000 && page.activeMs / page.durationMs < 0.1;
+    }
+
+    axisPosition(instant: number): number {
+        const {start, end} = this.history.summary;
+        return end > start ? Math.min(100, Math.max(0, (instant - start) / (end - start) * 100)) : 0;
+    }
+
+    segmentWidth(segment: PresenceSegment): number {
+        return this.axisPosition(segment.end) - this.axisPosition(segment.start);
+    }
+
+    /** Mémorisé : la frise lit ces listes à chaque détection de changements. */
+    tabPages(tab: NavigationTab): NavigationPage[] {
+        let pages = this._tabPages.get(tab.index);
+        if (!pages) {
+            pages = this.history.pages.filter(page => page.tab === tab.index);
+            this._tabPages.set(tab.index, pages);
+        }
+        return pages;
+    }
+
+    selectTab(tab: NavigationTab) {
+        this.selectedTab = this.selectedTab === tab.index ? null : tab.index;
+        this.applyFilters();
+    }
+
+    isExpanded(page: NavigationPage): boolean {
+        return this._expanded.has(page.id);
+    }
+
+    toggleExpanded(page: NavigationPage) {
+        if (!this._expanded.delete(page.id)) {
+            this._expanded.add(page.id);
+        }
+    }
+
+    private buildAxisTicks(): number[] {
+        const summary = this.history?.summary;
+        if (!summary || summary.end <= summary.start) {
+            return [];
+        }
+        return Array.from({length: 5}, (_, index) => summary.start + (summary.end - summary.start) * index / 4);
+    }
 
     onRouteChange() {
         combineLatest([
@@ -246,9 +381,7 @@ export class AnalyticsView implements OnDestroy {
                 this.$cancelRequests.next();
                 this.loading = false;
                 this.periodError = true;
-                this._allSessions = [];
-                this.sessions = [];
-                this.totalSessions = 0;
+                this.result = null;
                 return;
             }
             this.periodError = false;
@@ -263,9 +396,8 @@ export class AnalyticsView implements OnDestroy {
             }
             this.params.start = start;
             this.params.end = end;
-            this.params.offset = 0;
             this.filterForm.patchValue({range: {start, end: toDisplayedPeriodEnd(end)}}, {emitEvent: false});
-            this.getUserActions();
+            this.getHistory();
         });
     }
 
@@ -294,16 +426,11 @@ export class AnalyticsView implements OnDestroy {
         });
     }
 
-    onClickSession(event: MouseEvent, session: AnalyticDto) {
+    onClickView(event: MouseEvent, view: Pick<NavigationView, 'id'>) {
         if (event.ctrlKey) {
-            this._router.open(`#/session/view/` + session.id, '_blank')
+            this._router.open(`#/session/view/` + view.id, '_blank')
         } else {
-            void this._router.navigate(['session', 'view', session.id]);
+            void this._router.navigate(['session', 'view', view.id]);
         }
-    }
-
-    onPageChange(event: PageEvent): void {
-        this.currentPage = event.pageIndex;
-        this.updateDisplayedSessions();
     }
 }

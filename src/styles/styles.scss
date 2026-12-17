@@ -153,6 +153,12 @@ body {
   white-space: pre-line;
 }
 
+.mat-mdc-tooltip.params-tooltip .mdc-tooltip__surface {
+  max-width: 520px;
+  text-align: left;
+  word-break: break-all;
+}
+
 mat-form-field.no-subscript {
   .mat-mdc-form-field-subscript-wrapper {
       display: none;
