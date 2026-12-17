@@ -1,9 +1,11 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {map, Observable} from "rxjs";
-import {LastServerStart} from "src/app/model/jquery.model";
 import {InspectCollectorConfiguration, InstanceEnvironment} from "../../model/trace.model";
-import {parseJsonField} from "./request-detail";
+import {firstOrThrow, msToSeconds, parseJsonField} from "./request-detail";
+
+/** Colonnes de la page de détail d'une instance ; les alias donnent les clés du modèle `InstanceEnvironment`. */
+const INSTANCE_DETAIL_COLUMNS = 'id,type,start,end,app_name:name,version,address,os,re,user,collector,branch,hash,namespace,environement:env,resource,configuration,additionalProperties';
 
 /** Colonnes de base de la liste des instances. */
 const SUPERVISION_INSTANCE_LIST_COLUMNS = 'id,app_name:appName,type,start,end,version,branch,hash,collector,additionalProperties';
@@ -44,20 +46,31 @@ export class InstanceService {
     return this.http.get<T>(url, {params: params});
   }
 
-  /** Instance par identifiant pour la page de détail. */
+  /** Instance par identifiant pour la page de détail ; `instant` reprend le début en secondes, comme dans le modèle. */
   getInstanceDetail(id: string): Observable<InstanceEnvironment> {
-    return this.http.get<InstanceEnvironment>(`${localStorage.getItem('server')}/v3/query/instance/${id}`);
+    return this.getInstance<any[]>({'id.eq': id, select: INSTANCE_DETAIL_COLUMNS}).pipe(
+        map(rows => {
+          const row = msToSeconds(firstOrThrow(rows, 'Instance introuvable'));
+          return {
+            ...row,
+            instant: row.start,
+            resource: parseJsonField(row.resource),
+            configuration: parseJsonField(row.configuration),
+            additionalProperties: parseJsonField(row.additionalProperties)
+          };
+        })
+    );
   }
 
   getInstanceConfiguration(id: string): Observable<InspectCollectorConfiguration | null> {
     return this.getInstance<any[]>({'id.eq': id, select: 'configuration'}).pipe(
-      map(rows => parseJsonField<InspectCollectorConfiguration>(rows?.[0]?.configuration) ?? null)
+        map(rows => parseJsonField<InspectCollectorConfiguration>(rows?.[0]?.configuration) ?? null)
     );
   }
 
   getInstanceResource(id: string): Observable<Record<string, unknown> | null> {
     return this.getInstance<any[]>({'id.eq': id, select: 'resource'}).pipe(
-      map(rows => parseJsonField<Record<string, unknown>>(rows?.[0]?.resource) ?? null)
+        map(rows => parseJsonField<Record<string, unknown>>(rows?.[0]?.resource) ?? null)
     );
   }
 

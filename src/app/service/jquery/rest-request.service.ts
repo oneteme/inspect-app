@@ -1,12 +1,11 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {forkJoin, map, Observable} from "rxjs";
-import {RestSessionExceptionsByPeriodAndappname} from "src/app/model/jquery.model";
 import {RestRequestDto} from "../../model/request.model";
 import {HttpRequestStage, RestRequest} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem, TRANCHE_SERIE_PLACEHOLDER} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
-import {withLazyColumns} from "./request-detail";
+import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
 
 /** Colonnes de base de la liste REST ; l'alias (`colonne:alias`) donne la clé de la réponse. */
 const REST_REQUEST_LIST_COLUMNS = 'id,host,method,protocol,path,status,start,end,user,linked,thread:threadName';
@@ -21,6 +20,12 @@ const LAZY_REST_REQUEST_COLUMNS: Record<string, string> = {
     appName: 'instance.app_name:appName',
     appVersion: 'instance.version:appVersion'
 };
+
+/** Colonnes de la page de détail REST ; les alias donnent les clés du modèle `RestRequest`. */
+const REST_REQUEST_DETAIL_COLUMNS = 'id,protocol,auth:authScheme,host,port,path,query,method,status,media:contentType,size_in:inDataSize,size_out:outDataSize,content_encoding_in:inContentEncoding,content_encoding_out:outContentEncoding,start,end,thread:threadName,user,body_content:bodyContent,linked,instance_env:instanceId,parent:sessionId';
+
+/** Colonnes des stages REST de la page de détail. */
+const REST_STAGE_COLUMNS = `name,order,start,end,parent:requestId,${STAGE_EXCEPTION_COLUMNS}`;
 
 @Injectable({ providedIn: 'root' })
 export class RestRequestService {
@@ -48,22 +53,22 @@ export class RestRequestService {
         );
     }
 
-    getRequestsBySession(id: string, lazyColumns: readonly string[] = []): Observable<RestRequestDto[]> {
-        return withLazyColumns(
-            this.http.get<RestRequestDto[]>(`${this.server}/session/${id}/request/rest`),
-            lazyColumns,
-            columns => this.getRequestList({'join': 'instance', 'parent.eq': id}, columns)
+    /** Requête REST par identifiant pour la page de détail. */
+    getRequestDetail(id: string): Observable<RestRequest> {
+        return this.getRestRequest<any[]>({ 'id.eq': id, select: REST_REQUEST_DETAIL_COLUMNS }).pipe(
+            map(rows => msToSeconds(firstOrThrow(rows)))
         );
     }
 
-    /** Requête REST par identifiant pour la page de détail. */
-    getRequestDetail(id: string): Observable<RestRequest> {
-        return this.http.get<RestRequest>(`${this.server}/request/rest/${id}`);
+    /** Stages d'une requête REST, dans l'ordre d'exécution. */
+    getStages(id: string): Observable<HttpRequestStage[]> {
+        return this.getRestRequestStage<any[]>({ 'parent.eq': id, join: 'exception', select: REST_STAGE_COLUMNS }).pipe(
+            map(toStages)
+        );
     }
 
-    /** L'endpoint jquery des stages REST n'est pas disponible ; v3 renvoie deja les dates en secondes. */
-    getStages(id: string): Observable<HttpRequestStage[]> {
-        return this.http.get<HttpRequestStage[]>(`${this.server}/request/rest/${id}/stage`);
+    private getRestRequestStage<T>(params: any): Observable<T> {
+        return this.http.get<T>(`${localStorage.getItem('server')}/jquery/request/rest/stage`, { params: params });
     }
 
     getHost(type: string, filters: any): Observable<{ host: string }[]> {
@@ -71,8 +76,8 @@ export class RestRequestService {
     }
 
     getSizeCustom(
-      data: { series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
-      filters: { namespace: string, start: Date, end: Date, groupedBy?: string, hosts?: string[], selections?: ChartFilterSelection[], instanceType?: string }
+        data: { series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
+        filters: { namespace: string, start: Date, end: Date, groupedBy?: string, hosts?: string[], selections?: ChartFilterSelection[], instanceType?: string }
     ): Observable<any[]> {
         const ctx = groupedRequestContext(data, filters);
         const groupAlias = data.group.jquery.buildAlias();
@@ -101,24 +106,24 @@ export class RestRequestService {
 
         // Fusion des résultats par clé group (+ stack si présent)
         return forkJoin(requests).pipe(
-          map((results: any[][]) => {
-              const mergeMap = new Map<string, any>();
-              results.forEach((rows, i) => {
-                  const serieAlias = data.indicator.jquery.buildAlias(data.series[i].jquery.buildAlias());
-                  rows.forEach(row => {
-                      const key = stackAlias
-                        ? `${row[groupAlias]}__${row[stackAlias]}`
-                        : `${row[groupAlias]}`;
-                      if (!mergeMap.has(key)) {
-                          const base: any = { [groupAlias]: row[groupAlias] };
-                          if (stackAlias) base[stackAlias] = row[stackAlias];
-                          mergeMap.set(key, base);
-                      }
-                      mergeMap.get(key)![serieAlias] = row[serieAlias];
-                  });
-              });
-              return Array.from(mergeMap.values());
-          })
+            map((results: any[][]) => {
+                const mergeMap = new Map<string, any>();
+                results.forEach((rows, i) => {
+                    const serieAlias = data.indicator.jquery.buildAlias(data.series[i].jquery.buildAlias());
+                    rows.forEach(row => {
+                        const key = stackAlias
+                            ? `${row[groupAlias]}__${row[stackAlias]}`
+                            : `${row[groupAlias]}`;
+                        if (!mergeMap.has(key)) {
+                            const base: any = { [groupAlias]: row[groupAlias] };
+                            if (stackAlias) base[stackAlias] = row[stackAlias];
+                            mergeMap.set(key, base);
+                        }
+                        mergeMap.get(key)![serieAlias] = row[serieAlias];
+                    });
+                });
+                return Array.from(mergeMap.values());
+            })
         );
     }
 
