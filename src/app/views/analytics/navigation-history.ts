@@ -405,3 +405,27 @@ export function formatSpan(durationMs: number): string {
     }
     return `${Math.floor(totalMinutes / 60)} h ${(totalMinutes % 60).toString().padStart(2, '0')} min`;
 }
+
+/** Durée exacte à la milliseconde : « 7 s 824 ms », « 2 min 03 s 120 ms », « 1 h 04 min 07 s 5 ms ». */
+export function formatPrecise(durationMs: number): string {
+    const ms = Math.max(0, Math.round(durationMs));
+    if (ms < 1000) {
+        return `${ms} ms`;
+    }
+    const hours = Math.floor(ms / 3_600_000);
+    const minutes = Math.floor(ms / 60_000) % 60;
+    const seconds = Math.floor(ms / 1000) % 60;
+    const millis = ms % 1000;
+    const parts: string[] = [];
+    if (hours > 0) {
+        parts.push(`${hours} h`);
+    }
+    if (hours > 0 || minutes > 0) {
+        parts.push(`${minutes.toString().padStart(hours > 0 ? 2 : 1, '0')} min`);
+    }
+    parts.push(`${(hours > 0 || minutes > 0) ? seconds.toString().padStart(2, '0') : seconds} s`);
+    if (millis > 0) {
+        parts.push(`${millis} ms`);
+    }
+    return parts.join(' ');
+}
