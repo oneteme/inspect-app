@@ -145,6 +145,10 @@ export class SupervisionView implements OnInit, OnDestroy {
   /** Ressource (mémoire, disque, processeurs) de l'instance affichée, pour les badges des graphiques. */
   chartResource: MachineResource | null = null;
   timelineInstances: any[] = [];
+  /** Libellé du dock : « Instance » s'il n'y en a qu'une dans la chronologie, « Instances » sinon. */
+  get instancesLabel(): string {
+    return this.timelineInstances.length === 1 ? 'Instance' : 'Instances';
+  }
   isTimelineOpen = false;
   /** La chronologie est créée une fois les instances chargées (ou à la première ouverture), puis conservée. */
   isTimelineMounted = false;

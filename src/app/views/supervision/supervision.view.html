@@ -1,14 +1,14 @@
 <div class="timeline-dock" [class.timeline-dock--open]="isTimelineOpen">
   <button type="button" class="timeline-dock-toggle" (click)="toggleTimeline()"
           [attr.aria-expanded]="isTimelineOpen" aria-controls="instances-timeline-panel"
-          matTooltip="Chronologie des instances" matTooltipPosition="right"
-          data-inspect-location="Supervision" data-inspect-scope="Chronologie"
+          [matTooltip]="instancesLabel" matTooltipPosition="right"
+          data-inspect-location="Supervision" data-inspect-scope="Chronologie instances"
           [attr.data-inspect-track]="isTimelineOpen ? 'Fermer la chronologie' : 'Ouvrir la chronologie'">
     <mat-icon class="material-symbols-outlined dock-icon" aria-hidden="true">view_timeline</mat-icon>
-    <span class="timeline-dock-label">{{ timelineInstances.length === 1 ? 'Instance' : 'Instances' }}</span>
+    <span class="timeline-dock-label">{{ instancesLabel }}</span>
     <mat-icon class="dock-chevron" aria-hidden="true">chevron_right</mat-icon>
   </button>
-  <section class="timeline-dock-panel" id="instances-timeline-panel" aria-label="Chronologie des instances"
+  <section class="timeline-dock-panel" id="instances-timeline-panel" [attr.aria-label]="instancesLabel"
            [attr.aria-hidden]="!isTimelineOpen">
     <div class="timeline-dock-inner">
       <div class="timeline-dock-content">
