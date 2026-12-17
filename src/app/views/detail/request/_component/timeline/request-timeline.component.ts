@@ -87,6 +87,8 @@ export class RequestTimelineComponent implements OnChanges {
 
     dataArray: RequestTimelineRow[] = [];
     timelineConfig: TimelineProvider<RequestTimelineRow>;
+    /** Une lane par étape, dans l'ordre chronologique : le serveur ne garantit pas cet ordre. */
+    private lanes: StageSource[] = [];
 
     ngOnChanges(): void {
         if (!this.request || !this.stages) {
@@ -94,9 +96,10 @@ export class RequestTimelineComponent implements OnChanges {
         }
         const start = Math.trunc(this.request.start * 1000);
         const end = this.request.end ? Math.trunc(this.request.end * 1000) : start + ONE_HOUR_MS;
+        this.lanes = [...this.stages].sort((a, b) => a.start - b.start);
         this.dataArray = [
             this.buildRequestRow(start, end),
-            ...this.stages.map((stage, i) => this.buildStageRow(stage, i))
+            ...this.lanes.map((stage, i) => this.buildStageRow(stage, i))
         ];
         this.timelineConfig = this.buildConfig(start, end);
     }
@@ -144,7 +147,7 @@ export class RequestTimelineComponent implements OnChanges {
     private buildGroups(): TimelineGroupDef[] {
         return [
             {id: REQUEST_GROUP, content: this.escapeHtml(this.getRequestLabel())},
-            ...this.stages.map((stage, i): TimelineGroupDef => ({
+            ...this.lanes.map((stage, i): TimelineGroupDef => ({
                 id: this.getStageGroup(i),
                 content: this.escapeHtml(stage.name),
                 title: this.requestType === 'jdbc' ? JDBC_ACTION_DESCRIPTIONS[stage.name] : undefined
