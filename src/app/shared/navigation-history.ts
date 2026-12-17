@@ -9,6 +9,7 @@ const STARTUP_VIEW_NAME = '<startup>';
 const SAME_TAB_TOLERANCE_MS = 2000;
 /** Au-delà de ce délai sans signe de vie, une instance sans fin n'est plus considérée en cours. */
 const ONGOING_THRESHOLD_MS = 5 * 60 * 1000;
+const HOST_PREFIX = /^https?:\/\/[^/]+/;
 
 /** Données brutes (jquery) : tous les instants sont en millisecondes. */
 export interface RawInstance {
@@ -150,7 +151,9 @@ export function buildNavigationHistory(input: NavigationInput): NavigationHistor
     const pages = lanes
         .flatMap((lane, index) => buildPages(index, lane, viewsByInstance, clicksBySession, windowEnd))
         .sort((first, second) => first.start - second.start);
-    tabs.forEach(tab => tab.pageViews = pages.filter(page => page.tab === tab.index).reduce((total, page) => total + page.views.length, 0));
+    for (const tab of tabs) {
+        tab.pageViews = pages.filter(page => page.tab === tab.index).reduce((total, page) => total + page.views.length, 0);
+    }
 
     return {tabs, pages, summary: buildSummary(tabs, pages, input.views)};
 }
@@ -250,6 +253,7 @@ function buildPages(tabIndex: number, lane: InstanceTimeline[], viewsByInstance:
         const views = (viewsByInstance.get(timeline.instance.id) ?? [])
             .filter(view => view.name !== STARTUP_VIEW_NAME)
             .sort((first, second) => first.start - second.start);
+        const visibleSegments = timeline.segments.filter(segment => segment.visible);
 
         views.forEach((view, index) => {
             const end = Math.max(view.start, Math.min(view.end ?? views[index + 1]?.start ?? timeline.end, windowEnd));
@@ -260,38 +264,46 @@ function buildPages(tabIndex: number, lane: InstanceTimeline[], viewsByInstance:
                 start: view.start,
                 end,
                 durationMs: end - view.start,
-                activeMs: overlap(timeline.segments.filter(segment => segment.visible), view.start, end),
+                activeMs: overlap(visibleSegments, view.start, end),
                 clicks: clicksBySession.get(view.id) ?? 0
             };
             const ongoing = view.end == null && index === views.length - 1 && timeline.ongoing;
             const previous = pages[pages.length - 1];
-            if (previous && previous.route === toRoute(view.location)) {
-                previous.views.push(navigationView);
-                previous.end = end;
-                previous.location = view.location;
-                previous.durationMs += navigationView.durationMs;
-                previous.activeMs += navigationView.activeMs;
-                previous.clicks += navigationView.clicks;
-                previous.ongoing = ongoing;
+            if (previous?.route === toRoute(view.location)) {
+                appendView(previous, navigationView, ongoing);
             } else {
-                pages.push({
-                    id: view.id,
-                    tab: tabIndex,
-                    name: view.name,
-                    route: toRoute(view.location),
-                    location: view.location,
-                    start: view.start,
-                    end,
-                    durationMs: navigationView.durationMs,
-                    activeMs: navigationView.activeMs,
-                    clicks: navigationView.clicks,
-                    ongoing,
-                    views: [navigationView]
-                });
+                pages.push(newPage(tabIndex, navigationView, ongoing));
             }
         });
     }
     return pages;
+}
+
+function newPage(tab: number, view: NavigationView, ongoing: boolean): NavigationPage {
+    return {
+        id: view.id,
+        tab,
+        name: view.name,
+        route: toRoute(view.location),
+        location: view.location,
+        start: view.start,
+        end: view.end,
+        durationMs: view.durationMs,
+        activeMs: view.activeMs,
+        clicks: view.clicks,
+        ongoing,
+        views: [view]
+    };
+}
+
+function appendView(page: NavigationPage, view: NavigationView, ongoing: boolean): void {
+    page.views.push(view);
+    page.end = view.end;
+    page.location = view.location;
+    page.durationMs += view.durationMs;
+    page.activeMs += view.activeMs;
+    page.clicks += view.clicks;
+    page.ongoing = ongoing;
 }
 
 function buildSummary(tabs: NavigationTab[], pages: NavigationPage[], views: RawView[]): NavigationSummary {
@@ -342,7 +354,83 @@ export function rankPages(pages: NavigationPage[], limit: number): RankedPage[] 
 
 /** Route sans paramètres de requête : deux pages qui ne diffèrent que par leurs filtres sont regroupées. */
 function toRoute(location: string | null | undefined): string {
-    return (location ?? '').split('?')[0].replace(/\/+$/, '');
+    let route = (location ?? '').split('?')[0];
+    while (route.endsWith('/')) {
+        route = route.slice(0, -1);
+    }
+    return route;
+}
+
+/** Route lisible : ni l'hôte ni la query string (souvent des filtres très longs). */
+export function displayRoute(location: string | null | undefined): string {
+    return (location ?? '').replace(HOST_PREFIX, '').split('?')[0];
+}
+
+export interface QueryParam {
+    key: string;
+    value: string;
+}
+
+/** Paramètres d'URL décodés : seule la query string distingue les vues d'une même route. */
+export function parseQueryParams(location: string | null | undefined): QueryParam[] {
+    return queryString(location).split('&').filter(Boolean).map(entry => {
+        const separator = entry.indexOf('=');
+        return separator < 0
+            ? {key: safeDecode(entry), value: ''}
+            : {key: safeDecode(entry.slice(0, separator)), value: safeDecode(entry.slice(separator + 1))};
+    });
+}
+
+function queryString(location: string | null | undefined): string {
+    return (location ?? '').split('?')[1] ?? '';
+}
+
+function safeDecode(value: string): string {
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        return value;
+    }
+}
+
+/** Clés de paramètres dont la valeur (ou la présence) change d'une vue à l'autre. */
+export function changedParamKeys(views: Pick<NavigationView, 'location'>[]): Set<string> {
+    const valuesByView = views.map(view => new Map(parseQueryParams(view.location).map(param => [param.key, param.value])));
+    const keys = new Set(valuesByView.flatMap(values => [...values.keys()]));
+    const changed = new Set<string>();
+    for (const key of keys) {
+        const distinct = new Set(valuesByView.map(values => values.get(key) ?? null));
+        if (distinct.size > 1) {
+            changed.add(key);
+        }
+    }
+    return changed;
+}
+
+/** Pour chaque étape précédée d'au moins `minGapMs` sans aucune navigation, la durée de ce silence. */
+export function findPauses(pages: NavigationPage[], minGapMs: number): Map<string, number> {
+    const pauses = new Map<string, number>();
+    let latestEnd: number | null = null;
+    for (const page of pages) {
+        if (latestEnd !== null && page.start - latestEnd >= minGapMs) {
+            pauses.set(page.id, page.start - latestEnd);
+        }
+        latestEnd = latestEnd === null ? page.end : Math.max(latestEnd, page.end);
+    }
+    return pauses;
+}
+
+/** CSV (séparateur « ; », BOM pour Excel) : une ligne par vue. */
+export function buildCsv(pages: NavigationPage[]): string {
+    const quote = (value: string | number) => `"${String(value).split('"').join('""')}"`;
+    const rows: (string | number)[][] = [['Début', 'Onglet', 'Page', 'Route', 'Paramètres', 'Durée (ms)', 'Visible (ms)', 'Clics']];
+    for (const page of pages) {
+        for (const view of page.views) {
+            rows.push([new Date(view.start).toISOString(), page.tab + 1, view.name, displayRoute(view.location),
+                queryString(view.location), view.durationMs, view.activeMs, view.clicks]);
+        }
+    }
+    return '\ufeff' + rows.map(row => row.map(quote).join(';')).join('\r\n');
 }
 
 function overlap(intervals: Interval[], start: number, end: number): number {
@@ -371,7 +459,11 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
     const groups = new Map<string, T[]>();
     for (const item of items) {
         const group = groups.get(key(item));
-        group ? group.push(item) : groups.set(key(item), [item]);
+        if (group) {
+            group.push(item);
+        } else {
+            groups.set(key(item), [item]);
+        }
     }
     return groups;
 }

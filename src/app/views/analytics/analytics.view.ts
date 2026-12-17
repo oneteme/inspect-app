@@ -1,4 +1,5 @@
 import {Component, inject, OnDestroy} from "@angular/core";
+import {DOCUMENT} from "@angular/common";
 import {ActivatedRoute} from "@angular/router";
 import {EnvRouter} from "../../service/router.service";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
@@ -13,12 +14,19 @@ import {combineLatest, finalize, Subject, takeUntil} from "rxjs";
 import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
 import {NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
-import {formatPrecise, formatSpan, NavigationHistory, NavigationPage, NavigationTab, NavigationView, plural, PresenceSegment, rankPages, RankedPage} from "./navigation-history";
+import {
+    buildCsv, changedParamKeys, displayRoute, findPauses, formatPrecise, formatSpan, NavigationHistory, NavigationPage,
+    NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
+} from "../../shared/navigation-history";
 
-interface QueryParam {
-    key: string;
-    value: string;
-}
+type SearchFilter = 'hideBackground' | 'onlyParams' | 'onlyClicks';
+
+/** Silence minimal entre deux navigations pour le signaler dans l'historique. */
+const PAUSE_MS = 15 * 60_000;
+const HIGHLIGHT_MS = 2000;
+const TOP_PAGES_LIMIT = 5;
+const TAB_COLORS = ['#1464dc', '#d97706', '#7c3aed', '#0d9488', '#db2777', '#65a30d'];
+const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
 
 @Component({
     templateUrl: './analytics.view.html',
@@ -40,6 +48,7 @@ export class AnalyticsView implements OnDestroy {
     private readonly _activatedRoute = inject(ActivatedRoute);
     private readonly _router = inject(EnvRouter);
     private readonly _pageTitleService = inject(PageTitleService);
+    private readonly _document = inject(DOCUMENT);
     private readonly $destroy = new Subject<void>();
     private readonly $cancelRequests = new Subject<void>();
     readonly filterForm = new FormGroup({
@@ -52,16 +61,34 @@ export class AnalyticsView implements OnDestroy {
     readonly formatSpan = formatSpan;
     readonly formatPrecise = formatPrecise;
     readonly plural = plural;
-    result: NavigationResult | null = null;
-    selectedTab: number | null = null;
-    axisTicks: number[] = [];
-    private readonly _expanded = new Set<string>();
+    readonly displayRoute = displayRoute;
 
     params: Partial<{namespace: string, instanceId: string, start: Date, end: Date}> = {};
-
-    loading: boolean;
+    result: NavigationResult | null = null;
+    loading = false;
     periodError = false;
     loadError = false;
+
+    selectedTab: number | null = null;
+    axisTicks: number[] = [];
+    query = '';
+    hideBackground = false;
+    onlyParams = false;
+    onlyClicks = false;
+    highlightedId: string | null = null;
+    /** Étapes affichées dans l'historique : onglet sélectionné + filtres de recherche. Recalculées par applyFilters(). */
+    filteredPages: NavigationPage[] = [];
+    /** Nombre d'étapes avant les filtres de recherche (onglet sélectionné uniquement). */
+    stepCount = 0;
+    /** Classement des routes les plus consultées, limité à l'onglet sélectionné le cas échéant. */
+    topPages: RankedPage[] = [];
+
+    private _highlightTimer: ReturnType<typeof setTimeout>;
+    private _pauses = new Map<string, number>();
+    private readonly _expanded = new Set<string>();
+    private readonly _changedParams = new Map<string, Set<string>>();
+    private readonly _tabPages = new Map<number, NavigationPage[]>();
+    private readonly _queryParams = new Map<string, QueryParam[]>();
 
     constructor() {
         this.onRouteChange();
@@ -83,23 +110,6 @@ export class AnalyticsView implements OnDestroy {
         return !!this.history && this.history.pages.length > 0;
     }
 
-    /** Étapes affichées dans l'historique : onglet sélectionné + filtres de recherche. Recalculées par applyFilters(). */
-    filteredPages: NavigationPage[] = [];
-    /** Nombre d'étapes avant les filtres de recherche (onglet sélectionné uniquement). */
-    stepCount = 0;
-    /** Classement des routes les plus consultées, limité à l'onglet sélectionné le cas échéant. */
-    topPages: RankedPage[] = [];
-    query = '';
-    hideBackground = false;
-    onlyParams = false;
-    onlyClicks = false;
-    highlightedId: string | null = null;
-    private _highlightTimer: ReturnType<typeof setTimeout>;
-    private readonly _pauses = new Map<string, number>();
-    private readonly _changedParams = new Map<string, Set<string>>();
-
-    private static readonly PAUSE_MS = 15 * 60_000;
-
     get filtersActive(): boolean {
         return !!this.query.trim() || this.hideBackground || this.onlyParams || this.onlyClicks;
     }
@@ -109,20 +119,13 @@ export class AnalyticsView implements OnDestroy {
         const ofTab = this.selectedTab === null ? all : all.filter(page => page.tab === this.selectedTab);
         const query = this.query.trim().toLowerCase();
         this.stepCount = ofTab.length;
-        this.topPages = rankPages(ofTab, 5);
+        this.topPages = rankPages(ofTab, TOP_PAGES_LIMIT);
         this.filteredPages = ofTab.filter(page =>
             (!query || page.name.toLowerCase().includes(query) || page.views.some(view => view.location.toLowerCase().includes(query))) &&
             (!this.hideBackground || !this.isMostlyBackground(page)) &&
             (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)) &&
             (!this.onlyClicks || page.clicks > 0));
-        this._pauses.clear();
-        let latestEnd: number | null = null;
-        for (const page of this.filteredPages) {
-            if (latestEnd !== null && page.start - latestEnd >= AnalyticsView.PAUSE_MS) {
-                this._pauses.set(page.id, page.start - latestEnd);
-            }
-            latestEnd = latestEnd === null ? page.end : Math.max(latestEnd, page.end);
-        }
+        this._pauses = findPauses(this.filteredPages, PAUSE_MS);
     }
 
     onSearch(value: string): void {
@@ -130,14 +133,16 @@ export class AnalyticsView implements OnDestroy {
         this.applyFilters();
     }
 
-    toggleFilter(filter: 'hideBackground' | 'onlyParams' | 'onlyClicks'): void {
+    toggleFilter(filter: SearchFilter): void {
         this[filter] = !this[filter];
         this.applyFilters();
     }
 
     resetFilters(): void {
         this.query = '';
-        this.hideBackground = this.onlyParams = this.onlyClicks = false;
+        this.hideBackground = false;
+        this.onlyParams = false;
+        this.onlyClicks = false;
         this.applyFilters();
     }
 
@@ -155,27 +160,21 @@ export class AnalyticsView implements OnDestroy {
     }
 
     toggleAll(): void {
-        const groups = this.filteredPages.filter(page => page.views.length > 1);
         const expand = !this.allExpanded;
-        groups.forEach(page => expand ? this._expanded.add(page.id) : this._expanded.delete(page.id));
+        for (const page of this.filteredPages.filter(group => group.views.length > 1)) {
+            if (expand) {
+                this._expanded.add(page.id);
+            } else {
+                this._expanded.delete(page.id);
+            }
+        }
     }
 
     /** Paramètres dont la valeur change d'une vue à l'autre d'un même groupe. */
     changedParams(page: NavigationPage): Set<string> {
         let changed = this._changedParams.get(page.id);
         if (!changed) {
-            changed = new Set<string>();
-            const seen = new Map<string, Set<string | null>>();
-            const keys = new Set(page.views.flatMap(view => this.queryParams(view.location).map(param => param.key)));
-            for (const view of page.views) {
-                const values = new Map(this.queryParams(view.location).map(param => [param.key, param.value]));
-                keys.forEach(key => {
-                    const set = seen.get(key) ?? new Set<string | null>();
-                    set.add(values.has(key) ? values.get(key) : null);
-                    seen.set(key, set);
-                });
-            }
-            seen.forEach((set, key) => set.size > 1 && changed.add(key));
+            changed = changedParamKeys(page.views);
             this._changedParams.set(page.id, changed);
         }
         return changed;
@@ -202,8 +201,10 @@ export class AnalyticsView implements OnDestroy {
         }
         this.highlightedId = page.id;
         clearTimeout(this._highlightTimer);
-        this._highlightTimer = setTimeout(() => this.highlightedId = null, 2000);
-        setTimeout(() => document.getElementById('page-' + page.id)?.scrollIntoView({behavior: 'smooth', block: 'center'}));
+        this._highlightTimer = setTimeout(() => {
+            this.highlightedId = null;
+        }, HIGHLIGHT_MS);
+        this.scrollTo('page-' + page.id, 'center');
     }
 
     /** Un clic sur une route du classement filtre l'historique sur cette route. */
@@ -211,7 +212,7 @@ export class AnalyticsView implements OnDestroy {
         this.query = this.isRouteFiltered(ranked) ? '' : this.displayRoute(ranked.route);
         this.applyFilters();
         if (this.query) {
-            setTimeout(() => document.getElementById('history-card')?.scrollIntoView({behavior: 'smooth', block: 'start'}));
+            this.scrollTo('history-card', 'start');
         }
     }
 
@@ -219,22 +220,19 @@ export class AnalyticsView implements OnDestroy {
         return this.query === this.displayRoute(ranked.route);
     }
 
-    /** Export CSV (séparateur « ; » et BOM pour Excel) des vues actuellement affichées. */
+    /** Export CSV des vues actuellement affichées. */
     exportCsv(): void {
-        const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
-        const rows: (string | number)[][] = [['Début', 'Onglet', 'Page', 'Route', 'Paramètres', 'Durée (ms)', 'Visible (ms)', 'Clics']];
-        for (const page of this.filteredPages) {
-            for (const view of page.views) {
-                rows.push([new Date(view.start).toISOString(), page.tab + 1, view.name, this.displayRoute(view.location),
-                    (view.location.split('?')[1] ?? ''), view.durationMs, view.activeMs, view.clicks]);
-            }
-        }
-        const content = '\ufeff' + rows.map(row => row.map(escape).join(';')).join('\r\n');
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([content], {type: 'text/csv;charset=utf-8'}));
-        link.download = `parcours-${(this.history.summary.user || 'utilisateur').replace(/[^\w.-]+/g, '_')}.csv`;
+        const user = (this.history?.summary.user || 'utilisateur').replace(/[^\w.-]/g, '_');
+        const link = this._document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([buildCsv(this.filteredPages)], {type: 'text/csv;charset=utf-8'}));
+        link.download = `parcours-${user}.csv`;
         link.click();
         URL.revokeObjectURL(link.href);
+    }
+
+    /** Défilement différé : le temps que l'étape visée soit rendue après la levée d'un filtre. */
+    private scrollTo(elementId: string, block: ScrollLogicalPosition): void {
+        setTimeout(() => this._document.getElementById(elementId)?.scrollIntoView({behavior: 'smooth', block}));
     }
 
     /** Largeur de la barre d'une route, relative à la première du classement. */
@@ -254,16 +252,17 @@ export class AnalyticsView implements OnDestroy {
         this.loadError = false;
 
         this._navigationService.load(this.params.instanceId, this.params.start, this.params.end)
-            .pipe(takeUntil(this.$cancelRequests), takeUntil(this.$destroy), finalize(() => this.loading = false))
+            .pipe(takeUntil(this.$cancelRequests), takeUntil(this.$destroy), finalize(() => {
+                this.loading = false;
+            }))
             .subscribe({
                 next: result => {
                     this.result = result;
                     this.selectedTab = null;
                     this._expanded.clear();
                     this._changedParams.clear();
-                    this.query = '';
-                    this.hideBackground = this.onlyParams = this.onlyClicks = false;
-                    this.applyFilters();
+                    this._tabPages.clear();
+                    this.resetFilters();
                     this.axisTicks = this.buildAxisTicks();
                 },
                 error: () => {
@@ -278,35 +277,14 @@ export class AnalyticsView implements OnDestroy {
         return durationMs > 0 ? Math.min(100, Math.round(activeMs / durationMs * 100)) : 0;
     }
 
-    /** Route lisible : ni l'hôte ni la query string (souvent des filtres très longs) ; l'URL complète reste en infobulle. */
-    displayRoute(location: string): string {
-        return (location ?? '').replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '');
-    }
-
-    /** Paramètres d'URL décodés, mémorisés par location : seule la query string distingue les vues d'une même route. */
-    private readonly _queryParams = new Map<string, QueryParam[]>();
-
+    /** Mémorisé par location : appelé plusieurs fois par ligne à chaque détection de changements. */
     queryParams(location: string): QueryParam[] {
         let params = this._queryParams.get(location);
         if (!params) {
-            const query = (location ?? '').split('?')[1] ?? '';
-            params = query.split('&').filter(Boolean).map(entry => {
-                const separator = entry.indexOf('=');
-                return separator < 0
-                    ? {key: AnalyticsView.decode(entry), value: ''}
-                    : {key: AnalyticsView.decode(entry.slice(0, separator)), value: AnalyticsView.decode(entry.slice(separator + 1))};
-            });
+            params = parseQueryParams(location);
             this._queryParams.set(location, params);
         }
         return params;
-    }
-
-    private static decode(value: string): string {
-        try {
-            return decodeURIComponent(value);
-        } catch {
-            return value;
-        }
     }
 
     /** Dans un groupe dont les paramètres varient, seuls ceux qui changent sont montrés : les autres sont identiques d'une vue à l'autre. */
@@ -327,16 +305,12 @@ export class AnalyticsView implements OnDestroy {
         return index === 0 || new Date(pages[index - 1].start).toDateString() !== new Date(pages[index].start).toDateString();
     }
 
-    private static readonly DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
-
     formatDay(instant: number): string {
-        return AnalyticsView.DAY_FORMAT.format(instant);
+        return DAY_FORMAT.format(instant);
     }
 
-    private static readonly TAB_COLORS = ['#1464dc', '#d97706', '#7c3aed', '#0d9488', '#db2777', '#65a30d'];
-
     tabColor(index: number): string {
-        return AnalyticsView.TAB_COLORS[index % AnalyticsView.TAB_COLORS.length];
+        return TAB_COLORS[index % TAB_COLORS.length];
     }
 
     /** Part du temps passée en arrière-plan : signale les pages laissées ouvertes sans être consultées. */
@@ -353,8 +327,14 @@ export class AnalyticsView implements OnDestroy {
         return this.axisPosition(segment.end) - this.axisPosition(segment.start);
     }
 
+    /** Mémorisé : la frise lit ces listes à chaque détection de changements. */
     tabPages(tab: NavigationTab): NavigationPage[] {
-        return this.history.pages.filter(page => page.tab === tab.index);
+        let pages = this._tabPages.get(tab.index);
+        if (!pages) {
+            pages = this.history.pages.filter(page => page.tab === tab.index);
+            this._tabPages.set(tab.index, pages);
+        }
+        return pages;
     }
 
     selectTab(tab: NavigationTab) {

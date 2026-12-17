@@ -120,9 +120,9 @@
                               [style.left.%]="axisPosition(segment.start)"
                               [style.width.%]="segmentWidth(segment)"
                               [matTooltip]="(segment.visible ? 'Visible' : 'Masqué') + ' · ' + (segment.start | date: 'HH:mm:ss') + ' → ' + (segment.end | date: 'HH:mm:ss') + ' · ' + formatSpan(segment.end - segment.start)"></span>
-                        <span *ngFor="let page of tabPages(tab)" class="page-marker"
+                        <span *ngFor="let page of tabPages(tab)" class="page-marker" role="button" tabindex="0"
                               [style.left.%]="axisPosition(page.start)"
-                              (click)="goToPage(page)"
+                              (click)="goToPage(page)" (keydown.enter)="goToPage(page)"
                               [matTooltip]="(page.start | date: 'HH:mm:ss') + ' · ' + page.name + ' (cliquer pour l\'afficher dans l\'historique)'"></span>
                     </div>
                     <span class="tab-active" [matTooltip]="tab.estimated ? 'Aucun événement de visibilité : présence estimée' : 'Temps actif sur le temps d\'ouverture de cet onglet'">
@@ -144,8 +144,8 @@
                 <span class="section-hint">par temps visible · cliquez une page pour filtrer l'historique</span>
             </div>
             <ol class="top-list">
-                <li *ngFor="let ranked of topPages; let rank = index" class="top-row"
-                    [class.is-selected]="isRouteFiltered(ranked)" (click)="filterByRoute(ranked)">
+                <li *ngFor="let ranked of topPages; let rank = index" class="top-row" role="button" tabindex="0"
+                    [class.is-selected]="isRouteFiltered(ranked)" (click)="filterByRoute(ranked)" (keydown.enter)="filterByRoute(ranked)">
                     <span class="top-rank">{{rank + 1}}</span>
                     <div class="top-main">
                         <span class="top-name">{{ranked.name}}</span>
@@ -202,13 +202,13 @@
                 <button type="button" class="toolbar-btn" (click)="resetFilters()">Réinitialiser</button>
             </div>
 
-            <div class="page-list" *ngIf="{pages: filteredPages} as vm">
-                <ng-container *ngFor="let page of vm.pages; let i = index">
+            <div class="page-list">
+                <ng-container *ngFor="let page of filteredPages; let i = index">
                     <div *ngIf="pauseBefore(page) as pause" class="pause-separator">
                         <mat-icon class="material-symbols-outlined">pause_circle</mat-icon>
                         <span>Aucune navigation pendant {{formatSpan(pause)}}</span>
                     </div>
-                    <div *ngIf="startsNewDay(vm.pages, i)" class="day-separator">
+                    <div *ngIf="startsNewDay(filteredPages, i)" class="day-separator">
                         <mat-icon class="material-symbols-outlined">calendar_today</mat-icon>
                         <span class="day-label">{{formatDay(page.start)}}</span>
                     </div>

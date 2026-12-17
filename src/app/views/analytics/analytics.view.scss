@@ -59,7 +59,7 @@
 }
 
 .visit-app {
-  color: #94a3b8;
+  color: var(--na-text-soft);
   font-size: 12px;
 }
 
@@ -244,6 +244,8 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
   cursor: pointer;
 
+  &:focus-visible { outline: 2px solid var(--na-blue); outline-offset: 2px; }
+
   /* zone de clic plus large que le trait */
   &::before { content: ''; position: absolute; inset: -3px -4px; }
 }
@@ -302,6 +304,7 @@
   transition: background 0.15s ease;
 
   &:hover { background: var(--na-surface-soft); }
+  &:focus-visible { outline: 2px solid var(--na-blue); outline-offset: 1px; }
   &.is-selected { background: var(--na-blue-soft); }
 }
 
@@ -491,9 +494,9 @@
   align-items: center;
   gap: 0.5rem;
   margin: 1.1rem 0 0.25rem;
-  color: #64748b;
+  color: var(--na-text-muted);
 
-  mat-icon { width: 16px; height: 16px; font-size: 16px; color: #94a3b8; }
+  mat-icon { width: 16px; height: 16px; font-size: 16px; color: var(--na-text-soft); }
 
   &::after {
     content: '';
@@ -617,7 +620,7 @@
 
   &::before { content: ' = '; color: var(--na-text-soft); font-weight: 400; white-space: pre; }
   &.is-true { color: #16a34a; }
-  &.is-false { color: #64748b; }
+  &.is-false { color: var(--na-text-muted); }
 }
 
 /* Paramètre qui varie d'une vue à l'autre d'un groupe */

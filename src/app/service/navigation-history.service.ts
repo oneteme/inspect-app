@@ -9,7 +9,7 @@ import {
     NavigationHistory,
     RawInstance,
     RawView
-} from "../views/analytics/navigation-history";
+} from "../shared/navigation-history";
 
 export interface NavigationBrowser {
     instanceId: string;

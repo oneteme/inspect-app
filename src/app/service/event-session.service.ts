@@ -3,7 +3,7 @@ import {HttpClient} from "@angular/common/http";
 import {map, Observable} from "rxjs";
 import {MainSessionType, SessionEventDto} from "../model/request.model";
 import {SessionEvent} from "../model/trace.model";
-import {RawEvent} from "../views/analytics/navigation-history";
+import {RawEvent} from "../shared/navigation-history";
 
 /** Colonnes de base de la liste ; l'alias (`colonne:alias`) donne la clé de la réponse. sessionId reste en base : il sert au lien de détail. */
 const SESSION_EVENT_LIST_COLUMNS = 'start:instant,type,value,sessionId,scope,instance.app_name:appName';
@@ -34,7 +34,7 @@ export class EventSessionService {
     }
 
     /** Événements de visibilité et de clic bruts d'un navigateur ; `start` reste en millisecondes. */
-    getNavigationEvents(criteria: Record<string, any>): Observable<RawEvent[]> {
+    getNavigationEvents(criteria: Record<string, string>): Observable<RawEvent[]> {
         const params = { ...criteria, join: 'instance', select: 'start,type,sessionId,instance.id:instanceId', order: 'start.asc' };
         return this.http.get<RawEvent[]>(`${localStorage.getItem('server')}/jquery/session/event`, {params});
     }
