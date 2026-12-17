@@ -1,8 +1,36 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+jquery-timeline {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* Chaîne de remplissage interne de jquery-timeline (équivalent du mode visual-fullscreen). */
+:host ::ng-deep jquery-timeline .jqt-timeline-layout,
+:host ::ng-deep jquery-timeline .jqt-timeline-shell,
+:host ::ng-deep jquery-timeline .jqt-timeline-main {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+:host ::ng-deep jquery-timeline .jqt-timeline-main > .jqt-timeline-host {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .timeline-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  height: 100%;
   color: #64748b;
 }

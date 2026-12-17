@@ -1,1 +1,7 @@
-<jquery-timeline *ngIf="timelineConfig" [config]="timelineConfig" [data]="dataArray"></jquery-timeline>
+<jquery-timeline *ngIf="timelineConfig; else emptyTimeline" [config]="timelineConfig" [data]="dataArray"></jquery-timeline>
+
+<ng-template #emptyTimeline>
+    <div class="timeline-empty">
+        <span>Aucune donnée</span>
+    </div>
+</ng-template>

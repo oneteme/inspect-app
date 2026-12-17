@@ -5,13 +5,12 @@ import {getErrorClassName} from "../../../../../shared/util";
 
 export type RequestTimelineType = 'rest' | 'ftp' | 'smtp' | 'ldap' | 'jdbc';
 
-type RequestSource = AbstractRequest & {host?: string; method?: string; schema?: string; name?: string};
+type RequestSource = AbstractRequest & {host?: string; schema?: string; name?: string};
 type StageSource = AbstractStage & {payload?: StagePayload};
 
 interface RequestTimelineRow {
     id: string;
     group: string;
-    kind: 'request' | 'stage';
     start: number;
     end: number | null;
     content: string;
@@ -47,11 +46,6 @@ const ORGANIZER_ATTRIBUTES: OrganizerAttribute[] = [
 
 const ONE_HOUR_MS = 3600000;
 
-/** Hauteur fixe : la fenêtre moins l'en-tête de la page, la barre d'outils de la timeline et une marge basse. */
-const TIMELINE_HEIGHT = 'calc(100vh - 257px)';
-
-const REQUEST_GROUP = 'request';
-
 const COMMAND_STYLE = 'color: #1565c0; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;';
 const ARG_STYLE = 'color: #7f8c8d; font-style: italic; font-size: 0.7rem;';
 const COUNT_STYLE = 'color: #2c3e50; font-weight: 500; font-size: 0.7rem;';
@@ -76,7 +70,8 @@ const HTML_ESCAPES: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&
 
 @Component({
     selector: 'request-timeline',
-    templateUrl: './request-timeline.component.html'
+    templateUrl: './request-timeline.component.html',
+    styleUrls: ['./request-timeline.component.scss']
 })
 export class RequestTimelineComponent implements OnChanges {
 
@@ -95,11 +90,8 @@ export class RequestTimelineComponent implements OnChanges {
         const start = Math.trunc(this.request.start * 1000);
         const end = this.request.end ? Math.trunc(this.request.end * 1000) : start + ONE_HOUR_MS;
         this.lanes = [...this.stages].sort((a, b) => a.start - b.start);
-        this.dataArray = [
-            this.buildRequestRow(start, end),
-            ...this.lanes.map((stage, i) => this.buildStageRow(stage, i))
-        ];
-        this.timelineConfig = this.buildConfig(start, end);
+        this.dataArray = this.lanes.map((stage, i) => this.buildStageRow(stage, i));
+        this.timelineConfig = this.dataArray.length ? this.buildConfig(start, end) : undefined;
     }
 
     private buildConfig(start: number, end: number): TimelineProvider<RequestTimelineRow> {
@@ -111,7 +103,8 @@ export class RequestTimelineComponent implements OnChanges {
         const fieldAttributes = hasParameters ? [PARAMETERS_ATTRIBUTE, ...attributes] : attributes;
         const defaultField = hasParameters ? PARAMETERS_ATTRIBUTE.key : dimensions.some(a => a.key === 'serverName') ? 'serverName' : STAGE_ATTRIBUTE.key;
         return {
-            height: TIMELINE_HEIGHT,
+            // Remplit le conteneur flex parent, comme le tableau des stages.
+            height: '100%',
             item: {
                 id: (r: RequestTimelineRow) => r.id,
                 start: (r: RequestTimelineRow) => r.start,
@@ -141,33 +134,11 @@ export class RequestTimelineComponent implements OnChanges {
     }
 
     private buildGroups(): TimelineGroupDef[] {
-        return [
-            {id: REQUEST_GROUP, content: this.escapeHtml(this.getRequestLabel())},
-            ...this.lanes.map((stage, i): TimelineGroupDef => ({
-                id: this.getStageGroup(i),
-                content: this.escapeHtml(stage.name),
-                title: this.requestType === 'jdbc' ? JDBC_ACTION_DESCRIPTIONS[stage.name] : undefined
-            }))
-        ];
-    }
-
-    /** Libellé de la requête (méthode REST, commande JDBC…) : il sert de lane unique sans regroupement. */
-    private getRequestLabel(): string {
-        return this.requestType === 'rest' ? this.request.method : (this.request.command || '<empty>');
-    }
-
-    private buildRequestRow(start: number, end: number): RequestTimelineRow {
-        return {
-            id: REQUEST_GROUP,
-            group: REQUEST_GROUP,
-            kind: 'request',
-            start,
-            end,
-            content: '',
-            className: 'overflow',
-            searchText: [this.request.method, this.request.host, this.request.schema, this.request.name, this.request.command, this.request.threadName].filter(Boolean).join(' '),
-            ...this.getOrganizerValues()
-        };
+        return this.lanes.map((stage, i): TimelineGroupDef => ({
+            id: this.getStageGroup(i),
+            content: this.escapeHtml(stage.name),
+            title: this.requestType === 'jdbc' ? JDBC_ACTION_DESCRIPTIONS[stage.name] : undefined
+        }));
     }
 
     private buildStageRow(stage: StageSource, i: number): RequestTimelineRow {
@@ -178,7 +149,6 @@ export class RequestTimelineComponent implements OnChanges {
         return {
             id: `stage_${i}`,
             group: this.getStageGroup(i),
-            kind: 'stage',
             start,
             end,
             content: this.getStageContent(stage, args),
@@ -208,8 +178,7 @@ export class RequestTimelineComponent implements OnChanges {
         return `stage_${i}`;
     }
 
-    private getType(r: RequestTimelineRow): 'background' | 'point' | 'range' {
-        if (r.kind === 'request') return 'background';
+    private getType(r: RequestTimelineRow): 'point' | 'range' {
         return r.end != null && r.end <= r.start ? 'point' : 'range';
     }
 
