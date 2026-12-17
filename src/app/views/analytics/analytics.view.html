@@ -167,9 +167,12 @@
                 <span class="section-hint" matTooltip="Les pages identiques consultées à la suite sont regroupées en une seule étape (×N)">{{plural(filteredPages.length, 'étape')}}</span>
             </div>
 
-            <div class="page-list">
-                <ng-container *ngFor="let page of displayedPages; let i = index">
-                    <div *ngIf="startsNewDay(i)" class="day-separator">{{page.start | date: 'dd/MM/yyyy'}}</div>
+            <div class="page-list" *ngIf="{pages: filteredPages} as vm">
+                <ng-container *ngFor="let page of vm.pages; let i = index">
+                    <div *ngIf="startsNewDay(vm.pages, i)" class="day-separator">
+                        <mat-icon class="material-symbols-outlined">calendar_today</mat-icon>
+                        <span class="day-label">{{formatDay(page.start)}}</span>
+                    </div>
                     <div class="page-row" [style.--tab-color]="tabColor(page.tab)" [class.is-background]="isMostlyBackground(page)">
                         <span class="page-time">{{page.start | date: 'HH:mm:ss'}}</span>
                         <div class="page-main">
@@ -222,18 +225,6 @@
                     </div>
                 </ng-container>
             </div>
-
-            <mat-paginator
-                *ngIf="filteredPages.length > pageSize"
-                class="session-paginator"
-                [length]="filteredPages.length"
-                [pageIndex]="currentPage"
-                [pageSize]="pageSize"
-                [hidePageSize]="true"
-                [showFirstLastButtons]="true"
-                aria-label="Pagination de l'historique"
-                (page)="onPageChange($event)">
-            </mat-paginator>
         </section>
     </ng-container>
 

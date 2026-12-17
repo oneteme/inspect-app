@@ -4,7 +4,6 @@ import {EnvRouter} from "../../service/router.service";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {DateAdapter, MAT_DATE_FORMATS} from "@angular/material/core";
 import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
-import {PageEvent} from "@angular/material/paginator";
 import {CustomDateAdapter} from "../../shared/material/custom-date-adapter";
 import {CustomDateRangeSelectionStrategy} from "../../shared/material/custom-date-range-selection-strategy";
 import {MY_DATE_FORMATS} from "../../shared/shared.module";
@@ -47,10 +46,8 @@ export class AnalyticsView implements OnDestroy {
 
     readonly formatSpan = formatSpan;
     readonly plural = plural;
-    readonly pageSize = 20;
     result: NavigationResult | null = null;
     selectedTab: number | null = null;
-    currentPage = 0;
     axisTicks: number[] = [];
     private readonly _expanded = new Set<string>();
 
@@ -84,11 +81,6 @@ export class AnalyticsView implements OnDestroy {
         return this.selectedTab === null ? pages : pages.filter(page => page.tab === this.selectedTab);
     }
 
-    get displayedPages(): NavigationPage[] {
-        const offset = this.currentPage * this.pageSize;
-        return this.filteredPages.slice(offset, offset + this.pageSize);
-    }
-
     /** Classement des routes les plus consultées, limité à l'onglet sélectionné le cas échéant. */
     get topPages(): RankedPage[] {
         return rankPages(this.filteredPages, 5);
@@ -116,7 +108,6 @@ export class AnalyticsView implements OnDestroy {
                 next: result => {
                     this.result = result;
                     this.selectedTab = null;
-                    this.currentPage = 0;
                     this._expanded.clear();
                     this.axisTicks = this.buildAxisTicks();
                 },
@@ -155,12 +146,17 @@ export class AnalyticsView implements OnDestroy {
     }
 
     /** Un séparateur de jour n'est utile que si la visite chevauche plusieurs jours. */
-    startsNewDay(index: number): boolean {
+    startsNewDay(pages: NavigationPage[], index: number): boolean {
         if (!this.multiDay) {
             return false;
         }
-        const pages = this.displayedPages;
         return index === 0 || new Date(pages[index - 1].start).toDateString() !== new Date(pages[index].start).toDateString();
+    }
+
+    private static readonly DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+
+    formatDay(instant: number): string {
+        return AnalyticsView.DAY_FORMAT.format(instant);
     }
 
     private static readonly TAB_COLORS = ['#1464dc', '#d97706', '#7c3aed', '#0d9488', '#db2777', '#65a30d'];
@@ -189,7 +185,6 @@ export class AnalyticsView implements OnDestroy {
 
     selectTab(tab: NavigationTab) {
         this.selectedTab = this.selectedTab === tab.index ? null : tab.index;
-        this.currentPage = 0;
     }
 
     isExpanded(page: NavigationPage): boolean {
@@ -282,9 +277,5 @@ export class AnalyticsView implements OnDestroy {
         } else {
             void this._router.navigate(['session', 'view', view.id]);
         }
-    }
-
-    onPageChange(event: PageEvent): void {
-        this.currentPage = event.pageIndex;
     }
 }
