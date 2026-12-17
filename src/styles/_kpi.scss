@@ -318,22 +318,6 @@
 //  CHART OPTION MENU  (overlay → styles globaux)
 //  Cible les panels Material directement
 
-// Panel
-::ng-deep .kpi-menu {
-  .mat-mdc-menu-panel,
-  .mat-menu-panel {
-    border-radius: 14px !important;
-    min-width: 250px !important;
-    box-shadow: 0 8px 30px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.06) !important;
-  }
-
-  .mat-mdc-menu-content,
-  .mat-menu-content {
-    padding: 4px 0 8px !important;
-  }
-}
-
-
 // Titre du menu principal
 .kpi-menu-title {
   font-size: 11px;
@@ -356,8 +340,20 @@
   pointer-events: none;
 }
 
-// Items
+// Panel et items
 ::ng-deep .kpi-menu {
+  .mat-mdc-menu-panel,
+  .mat-menu-panel {
+    border-radius: 14px !important;
+    min-width: 250px !important;
+    box-shadow: 0 8px 30px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.06) !important;
+  }
+
+  .mat-mdc-menu-content,
+  .mat-menu-content {
+    padding: 4px 0 8px !important;
+  }
+
   .mat-mdc-menu-item,
   .mat-menu-item {
     min-height: 44px !important;

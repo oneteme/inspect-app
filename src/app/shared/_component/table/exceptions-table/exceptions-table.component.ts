@@ -10,7 +10,7 @@ import {Constants} from "../../../../views/constants";
   styleUrls: ['./exceptions-table.component.scss'],
 })
 export class ExceptionsTableComponent {
-  private _decimalPipe = inject(DecimalPipe);
+  private readonly _decimalPipe = inject(DecimalPipe);
 
   tableConfig: TableProvider<{ stringDate: string, date: number, year: number, errorType: string, count: number, countok: number }> = {
     ...DEFAULT_TABLE_CONFIG,

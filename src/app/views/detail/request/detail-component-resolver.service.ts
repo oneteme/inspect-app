@@ -9,7 +9,7 @@ import {DetailRestView} from "./rest/detail-rest.view";
   providedIn: 'root'
 })
 export class DetailComponentResolverService {
-  private componentMap: { [key: string]: Type<any> } = {
+  private readonly componentMap: { [key: string]: Type<any> } = {
     'rest': DetailRestView,
     'jdbc': DetailDatabaseView,
     'ldap': DetailLdapView,

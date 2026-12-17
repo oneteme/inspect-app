@@ -21,8 +21,8 @@ export class AuthService {
     returnUrl?: string;
 
     constructor(
-        private oauthService: OAuthService,
-        private router: Router
+        private readonly oauthService: OAuthService,
+        private readonly router: Router
     ) { }
 
     init(): Promise<void> {
@@ -34,7 +34,7 @@ export class AuthService {
             return Promise.resolve();
         }
 
-        if (this.initPromise) {
+        if (this.initPromise !== undefined) {
             return this.initPromise;
         }
 

@@ -4,7 +4,7 @@ import {DateAdapter} from "@angular/material/core";
 
 @Injectable()
 export class CustomDateRangeSelectionStrategy implements MatDateRangeSelectionStrategy<Date> {
-    constructor(private _dateAdapter: DateAdapter<Date>) {}
+    constructor(private readonly _dateAdapter: DateAdapter<Date>) {}
 
     selectionFinished(date: Date, currentRange: DateRange<Date>) {
         let {start, end} = currentRange;

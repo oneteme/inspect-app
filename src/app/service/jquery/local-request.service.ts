@@ -15,7 +15,7 @@ const LAZY_LOCAL_REQUEST_COLUMNS: Record<string, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class LocalRequestService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
