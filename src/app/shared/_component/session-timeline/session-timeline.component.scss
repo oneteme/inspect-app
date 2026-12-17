@@ -231,9 +231,8 @@
 }
 
 .event-toggle {
-  align-self: center;
-  flex: 0 0 auto;
-  margin-top: 0;
+  display: flex;
+  margin: 6px auto 0;
   padding: 2px 4px;
   border: 0;
   background: transparent;

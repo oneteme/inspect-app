@@ -21,7 +21,7 @@ export class SessionTimelineComponent implements OnDestroy {
     copySucceeded = false;
     private readonly expandedEventMessages = new Set<TimelineItem>();
     private readonly expandedExceptionMessages = new Set<TimelineItem>();
-    private readonly exceptionMessageLengthThreshold = 120;
+    private readonly exceptionMessageLengthThreshold = 300;
     private readonly _destroy$ = new Subject<void>();
     private readonly _stacktraceCache = new Map<string, {stacktrace: string, cause: string}>();
     private readonly _pendingStacktraceKeys = new Set<string>();
