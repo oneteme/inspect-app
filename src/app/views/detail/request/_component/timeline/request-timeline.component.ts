@@ -36,7 +36,7 @@ interface OrganizerAttribute {
 
 const STAGE_ATTRIBUTE: OrganizerAttribute = {key: 'stage', label: 'Étape', icon: 'linear_scale', value: r => r.stageName, group: r => r.stageName};
 
-const PARAMETERS_ATTRIBUTE: OrganizerAttribute = {key: 'parametres', label: 'Paramètres', icon: 'data_object', value: r => r.parameters, group: r => r.parameters};
+const PARAMETERS_ATTRIBUTE: OrganizerAttribute = {key: 'payload', label: 'Payload', icon: 'integration_instructions', value: r => r.parameters, group: r => r.parameters};
 
 const ORGANIZER_ATTRIBUTES: OrganizerAttribute[] = [
     {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: r => r.serverName, group: r => r.serverName},
