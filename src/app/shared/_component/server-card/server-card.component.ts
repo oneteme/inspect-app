@@ -66,7 +66,7 @@ export class ServerCardComponent {
         data: {
           version: this._instance.version,
           additionalProperties: {
-            ...(this._instance.additionalProperties ?? {}),
+            ...this._instance.additionalProperties,
             ...this.getInstanceDetails(this._instance)
           },
           resource$: this._instanceService.getInstanceResource(this._instance.id)     }
