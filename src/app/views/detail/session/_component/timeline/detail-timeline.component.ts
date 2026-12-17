@@ -50,7 +50,6 @@ export class DetailTimelineComponent implements OnChanges {
 
     dataArray: any[] = [];
     timelineConfig: TimelineProvider;
-    isWebApp: boolean = false;
 
     private readonly LEVEL_ICONS: {[k: string]: {icon: string, color: string}} = {
         warn:  {icon: 'error',  color: '#9a5b00'},
@@ -62,7 +61,6 @@ export class DetailTimelineComponent implements OnChanges {
         if (!(changes.instance || changes.request) || !this.instance || !this.request) {
             return;
         }
-        this.isWebApp = this.request['type'] === 'VIEW';
         const rows: any[] = [
             ...(this.request.sessionEvents ?? []).map(r => ({...r, start: r.instant, name: r.value, nodeName: r.location, threadName: r.scope, typeTimeline: 'event'})),
             ...(this.request.exceptions ?? []).map(r => ({...r, start: normalizeTimestamp(r.offset), type: r.type, name: r.message, typeTimeline: 'exception'})),
@@ -135,7 +133,7 @@ export class DetailTimelineComponent implements OnChanges {
                 groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
                 // La clé « type » remplace le filtre de la légende, à cette position.
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
-                defaultGroupBy: this.isWebApp ? 'type' : 'thread'
+                defaultGroupBy: 'thread'
             },
             search: {
                 enabled: true,
@@ -154,14 +152,14 @@ export class DetailTimelineComponent implements OnChanges {
         };
     }
 
-    /** Attributs communs aux champs, aux groupes et aux filtres, dans le même ordre. Seuls ceux qui ont une valeur dans au moins une ligne sont retenus. */
+    /** Attributs communs aux champs, aux groupes et aux filtres, dans le même ordre. Seuls ceux qui ont une valeur dans au moins une ligne sont retenus, sauf le thread qui est toujours présent (N/A pour les requêtes sans thread). */
     private buildAttributes(): OrganizerAttribute[] {
         const attributes: OrganizerAttribute[] = [
             {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r), group: (r: any) => this.getServerGroup(r)},
             {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r)},
             {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r), group: (r: any) => this.getTypeGroup(r), groupLabel: (v: unknown) => String(v).toUpperCase()}
         ];
-        return attributes.filter(a => this.dataArray.some(r => a.value(r)));
+        return attributes.filter(a => a.key === 'thread' || this.dataArray.some(r => a.value(r)));
     }
 
     private isRequestRow(row: any): boolean {
@@ -257,7 +255,7 @@ export class DetailTimelineComponent implements OnChanges {
     }
 
     private getThread(r: any): string | undefined {
-        return r.threadName || r.thread || this.request.threadName;
+        return r.threadName || r.thread || this.request.threadName || this.instance?.re || undefined;
     }
 
     private getServer(r: any): string | undefined {
@@ -271,7 +269,7 @@ export class DetailTimelineComponent implements OnChanges {
 
     private getThreadGroup(r: any): string | undefined {
         if (r.typeTimeline === 'session-stage') return undefined;
-        return this.isWebApp ? this.instance.re : this.getThread(r);
+        return this.getThread(r) ?? (this.isRequestRow(r) ? 'N/A' : undefined);
     }
 
     private getServerGroup(r: any): string | undefined {
