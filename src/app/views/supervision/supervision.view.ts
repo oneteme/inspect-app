@@ -14,7 +14,6 @@ import {IPeriod, IStep, IStepFrom} from '../../model/conf.model';
 import {InstanceEnvironment, MachineResource} from "../../model/trace.model";
 import {convertScheduleInterval, shallowEqual} from "../../shared/util";
 import {app} from "../../../environments/environment";
-import {Constants} from "../constants";
 
 interface InstanceUsage {
   detail: InstanceEnvironment | null;
@@ -150,7 +149,6 @@ export class SupervisionView implements OnInit, OnDestroy {
   isTimelineOpen = false;
   isTimelineMounted = false;
   private timelineKey: string | null = null;
-  activeCount = 0;
   isLoading = false;
   params: Partial<{ app: string, instance: string, namespace: string, start: Date, end: Date }> = {};
   period: IPeriod | IStep | IStepFrom;
@@ -303,7 +301,6 @@ export class SupervisionView implements OnInit, OnDestroy {
     this.isLoading = true;
     this.usageResourceByPeriod = [];
     this.chartResource = null;
-    this.activeCount = 0;
     this._instanceService.getSupervisionInstancesPeriods({
       namespace: this.params.namespace,
       start: this.params.start,
@@ -311,8 +308,6 @@ export class SupervisionView implements OnInit, OnDestroy {
       appNames: [this.params.app]
     }).pipe(
       switchMap((instances): Observable<InstanceUsage | null> => {
-        this.activeCount = instances.length;
-        this.updatePageTitle();
         const instanceId = this.params.instance ?? this.latestInstanceId(instances);
         if (!instanceId) {
           return of(null);
@@ -398,14 +393,11 @@ export class SupervisionView implements OnInit, OnDestroy {
   }
 
   private updatePageTitle() {
-    const count = this.activeCount;
     this._pageTitleService.set({
-      icon: Constants.MAPPING_TYPE['instances'].icon,
+      icon: 'deployed_code',
       iconOutlined: true,
       title: this.params.app,
-      subtitle: this.isLoading || !count
-          ? 'Instances actives sur la période'
-          : `${count} instance${count > 1 ? 's' : ''} active${count > 1 ? 's' : ''} sur la période`
+      subtitle: 'Supervision de l\'instance sur la période'
     });
   }
 

@@ -204,12 +204,12 @@ const routes: Route[] = [
       {
         path: 'instances',
         component: InstancesView,
-        title: 'Instances'
+        title: 'Instances • Suivi'
       },
       {
         path: 'supervision/:app',
         component: SupervisionView,
-        title: 'Supervision • Application'
+        title: 'Instances • Supervision'
       },
       {
         path: 'kpi/request/:request_type',
