@@ -9,6 +9,8 @@ import {DatePipe} from "@angular/common";
 import {resolveInstanceStatus} from "../status-indicator/status-indicator.component";
 import {BrowserConfigModalComponent} from "../session-info-modal/browser-config-modal.component";
 import {MatDialog} from "@angular/material/dialog";
+import {AdditionalPropertiesDialogComponent} from "../../../views/instances/component/additional-properties-dialog/additional-properties-dialog.component";
+import {InstanceService} from "../../../service/jquery/instance.service";
 
 @Component({
   selector: 'app-server-card',
@@ -17,6 +19,7 @@ import {MatDialog} from "@angular/material/dialog";
 })
 export class ServerCardComponent {
   private readonly _instanceTraceService = inject(InstanceTraceService);
+  private readonly _instanceService = inject(InstanceService);
   private readonly _datePipe = inject(DatePipe);
   protected readonly _router: EnvRouter = inject(EnvRouter);
   private readonly _activatedRoute = inject(ActivatedRoute);
@@ -56,17 +59,28 @@ export class ServerCardComponent {
     });
   }
 
-  openBrowserInfo(): void {
-    this._dialog.open(BrowserConfigModalComponent, {
-      width: '580px',
-      maxWidth: '94vw',
-      maxHeight: '90vh',
-      data: {
-        instanceId: this._instance.id,
-        os: this._instance.os || null,
-        re: this._instance.re || null
-      }
-    });
+  openModal(type: string): void {
+    if(this.isInstanceServer(type)) {
+      this._dialog.open(AdditionalPropertiesDialogComponent, {
+        ariaLabel: 'Environnement',
+        data: {
+          version: this._instance.version,
+          additionalProperties: this._instance.additionalProperties,
+          resource$: this._instanceService.getInstanceResource(this._instance.id)
+        }
+      });
+    }
+    else {
+      this._dialog.open(BrowserConfigModalComponent, {
+        width: '580px',
+        maxWidth: '94vw',
+        maxHeight: '90vh',
+        data: {
+          instanceId: this._instance.id,
+          os: this._instance.os || null,
+          re: this._instance.re || null
+        }
+      });    }
   }
 
   private buildSupervisionQueryParams(): Params {
