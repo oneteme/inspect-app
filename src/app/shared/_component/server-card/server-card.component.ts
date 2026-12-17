@@ -65,7 +65,10 @@ export class ServerCardComponent {
         ariaLabel: 'Environnement',
         data: {
           version: this._instance.version,
-          additionalProperties: this._instance.additionalProperties,
+          additionalProperties: {
+            ...this._instance.additionalProperties,
+            ...this.getInstanceDetails(this._instance)
+          },
           resource$: this._instanceService.getInstanceResource(this._instance.id)
         }
       });
@@ -117,4 +120,17 @@ export class ServerCardComponent {
   isInstanceServer(type: string): boolean {
     return type === 'SERVER';
   }
+
+  private getInstanceDetails(instance: InstanceEnvironment): Record<string, unknown> {
+    return {
+      Version: instance.version,
+      ENV: instance.env,
+      Branch: instance.branch,
+      Commit: instance.hash,
+      RE: instance.re,
+      OS: instance.os,
+      User: instance.user
+    };
+  }
+
 }

@@ -3,7 +3,7 @@ import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {ActivatedRoute} from '@angular/router';
 import {combineLatest, debounceTime, finalize, Subject, takeUntil} from 'rxjs';
 import {Location} from '@angular/common';
-import {extractPeriod,} from '../../../../shared/util';
+import {extractPeriod, toArrayParam} from '../../../../shared/util';
 import {MainSessionService} from '../../../../service/jquery/main-session.service';
 import {app} from '../../../../../environments/environment';
 import {Constants, STATUS} from '../../../constants';
@@ -81,7 +81,7 @@ export class SearchMainView implements OnDestroy {
           title: (Constants.MAPPING_TYPE[this.type]?.title || this.type) + ' • Suivi',
           subtitle: Constants.MAPPING_TYPE[this.type]?.subtitle
         });
-        if (queryParams.start && queryParams.end) this.queryParams = new QueryParams(new IPeriod(new Date(queryParams.start), new Date(queryParams.end)), queryParams.namespace || app.defaultNamespace, !queryParams.server ? [] : Array.isArray(queryParams.server) ? queryParams.server : [queryParams.server], null, !queryParams.rangestatus ? [] : Array.isArray(queryParams.rangestatus) ? queryParams.rangestatus : [queryParams.rangestatus])
+        if (queryParams.start && queryParams.end) this.queryParams = new QueryParams(new IPeriod(new Date(queryParams.start), new Date(queryParams.end)), queryParams.namespace || app.defaultNamespace, toArrayParam(queryParams.server), null, toArrayParam(queryParams.rangestatus))
         if (!queryParams.start && !queryParams.end) {
           let period;
           if (queryParams.step && queryParams.from) {
@@ -89,7 +89,7 @@ export class SearchMainView implements OnDestroy {
           } else if (queryParams.step) {
             period = new IStep(Number(queryParams.step));
           }
-          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), queryParams.namespace || app.defaultNamespace, !queryParams.server ? [] : Array.isArray(queryParams.server) ? queryParams.server : [queryParams.server], null, !queryParams.rangestatus ? [] : Array.isArray(queryParams.rangestatus) ? queryParams.rangestatus : [queryParams.rangestatus]);
+          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), queryParams.namespace || app.defaultNamespace, toArrayParam(queryParams.server), null, toArrayParam(queryParams.rangestatus));
         }
         this.patchStatusValue(this.queryParams.rangestatus)
         this.patchServerValue(this.queryParams.appname);

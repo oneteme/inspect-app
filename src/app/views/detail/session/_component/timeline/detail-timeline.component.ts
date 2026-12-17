@@ -333,7 +333,7 @@ export class DetailTimelineComponent implements OnChanges {
         icon.style.fontVariationSettings = "'FILL' 1, 'wght' 600";
         icon.style.fontSize = '20px';
         icon.style.lineHeight = '1';
-        icon.style.color = conf?.color ?? '#FF0000';
+        icon.style.color = conf?.color ?? 'rgb(180, 35, 24)';
         return icon;
     }
 }

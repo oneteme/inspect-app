@@ -3,7 +3,7 @@ import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Location} from '@angular/common';
 import {ActivatedRoute, Params} from '@angular/router';
 import {finalize, Observable, Subject, takeUntil} from 'rxjs';
-import {extractPeriod} from '../../../../shared/util';
+import {extractPeriod, toArrayParam} from '../../../../shared/util';
 import {RestSessionService} from '../../../../service/jquery/rest-session.service';
 import {app} from '../../../../../environments/environment';
 import {Constants, STATUS} from '../../../constants';
@@ -69,7 +69,7 @@ export class SearchRestView implements OnInit, OnDestroy {
   constructor() {
     this._activatedRoute.queryParams.subscribe({
       next: (params: Params) => {
-        if(params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace ||  app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server],null,!params.rangestatus ? []: Array.isArray(params.rangestatus) ? params.rangestatus : [params.rangestatus] )
+        if(params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace ||  app.defaultNamespace, toArrayParam(params.server),null,toArrayParam(params.rangestatus) )
         if(!params.start && !params.end)  {
           let period;
           if(params.step && params.from){
@@ -77,7 +77,7 @@ export class SearchRestView implements OnInit, OnDestroy {
           } else if(params.step){
             period = new IStep(Number(params.step));
           }
-          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server], null, !params.rangestatus ? []: Array.isArray(params.rangestatus) ? params.rangestatus : [params.rangestatus]);
+          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, toArrayParam(params.rangestatus));
         }
         if(params.q){
           this.queryParams.optional = {q: params.q};

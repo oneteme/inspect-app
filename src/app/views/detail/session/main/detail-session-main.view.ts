@@ -150,13 +150,13 @@ export class DetailSessionMainView implements OnInit, OnDestroy {
     }
 
     navigate(event: MouseEvent) {
-        var start = new Date(this.session.start * 1000);
-        var end = this.session.end ? new Date(this.session.end * 1000) : new Date();
+        const start = new Date(this.session.start * 1000);
+        const end =  this.session.end ? new Date(this.session.end * 1000) : new Date();
         this._router.navigateOnClick(event, ['/kpi/session', this.session.type.toLowerCase()], { queryParams: {host: this.instance?.name, namespace: this.instance?.namespace, start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(), end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()} });
     }
 
     buildClientSupervisionQueryParams(): Params | null {
-        if (!this.session || !this.instance || this.instance.type !== 'CLIENT') {
+        if (!this.session || this.instance?.type !== 'CLIENT') {
             return null;
         }
 
@@ -170,5 +170,5 @@ export class DetailSessionMainView implements OnInit, OnDestroy {
         };
     }
 
-  protected readonly STATUS = STATUS;
+    protected readonly STATUS = STATUS;
 }

@@ -1,185 +1,53 @@
-import {Component, inject, OnDestroy, OnInit} from "@angular/core";
-import {PageTitleService} from '../../../../service/page-title.service';
-import {ActivatedRoute} from "@angular/router";
-import {SessionParentService} from "../../../../service/jquery/session-parent.service";
-import {InstanceService} from "../../../../service/jquery/instance.service";
+import {Component, inject} from "@angular/core";
+import {forkJoin, map, Observable} from "rxjs";
 import {SmtpRequestService} from "../../../../service/jquery/smtp-request.service";
-import {catchError, combineLatest, finalize, forkJoin, of, shareReplay, Subject, switchMap, takeUntil} from "rxjs";
-import {app} from "../../../../../environments/environment";
-import {EnvRouter} from "../../../../service/router.service";
-import {Constants, STATUS} from "../../../constants";
-import {
-  ExceptionInfo,
-  InstanceEnvironment,
-  MailRequest,
-  MailRequestStage
-} from "../../../../model/trace.model";
+import {MailRequest, MailRequestStage} from "../../../../model/trace.model";
 import {RequestType} from "../../../../model/request.model";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
-import {MatDialog} from "@angular/material/dialog";
-import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/pulse-dialog.component";
+import {BaseRequestDetailView} from "../_component/base-request-detail.view";
 
 @Component({
   templateUrl: './detail-smtp.view.html',
   styleUrls: ['./detail-smtp.view.scss'],
 })
-export class DetailSmtpView implements OnInit, OnDestroy {
-  private readonly _activatedRoute: ActivatedRoute = inject(ActivatedRoute);
-  private readonly _sessionParentService = inject(SessionParentService);
-  private readonly _instanceService = inject(InstanceService);
-  private readonly _smtpRequestService: SmtpRequestService = inject(SmtpRequestService);
-  private readonly _router: EnvRouter = inject(EnvRouter);
-  private readonly $destroy = new Subject<void>();
-  private readonly _dialog = inject(MatDialog);
-  private readonly _pageTitleService = inject(PageTitleService);
+export class DetailSmtpView extends BaseRequestDetailView<MailRequest, MailRequestStage> {
+  private readonly _smtpRequestService = inject(SmtpRequestService);
+  protected readonly requestType = RequestType.SMTP;
+  protected readonly kpiType = 'smtp';
+  protected readonly itemClass = 'smtp';
+  protected readonly pageTitle = {icon: 'outgoing_mail', title: 'Flux SMTP'};
 
-  private params: Partial<{ idSmtp: string, namespace: string }> = {};
-
-  REQUEST_TYPE = Constants.REQUEST_MAPPING_TYPE;
-  request: MailRequest;
-  stages: MailRequestStage[];
-  exceptions: ExceptionInfo[];
-  instance: InstanceEnvironment;
-  isLoading: boolean;
-  tabs: TabData[] = [];
-  selectedTabIndex: number = 0;
-  /** La chronologie n'est montée qu'à sa première ouverture, puis masquée pour ne pas être reconstruite à chaque retour. */
-  timelineOpened = false;
-
-  selectTab(index: number) {
-    this.selectedTabIndex = index;
-    if (this.tabs[index]?.type === 'timeline') {
-      this.timelineOpened = true;
-    }
-  }
-  sessionParent: { id: string, type: string };
-  parentLoading: boolean = false;
-
-  ngOnInit() {
-    combineLatest([
-      this._activatedRoute.params,
-      this._activatedRoute.queryParams
-    ]).subscribe({
-      next: ([params, queryParams]) => {
-        this.params = {idSmtp: params.id_request, namespace: queryParams.namespace || app.defaultNamespace};
-        this._pageTitleService.set({ icon: 'outgoing_mail', iconOutlined: true, title: 'Flux SMTP', copyValue: params.id_request, subtitle: 'Communications externes' });
-        this.getRequest();
-      }
-    });
+  protected fetch(id: string): Observable<[MailRequest, MailRequestStage[]]> {
+    return forkJoin([
+      this._smtpRequestService.getRequestDetail(id),
+      this._smtpRequestService.getStages(id),
+      this._smtpRequestService.getMails(id)
+    ]).pipe(map(([request, stages, mails]): [MailRequest, MailRequestStage[]] => {
+      request.mails = mails;
+      return [request, stages];
+    }));
   }
 
-  initTabs() {
-    this.tabs = [
-      {
-        label: 'Stages',
-        icon: 'view_object_track',
-        count: this.stages.length || 0 ,
-        visible: true,
-        type: 'stage',
-        hasError: this.exceptions?.length > 0,
-        errorCount: this.exceptions?.length || 0
-      },
-      {
-        label: 'Événements',
-        icon: Constants.MAPPING_TYPE['event'].icon,
-        count: this.exceptions?.length,
-        visible: this.exceptions?.length > 0,
-        type: 'action',
-        hasError: this.exceptions?.length > 0,
-        errorCount: this.exceptions?.length || 0
-      },
-      {
-        label: 'Chronologie',
-        icon: 'view_timeline',
-        count: 0,
-        visible: true,
-        type: 'timeline',
-        hasError: false,
-        errorCount: 0
-      },
-      {
-        label: 'Mails',
-        icon: 'attach_email',
-        count: this.request.mails?.length || 0,
-        visible: !!this.request.mails?.length,
-        type: 'mail',
-        hasError: false,
-        errorCount: 0
-      }
-    ]
+  override initTabs() {
+    super.initTabs();
+    this.tabs.push({
+      label: 'Mails',
+      icon: 'attach_email',
+      count: this.request.mails?.length || 0,
+      visible: !!this.request.mails?.length,
+      type: 'mail',
+      hasError: false,
+      errorCount: 0
+    } as TabData);
   }
 
-  ngOnDestroy() {
-    this.$destroy.next();
-    this.$destroy.complete();
-    this._pageTitleService.clear();
+  protected override stageContent(s: MailRequestStage): string {
+    return `<div>
+                <span class="command" style="color: #1565c0; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">${this.commandOf(s)}</span>
+            </div>`;
   }
 
-  getRequest() {
-    this.request = null;
-    this.instance = null;
-    this.isLoading = true;
-    this.parentLoading = true;
-    this.sessionParent = null;
-    this._sessionParentService.getSessionParent(RequestType.SMTP, this.params.idSmtp).pipe(takeUntil(this.$destroy), catchError(() => of(null)), finalize(() => (this.parentLoading = false))).subscribe(d => this.sessionParent = d);
-    const request$ = this._smtpRequestService.getRequestDetail(this.params.idSmtp).pipe(shareReplay(1));
-    forkJoin({
-      request: request$,
-      stages: this._smtpRequestService.getStages(this.params.idSmtp),
-      mails: this._smtpRequestService.getMails(this.params.idSmtp),
-      instance: request$.pipe(switchMap(r => this._instanceService.getInstanceDetail(r.instanceId)))
-    }).pipe(
-      takeUntil(this.$destroy),
-      finalize(() => this.isLoading = false)
-    ).subscribe({
-      next: result => {
-        this.instance = result.instance;
-        this.request = result.request;
-        this.stages = result.stages;
-        this.request.mails = result.mails;
-        this.exceptions = result.stages.filter(s => s.exception).map(s => s.exception);
-        this.initTabs();
-        this.timelineOpened = this.tabs[this.selectedTabIndex]?.type === 'timeline';
-      }
-    });
+  protected override stageDetail(s: MailRequestStage): string {
+    return this.commandOf(s);
   }
-
-  navigate(event: MouseEvent, targetType: string, extraParam?: string) {
-    if (this.sessionParent) {
-      let params: any[] = [];
-      switch (targetType) {
-        case "parent":
-          params.push('session', this.sessionParent.type.toLowerCase(), this.sessionParent.id);
-      }
-      if (event.ctrlKey) {
-        this._router.open(`#/${params.join('/')}`, '_blank')
-      } else {
-        this._router.navigate(params, {
-          queryParams: {namespace: this.params.namespace}
-        });
-      }
-    }
-  }
-
-  onClickPulse() {
-    this._dialog.open(PulseDialogComponent, {
-      width: '1000px',
-      height: '65vh',
-      data: {
-        name: this.instance.name,
-        instance: this.instance.id,
-        instanceStart: new Date(this.instance.instant * 1000),
-        start: new Date(this.request.start * 1000 - 1800000),
-        end: new Date(this.request.end * 1000 + 1800000)
-      }
-    });
-  }
-
-  navigateOnKpi(event: MouseEvent) {
-    var start = new Date(this.request.start * 1000);
-    var end = this.request.end ? new Date(this.request.end * 1000) : new Date();
-    this._router.navigateOnClick(event, ['/kpi/request', 'smtp'], { queryParams: {host: this.request.host, namespace: this.instance.namespace, start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(), end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()} });
-  }
-
-  protected readonly STATUS = STATUS;
 }

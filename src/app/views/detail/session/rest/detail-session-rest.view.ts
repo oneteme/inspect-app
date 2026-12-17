@@ -99,7 +99,7 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
                                 (this.session.requestsMask & 32) > 0 ? defer(()=> {this.session.ldapRequests = []; return this._ldapRequestService.getRequestList(childRequestCriteria(this.session.id), lazyColumnsFor(this._lazyColumns, 'ldap')).pipe(map(d=>(this.session.ldapRequests=d)))}) : of(),
                                 (this.session.requestsMask & 1024) > 0 ? this.loadSessionEvents(this.session) : of()
                             )
-                        }))
+                        }));
                 }),
                 finalize(() =>{ this.completedSession = this.session; this.isLoading = false;})
             )
@@ -114,7 +114,7 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
         return defer(() => {
             session.exceptions = [];
             return this._exceptionService.getExceptions(session.id, 2).pipe(
-                        map(exceptions => session.exceptions = [...(exceptions.map(e => ({...e, traceId: session.id, traceType: 2})) ?? [])]),
+                map(exceptions => session.exceptions = [...(exceptions.map(e => ({...e, traceId: session.id, traceType: 2})) ?? [])]),
                 catchError(() => of([]))
             );
         });
@@ -160,8 +160,8 @@ export class DetailSessionRestView implements OnInit, OnDestroy {
     }
 
     navigate(event: MouseEvent) {
-        var start = new Date(this.session.start * 1000);
-        var end = this.session.end ? new Date(this.session.end * 1000) : new Date();
+        const start = new Date(this.session.start * 1000);
+        const end =  this.session.end ? new Date(this.session.end * 1000) : new Date();
         this._router.navigateOnClick(event, ['/kpi/session', 'rest'], { queryParams: {host: this.instance?.name, namespace: this.instance?.namespace, start: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0).toISOString(), end: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, 0, 0, 0, 0).toISOString()} });
     }
 
