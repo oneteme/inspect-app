@@ -69,7 +69,8 @@ export class ServerCardComponent {
             ...this._instance.additionalProperties,
             ...this.getInstanceDetails(this._instance)
           },
-          resource$: this._instanceService.getInstanceResource(this._instance.id)     }
+          resource$: this._instanceService.getInstanceResource(this._instance.id)
+        }
       });
     }
     else {
