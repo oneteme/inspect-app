@@ -11,7 +11,7 @@ import {BrowserConfigModalComponent} from "../session-info-modal/browser-config-
 import {MatDialog} from "@angular/material/dialog";
 import {
   AdditionalPropertiesDialogComponent
-} from "../../../views/supervision2/component/additional-properties-dialog/additional-properties-dialog.component";
+} from "../../../views/instances/component/additional-properties-dialog/additional-properties-dialog.component";
 
 @Component({
   selector: 'app-server-card',
