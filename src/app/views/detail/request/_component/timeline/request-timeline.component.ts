@@ -103,7 +103,6 @@ export class RequestTimelineComponent implements OnChanges {
         const fieldAttributes = hasParameters ? [PARAMETERS_ATTRIBUTE, ...attributes] : attributes;
         const defaultField = hasParameters ? PARAMETERS_ATTRIBUTE.key : dimensions.some(a => a.key === 'serverName') ? 'serverName' : STAGE_ATTRIBUTE.key;
         return {
-            // Remplit le conteneur flex parent, comme le tableau des stages.
             height: '100%',
             item: {
                 id: (r: RequestTimelineRow) => r.id,

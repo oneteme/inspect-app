@@ -97,7 +97,6 @@ export class DetailTimelineComponent implements OnChanges {
             : [];
 
         return {
-            // Remplit le conteneur flex parent, comme le tableau des stages.
             height: '100%',
             item: {
                 id: (r: any, idx: number) => `${r.typeTimeline}_${idx}`,

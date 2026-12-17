@@ -12,7 +12,6 @@ jquery-timeline {
   min-height: 0;
 }
 
-/* Chaîne de remplissage interne de jquery-timeline (équivalent du mode visual-fullscreen). */
 :host ::ng-deep jquery-timeline .jqt-timeline-layout,
 :host ::ng-deep jquery-timeline .jqt-timeline-shell,
 :host ::ng-deep jquery-timeline .jqt-timeline-main {
