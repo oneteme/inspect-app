@@ -1,8 +1,7 @@
 /** Événements de visibilité et d'interaction émis par le collecteur navigateur. */
 export const TAB_VISIBLE_EVENT = 'Tab-focus';
 export const TAB_HIDDEN_EVENT = 'Tab-blur';
-export const CLICK_EVENT = 'Click';
-export const NAVIGATION_EVENT_TYPES = [TAB_VISIBLE_EVENT, TAB_HIDDEN_EVENT, CLICK_EVENT] as const;
+export const NAVIGATION_EVENT_TYPES = [TAB_VISIBLE_EVENT, TAB_HIDDEN_EVENT] as const;
 
 const STARTUP_VIEW_NAME = '<startup>';
 /** Écart toléré entre la fin d'un onglet et le début du suivant pour les considérer comme le même onglet (rechargement). */
@@ -44,8 +43,7 @@ export interface PresenceSegment extends Interval {
     visible: boolean;
 }
 
-export interface NavigationTab {
-    index: number;
+interface TabSpan {
     start: number;
     end: number;
     ongoing: boolean;
@@ -54,9 +52,17 @@ export interface NavigationTab {
     /** Aucun événement de visibilité : la présence de cet onglet est supposée (visible en continu). */
     estimated: boolean;
     segments: PresenceSegment[];
+}
+
+export interface NavigationTab extends TabSpan {
+    index: number;
+    /** Instances (rechargements de l'application) qui se sont succédé dans cet onglet. */
+    instanceIds: string[];
     activeMs: number;
     backgroundMs: number;
     pageViews: number;
+    /** Chiffres clés de cet onglet seul. */
+    summary: NavigationSummary;
 }
 
 export interface NavigationView {
@@ -67,7 +73,6 @@ export interface NavigationView {
     end: number;
     durationMs: number;
     activeMs: number;
-    clicks: number;
 }
 
 /** Pages consécutives d'un même onglet sur la même route (seuls les paramètres changent). */
@@ -81,7 +86,6 @@ export interface NavigationPage {
     end: number;
     durationMs: number;
     activeMs: number;
-    clicks: number;
     ongoing: boolean;
     views: NavigationView[];
 }
@@ -104,7 +108,6 @@ export interface NavigationSummary {
     backgroundMs: number;
     pageViews: number;
     distinctPages: number;
-    clicks: number;
     tabCount: number;
     estimated: boolean;
 }
@@ -145,15 +148,10 @@ export function buildNavigationHistory(input: NavigationInput): NavigationHistor
         .sort((first, second) => first.start - second.start);
 
     const lanes = assignLanes(timelines);
-    const tabs = lanes.map((lane, index) => buildTab(index, lane));
-    const clicksBySession = countBy(input.events.filter(event => event.type === CLICK_EVENT), event => event.sessionId);
 
-    const pages = lanes
-        .flatMap((lane, index) => buildPages(index, lane, viewsByInstance, clicksBySession, windowEnd))
-        .sort((first, second) => first.start - second.start);
-    for (const tab of tabs) {
-        tab.pageViews = pages.filter(page => page.tab === tab.index).reduce((total, page) => total + page.views.length, 0);
-    }
+    const lanePages = lanes.map((lane, index) => buildPages(index, lane, viewsByInstance, windowEnd));
+    const tabs = lanes.map((lane, index) => buildTab(index, lane, lanePages[index], lane.flatMap(timeline => viewsByInstance.get(timeline.instance.id) ?? [])));
+    const pages = lanePages.flat().sort((first, second) => first.start - second.start);
 
     return {tabs, pages, summary: buildSummary(tabs, pages, input.views)};
 }
@@ -228,26 +226,31 @@ function assignLanes(timelines: InstanceTimeline[]): InstanceTimeline[][] {
     return lanes;
 }
 
-function buildTab(index: number, lane: InstanceTimeline[]): NavigationTab {
+function buildTab(index: number, lane: InstanceTimeline[], pages: NavigationPage[], views: RawView[]): NavigationTab {
     const segments = lane.flatMap(timeline => timeline.segments);
     const activeMs = sumLength(segments.filter(segment => segment.visible));
     const total = sumLength(segments);
-    return {
-        index,
+    const span: TabSpan = {
         start: lane[0].start,
         end: lane[lane.length - 1].end,
         ongoing: lane[lane.length - 1].ongoing,
         continuesBefore: lane[0].continuesBefore,
         continuesAfter: lane[lane.length - 1].continuesAfter,
         estimated: lane.every(timeline => timeline.estimated),
-        segments,
+        segments
+    };
+    return {
+        ...span,
+        index,
+        instanceIds: lane.map(timeline => timeline.instance.id),
         activeMs,
         backgroundMs: total - activeMs,
-        pageViews: 0
+        pageViews: pages.reduce((count, page) => count + page.views.length, 0),
+        summary: buildSummary([span], pages, views)
     };
 }
 
-function buildPages(tabIndex: number, lane: InstanceTimeline[], viewsByInstance: Map<string, RawView[]>, clicksBySession: Map<string, number>, windowEnd: number): NavigationPage[] {
+function buildPages(tabIndex: number, lane: InstanceTimeline[], viewsByInstance: Map<string, RawView[]>, windowEnd: number): NavigationPage[] {
     const pages: NavigationPage[] = [];
     for (const timeline of lane) {
         const views = (viewsByInstance.get(timeline.instance.id) ?? [])
@@ -264,8 +267,7 @@ function buildPages(tabIndex: number, lane: InstanceTimeline[], viewsByInstance:
                 start: view.start,
                 end,
                 durationMs: end - view.start,
-                activeMs: overlap(visibleSegments, view.start, end),
-                clicks: clicksBySession.get(view.id) ?? 0
+                activeMs: overlap(visibleSegments, view.start, end)
             };
             const ongoing = view.end == null && index === views.length - 1 && timeline.ongoing;
             const previous = pages[pages.length - 1];
@@ -290,7 +292,6 @@ function newPage(tab: number, view: NavigationView, ongoing: boolean): Navigatio
         end: view.end,
         durationMs: view.durationMs,
         activeMs: view.activeMs,
-        clicks: view.clicks,
         ongoing,
         views: [view]
     };
@@ -302,11 +303,10 @@ function appendView(page: NavigationPage, view: NavigationView, ongoing: boolean
     page.location = view.location;
     page.durationMs += view.durationMs;
     page.activeMs += view.activeMs;
-    page.clicks += view.clicks;
     page.ongoing = ongoing;
 }
 
-function buildSummary(tabs: NavigationTab[], pages: NavigationPage[], views: RawView[]): NavigationSummary {
+function buildSummary(tabs: TabSpan[], pages: NavigationPage[], views: RawView[]): NavigationSummary {
     const segments = tabs.flatMap(tab => tab.segments);
     const openMs = unionLength(segments);
     const activeMs = unionLength(segments.filter(segment => segment.visible));
@@ -322,7 +322,6 @@ function buildSummary(tabs: NavigationTab[], pages: NavigationPage[], views: Raw
         backgroundMs: openMs - activeMs,
         pageViews: pages.reduce((total, page) => total + page.views.length, 0),
         distinctPages: new Set(pages.map(page => page.route)).size,
-        clicks: pages.reduce((total, page) => total + page.clicks, 0),
         tabCount: tabs.length,
         estimated: tabs.length > 0 && tabs.every(tab => tab.estimated)
     };
@@ -423,11 +422,11 @@ export function findPauses(pages: NavigationPage[], minGapMs: number): Map<strin
 /** CSV (séparateur « ; », BOM pour Excel) : une ligne par vue. */
 export function buildCsv(pages: NavigationPage[]): string {
     const quote = (value: string | number) => `"${String(value).split('"').join('""')}"`;
-    const rows: (string | number)[][] = [['Début', 'Onglet', 'Page', 'Route', 'Paramètres', 'Durée (ms)', 'Visible (ms)', 'Clics']];
+    const rows: (string | number)[][] = [['Début', 'Onglet', 'Page', 'Route', 'Paramètres', 'Durée (ms)', 'Visible (ms)']];
     for (const page of pages) {
         for (const view of page.views) {
             rows.push([new Date(view.start).toISOString(), page.tab + 1, view.name, displayRoute(view.location),
-                queryString(view.location), view.durationMs, view.activeMs, view.clicks]);
+                queryString(view.location), view.durationMs, view.activeMs]);
         }
     }
     return '\ufeff' + rows.map(row => row.map(quote).join(';')).join('\r\n');

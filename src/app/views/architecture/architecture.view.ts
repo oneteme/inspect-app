@@ -14,6 +14,7 @@ import {ArchitectureTree} from "./model/architecture.model";
 import {Constants} from "../constants";
 import {IPeriod, IStep, IStepFrom, QueryParams} from "../../model/conf.model";
 import {getDefaultRelativePeriod} from "../../shared/period-filter";
+import {PROTOCOL_COLORS} from "../../shared/palette";
 
 export class Architecture {
     name: string;
@@ -31,12 +32,12 @@ interface TypeConfig { label: string; legend: string; icon: string; color: strin
 
 /** Source unique de vérité : icônes, couleurs (cartes / edges / légende) par type. */
 export const ARCHITECTURE_TYPES: Record<string, TypeConfig> = {
-    REST: { label: 'Microservices',    legend: 'Serveur applicatif (REST)', icon: 'assets/mxgraph/microservice.drawio.svg', color: '#3b82f6', edgeColor: '#2563eb' },
-    VIEW: { label: 'Vues',             legend: 'Vue (VIEW)',                icon: 'assets/mxgraph/view.drawio.svg',         color: '#3b82f6', edgeColor: '#2563eb' },
-    JDBC: { label: 'Bases de données', legend: 'Base de données (JDBC)',    icon: 'assets/mxgraph/database.drawio.svg',     color: '#f97316', edgeColor: '#FF7F00' },
-    FTP:  { label: 'Serveurs FTP',     legend: 'Serveur FTP',               icon: 'assets/mxgraph/ftp.drawio.svg',          color: '#0e7490', edgeColor: '#0d9488' },
-    SMTP: { label: 'Serveurs SMTP',    legend: 'Serveur SMTP',              icon: 'assets/mxgraph/smtp.drawio.svg',         color: '#f59e0b', edgeColor: '#f97316' },
-    LDAP: { label: 'Annuaires LDAP',   legend: 'Annuaire LDAP',             icon: 'assets/mxgraph/ldap.drawio.svg',         color: '#7c3aed', edgeColor: '#8b5cf6' },
+    REST: { label: 'Microservices',    legend: 'Serveur applicatif (REST)', icon: 'assets/mxgraph/microservice.drawio.svg', color: PROTOCOL_COLORS.REST.card, edgeColor: PROTOCOL_COLORS.REST.edge },
+    VIEW: { label: 'Vues',             legend: 'Vue (VIEW)',                icon: 'assets/mxgraph/view.drawio.svg',         color: PROTOCOL_COLORS.VIEW.card, edgeColor: PROTOCOL_COLORS.VIEW.edge },
+    JDBC: { label: 'Bases de données', legend: 'Base de données (JDBC)',    icon: 'assets/mxgraph/database.drawio.svg',     color: PROTOCOL_COLORS.JDBC.card, edgeColor: PROTOCOL_COLORS.JDBC.edge },
+    FTP:  { label: 'Serveurs FTP',     legend: 'Serveur FTP',               icon: 'assets/mxgraph/ftp.drawio.svg',          color: PROTOCOL_COLORS.FTP.card,  edgeColor: PROTOCOL_COLORS.FTP.edge },
+    SMTP: { label: 'Serveurs SMTP',    legend: 'Serveur SMTP',              icon: 'assets/mxgraph/smtp.drawio.svg',         color: PROTOCOL_COLORS.SMTP.card, edgeColor: PROTOCOL_COLORS.SMTP.edge },
+    LDAP: { label: 'Annuaires LDAP',   legend: 'Annuaire LDAP',             icon: 'assets/mxgraph/ldap.drawio.svg',         color: PROTOCOL_COLORS.LDAP.card, edgeColor: PROTOCOL_COLORS.LDAP.edge },
 };
 export const ARCHITECTURE_TYPE_ORDER = ['REST', 'VIEW', 'JDBC', 'FTP', 'SMTP', 'LDAP'];
 

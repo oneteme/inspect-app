@@ -1,6 +1,6 @@
 import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core";
 import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
-import {EVENT_USER, getEventIcon} from "../../../../constants";
+import {EVENT_LOG, EVENT_USER, getEventIcon} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
 import {ExceptionInfo, InstanceEnvironment} from "../../../../../model/trace.model";
 import {EnvRouter} from "../../../../../service/router.service";
@@ -52,9 +52,9 @@ export class DetailTimelineComponent implements OnChanges {
     timelineConfig: TimelineProvider;
 
     private readonly LEVEL_ICONS: {[k: string]: {icon: string, color: string}} = {
-        warn:  {icon: 'error',  color: '#9a5b00'},
-        error: {icon: 'cancel', color: '#b42318'},
-        info:  {icon: 'info',   color: '#1769aa'}
+        warn:  {icon: 'error',  color: EVENT_LOG.WARN.color},
+        error: {icon: 'cancel', color: EVENT_LOG.ERROR.color},
+        info:  {icon: 'info',   color: EVENT_LOG.INFO.color}
     };
 
     ngOnChanges(changes: SimpleChanges): void {
@@ -317,7 +317,7 @@ export class DetailTimelineComponent implements OnChanges {
         icon.style.fontVariationSettings = "'FILL' 1, 'wght' 600";
         icon.style.fontSize = '20px';
         icon.style.lineHeight = '1';
-        icon.style.color = conf?.color ?? '#1769aa';
+        icon.style.color = conf?.color ?? EVENT_LOG.INFO.color;
 
         return icon;
     }
@@ -332,7 +332,7 @@ export class DetailTimelineComponent implements OnChanges {
         icon.style.fontVariationSettings = "'FILL' 1, 'wght' 600";
         icon.style.fontSize = '20px';
         icon.style.lineHeight = '1';
-        icon.style.color = conf?.color ?? 'rgb(180, 35, 24)';
+        icon.style.color = conf?.color ?? EVENT_LOG.ERROR.color;
         return icon;
     }
 }

@@ -55,6 +55,7 @@ export class SearchMainView implements OnDestroy {
   filters: { icon: string, label: string, color: string, value: any }[] = [
     { icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color:  STATUS['5xx'].color, value: '5xx' },
     { icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value: '4xx' },
+    { icon: STATUS['3xx'].icon, label: STATUS['3xx'].label, color: STATUS['3xx'].color, value: '3xx' },
     { icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value: '2xx' },
     { icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value: '0xx' },
     { icon: 'pending', label: 'En cours', color: '', value: 'pending' }

@@ -2,6 +2,7 @@ import {Component, Input, OnChanges} from "@angular/core";
 import {formatTimelineRange, formatTimelineTime, TimelineGroupDef, TimelineProvider} from "@oneteme/jquery-timeline";
 import {AbstractRequest, AbstractStage, StagePayload} from "../../../../../model/trace.model";
 import {getErrorClassName} from "../../../../../shared/util";
+import {COMMAND_COLOR} from "../../../../../shared/palette";
 
 export type RequestTimelineType = 'rest' | 'ftp' | 'smtp' | 'ldap' | 'jdbc';
 
@@ -46,7 +47,7 @@ const ORGANIZER_ATTRIBUTES: OrganizerAttribute[] = [
 
 const ONE_HOUR_MS = 3600000;
 
-const COMMAND_STYLE = 'color: #1565c0; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;';
+const COMMAND_STYLE = `color: ${COMMAND_COLOR}; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;`;
 const ARG_STYLE = 'color: #7f8c8d; font-style: italic; font-size: 0.7rem;';
 const COUNT_STYLE = 'color: #2c3e50; font-weight: 500; font-size: 0.7rem;';
 

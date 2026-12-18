@@ -13,13 +13,13 @@ import {PageTitleService} from '../../service/page-title.service';
 import {combineLatest, finalize, Subject, takeUntil} from "rxjs";
 import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
-import {NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
+import {InstanceNotFoundError, NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
 import {
     buildCsv, changedParamKeys, displayRoute, findPauses, formatPrecise, formatSpan, NavigationHistory, NavigationPage,
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
 } from "../../shared/navigation-history";
 
-type SearchFilter = 'hideBackground' | 'onlyParams' | 'onlyClicks';
+type SearchFilter = 'hideBackground' | 'onlyParams';
 
 /** Silence minimal entre deux navigations pour le signaler dans l'historique. */
 const PAUSE_MS = 15 * 60_000;
@@ -68,13 +68,13 @@ export class AnalyticsView implements OnDestroy {
     loading = false;
     periodError = false;
     loadError = false;
+    notFound = false;
 
-    selectedTab: number | null = null;
+    selectedTab = 0;
     axisTicks: number[] = [];
     query = '';
     hideBackground = false;
     onlyParams = false;
-    onlyClicks = false;
     highlightedId: string | null = null;
     /** Étapes affichées dans l'historique : onglet sélectionné + filtres de recherche. Recalculées par applyFilters(). */
     filteredPages: NavigationPage[] = [];
@@ -88,6 +88,8 @@ export class AnalyticsView implements OnDestroy {
     private readonly _expanded = new Set<string>();
     private readonly _changedParams = new Map<string, Set<string>>();
     private readonly _tabPages = new Map<number, NavigationPage[]>();
+    /** Onglets dont la frise affiche le temps en arrière-plan à la place du temps actif. */
+    private readonly _backgroundLanes = new Set<number>();
     private readonly _queryParams = new Map<string, QueryParam[]>();
 
     constructor() {
@@ -99,7 +101,6 @@ export class AnalyticsView implements OnDestroy {
         this.$destroy.complete();
         this.$cancelRequests.complete();
         clearTimeout(this._highlightTimer);
-
         this._pageTitleService.clear();
     }
 
@@ -107,25 +108,29 @@ export class AnalyticsView implements OnDestroy {
         return this.result?.history ?? null;
     }
 
+    /** Onglet dont on affiche l'historique : toujours un seul, jamais de mélange entre onglets. */
+    get tab(): NavigationTab | null {
+        return this.history?.tabs[this.selectedTab] ?? null;
+    }
+
     get hasData(): boolean {
         return !!this.history && this.history.pages.length > 0;
     }
 
     get filtersActive(): boolean {
-        return !!this.query.trim() || this.hideBackground || this.onlyParams || this.onlyClicks;
+        return !!this.query.trim() || this.hideBackground || this.onlyParams;
     }
 
     applyFilters(): void {
         const all = this.history?.pages ?? [];
-        const ofTab = this.selectedTab === null ? all : all.filter(page => page.tab === this.selectedTab);
+        const ofTab = all.filter(page => page.tab === this.selectedTab);
         const query = this.query.trim().toLowerCase();
         this.stepCount = ofTab.length;
         this.topPages = rankPages(ofTab, TOP_PAGES_LIMIT);
         this.filteredPages = ofTab.filter(page =>
             (!query || page.name.toLowerCase().includes(query) || page.views.some(view => view.location.toLowerCase().includes(query))) &&
             (!this.hideBackground || !this.isMostlyBackground(page)) &&
-            (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)) &&
-            (!this.onlyClicks || page.clicks > 0));
+            (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)));
         this._pauses = findPauses(this.filteredPages, PAUSE_MS);
     }
 
@@ -143,7 +148,6 @@ export class AnalyticsView implements OnDestroy {
         this.query = '';
         this.hideBackground = false;
         this.onlyParams = false;
-        this.onlyClicks = false;
         this.applyFilters();
     }
 
@@ -191,11 +195,9 @@ export class AnalyticsView implements OnDestroy {
         return sameLocation ? plural(page.views.length - 1, 'rechargement') + ' de la même adresse' : '';
     }
 
-    /** Amène une étape à l'écran (depuis la frise des onglets), en levant les filtres qui la masquent. */
+    /** Amène une étape à l'écran (depuis la frise des onglets) : bascule sur son onglet et lève les filtres qui la masquent. */
     goToPage(page: NavigationPage): void {
-        if (this.selectedTab != null && this.selectedTab !== page.tab) {
-            this.selectedTab = null;
-        }
+        this.selectedTab = page.tab;
         this.applyFilters();
         if (!this.filteredPages.includes(page)) {
             this.resetFilters();
@@ -226,7 +228,7 @@ export class AnalyticsView implements OnDestroy {
         const user = (this.history?.summary.user || 'utilisateur').replace(/[^\w.-]/g, '_');
         const link = this._document.createElement('a');
         link.href = URL.createObjectURL(new Blob([buildCsv(this.filteredPages)], {type: 'text/csv;charset=utf-8'}));
-        link.download = `parcours-${user}.csv`;
+        link.download = `parcours-${user}-onglet-${this.selectedTab + 1}.csv`;
         link.click();
         URL.revokeObjectURL(link.href);
     }
@@ -251,23 +253,25 @@ export class AnalyticsView implements OnDestroy {
         this.$cancelRequests.next();
         this.loading = true;
         this.loadError = false;
+        this.notFound = false;
 
-        this._navigationService.load(this.params.instanceId, this.params.start, this.params.end)
+        this._navigationService.load(this.params.instanceId, this.params.namespace, this.params.start, this.params.end)
             .pipe(takeUntil(this.$cancelRequests), takeUntil(this.$destroy), finalize(() => {
                 this.loading = false;
             }))
             .subscribe({
                 next: result => {
                     this.result = result;
-                    this.selectedTab = null;
-                    this._expanded.clear();
+                    this.selectedTab = this.originTab(result);
                     this._changedParams.clear();
                     this._tabPages.clear();
+                    this._backgroundLanes.clear();
                     this.resetFilters();
                     this.axisTicks = this.buildAxisTicks();
                 },
-                error: () => {
-                    this.loadError = true;
+                error: (error: unknown) => {
+                    this.notFound = error instanceof InstanceNotFoundError;
+                    this.loadError = !this.notFound;
                     this.result = null;
                     this.applyFilters();
                 }
@@ -338,9 +342,37 @@ export class AnalyticsView implements OnDestroy {
         return pages;
     }
 
+    /** Onglet de l'instance qui a ouvert la page ; à défaut (aucune donnée pour cette instance), le premier. */
+    private originTab(result: NavigationResult): number {
+        const origin = result.history.tabs.find(tab => tab.instanceIds.includes(result.browser.instanceId));
+        return origin?.index ?? 0;
+    }
+
+    isOriginTab(tab: NavigationTab): boolean {
+        return tab.instanceIds.includes(this.result.browser.instanceId);
+    }
+
+    tabTooltip(tab: NavigationTab): string {
+        const views = plural(tab.pageViews, 'page vue', 'pages vues');
+        return this.isOriginTab(tab) ? views + ' · onglet qui a ouvert cette page' : views;
+    }
+
     selectTab(tab: NavigationTab) {
-        this.selectedTab = this.selectedTab === tab.index ? null : tab.index;
+        if (this.selectedTab === tab.index) {
+            return;
+        }
+        this.selectedTab = tab.index;
         this.applyFilters();
+    }
+
+    isBackgroundView(tab: NavigationTab): boolean {
+        return this._backgroundLanes.has(tab.index);
+    }
+
+    toggleBackgroundView(tab: NavigationTab) {
+        if (!this._backgroundLanes.delete(tab.index)) {
+            this._backgroundLanes.add(tab.index);
+        }
     }
 
     isExpanded(page: NavigationPage): boolean {

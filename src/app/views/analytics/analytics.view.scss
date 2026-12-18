@@ -12,13 +12,14 @@
   --na-indigo-soft: #ecefff;
   --na-green: var(--inspect-dark-green, #277b00);
   --na-green-soft: #e6f6e2;
-  --na-hidden: #cbd5e1;
+  --na-hidden: #c3cddb;
+  --na-timeline-visible: #3bb36b;
   --na-radius: 16px;
   --na-radius-sm: 10px;
 }
 
 /* ---------- Layout ---------- */
-.timeline {
+.navigation-history-page {
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -26,7 +27,6 @@
   min-height: calc(100vh - 145px);
 }
 
-.visit-card,
 .tabs-card,
 .top-card,
 .history-card {
@@ -35,95 +35,37 @@
   background: var(--na-surface);
 }
 
-/* ---------- Visitor ---------- */
-.visit-card {
+/* ---------- Titre de section : utilisateur, sur la même ligne ---------- */
+.title-meta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  padding: 12px 16px;
-}
-
-.visit-identity {
-  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.2rem 0.45rem;
   min-width: 0;
-}
-
-.visit-user {
-  color: #1e293b;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.visit-app {
-  color: var(--na-text-soft);
+  margin-left: 0.75rem;
+  color: var(--na-text-muted);
   font-size: 12px;
+  font-weight: 500;
+
+  > mat-icon { flex: none; width: 15px; height: 15px; font-size: 15px; color: var(--na-text-soft); }
+  strong { color: var(--na-text); font-weight: 600; }
+
+  > span:not(.kpi-badge)::before {
+    content: '·';
+    margin-right: 0.45rem;
+    color: var(--na-text-soft);
+  }
 }
 
-.visit-chips {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* Badges du bloc d'en-tête et "en cours" : variante du .kpi-badge global */
+/* Badges d'état de l'onglet et "en cours" : variante compacte du .kpi-badge global */
 .kpi-badge {
   gap: 4px;
 
-  mat-icon { width: 14px; height: 14px; font-size: 14px; opacity: 0.7; }
-
-  .kpi-badge-flip { transform: scaleX(-1); }
+  .title-meta & { padding: 1px 8px; font-size: 11px; }
 
   &--live {
     background: #f0fdf4;
     color: #16a34a;
-  }
-}
-
-.visit-chips .kpi-badge { padding: 3px 9px; }
-
-/* ---------- Summary strip (.kpi-summary-row global) ---------- */
-.kpi-summary-row {
-  max-width: 100%;
-
-  .kpi-stat-card {
-    flex: 1 1 auto;
-    min-width: 190px;
-    gap: 14px;
-
-    .kpi-stat-label { white-space: normal; }
-
-    /* Dégradé léger identique aux pages KPI ; seule la variante rose est locale */
-    &.pink { background: linear-gradient(to bottom, #fdf2f8 0%, #fff 60%); }
-
-    /* Seule l'icône porte une teinte douce (tuile arrondie) */
-    .kpi-stat-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid var(--tile-bg, #e2e8f0);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-
-      mat-icon {
-        width: 20px;
-        height: 20px;
-        font-size: 20px;
-        color: var(--tile-fg, #64748b);
-        opacity: 1;
-      }
-
-      &.green  { --tile-bg: #ecfdf5; --tile-fg: #059669; }
-      &.purple { --tile-bg: #f5f3ff; --tile-fg: #7c3aed; }
-      &.blue   { --tile-bg: #eff6ff; --tile-fg: #2563eb; }
-      &.teal   { --tile-bg: #ecfeff; --tile-fg: #0891b2; }
-      &.pink   { --tile-bg: #fdf2f8; --tile-fg: #db2777; }
-      &.orange { --tile-bg: #fff7ed; --tile-fg: #ea580c; }
-    }
   }
 }
 
@@ -151,7 +93,26 @@
   color: var(--na-text-soft);
   font-size: 0.78rem;
   font-weight: 500;
+
+  &--inline { margin-left: 0.75rem; }
 }
+
+/* Compteur rattaché au titre de section, à droite (ex. onglets, affichages de pages) */
+.title-stat {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin-left: auto;
+  color: var(--na-text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+
+  small { color: var(--na-text-muted); font-size: 0.78rem; font-weight: 500; }
+}
+
+.title-stat-sep { color: var(--na-text-soft); font-weight: 500; }
 
 .legend {
   display: inline-flex;
@@ -170,46 +131,58 @@
   border-radius: 3px;
   background: var(--na-hidden);
 
-  &--visible { background: var(--na-green); }
+  &--visible { background: var(--na-timeline-visible); }
 }
 
 /* ---------- Tabs swimlanes ---------- */
 .tab-lanes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.45rem 1.5rem;
 }
 
+/* Les lignes n'ont pas de boîte propre : leurs cellules partagent les colonnes de .tab-lanes, ce qui aligne toutes les timelines */
 .tab-lane {
-  display: grid;
-  grid-template-columns: 110px 1fr 90px;
-  align-items: center;
-  gap: 0.75rem;
-  transition: opacity 0.15s ease;
+  display: contents;
 
-  &.is-dimmed { opacity: 0.45; }
+  > * { transition: opacity 0.15s ease; }
+  &.is-dimmed > * { opacity: 0.45; }
   &.is-selected .tab-label { background: color-mix(in srgb, var(--tab-color) 12%, white); border-color: var(--tab-color); }
 }
 
 .tab-dot {
+  flex: none;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--tab-color);
 }
 
+/* Onglet actif : lueur diffuse qui respire, sans contour net */
+.tab-lane.is-selected .tab-dot {
+  animation: tab-glow 3s ease-in-out infinite;
+}
+
+@keyframes tab-glow {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50%      { box-shadow: 0 0 8px 2px color-mix(in srgb, var(--tab-color) 40%, transparent); }
+}
+
 .tab-label {
   display: inline-flex;
+  justify-self: start;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.6rem;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
   border: 1px solid var(--na-border);
   border-radius: 999px;
   background: var(--na-surface-soft);
   color: var(--na-text-muted);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 
   mat-icon { width: 16px; height: 16px; font-size: 16px; }
@@ -219,8 +192,10 @@
   position: relative;
   height: 28px;
   border-radius: 8px;
-  background: #eef2f7;
+  background: #f8fafc;
+  box-shadow: inset 0 0 0 1px #e2e8f0;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .presence-segment {
@@ -230,7 +205,7 @@
   min-width: 3px;
   background: var(--na-hidden);
 
-  &--visible { background: var(--na-green); }
+  &--visible { background: var(--na-timeline-visible); }
 }
 
 .page-marker {
@@ -251,20 +226,59 @@
 }
 
 .tab-active {
+  display: block;
+  perspective: 400px;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--na-text);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+
+  &:hover { background: var(--na-surface-soft); }
+  &:focus-visible { outline: 2px solid var(--na-blue); outline-offset: 2px; }
+}
+
+/* Carte retournable : la face « arrière-plan » est affichée après une rotation de 180° */
+.tab-flip {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+
+  .is-background & { transform: rotateX(180deg); }
+}
+
+.tab-face {
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.2;
-  color: var(--na-text);
-  font-size: 0.8rem;
+  align-items: center;
+  gap: 0.1rem;
+  backface-visibility: hidden;
 
-  small { color: var(--na-text-soft); font-size: 0.7rem; }
+  mat-icon { width: 18px; height: 18px; font-size: 18px; color: var(--na-timeline-visible); }
+  small { color: var(--na-text-soft); font-size: 0.7rem; white-space: nowrap; }
+
+  &--background {
+    transform: rotateX(180deg);
+
+    mat-icon { color: var(--na-hidden); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-flip { transition: none; }
+  .tab-lane.is-selected .tab-dot { animation: none; }
 }
 
 .tab-axis {
+  grid-column: 2;
   display: flex;
   justify-content: space-between;
-  padding: 0 90px 0 122px;
   color: var(--na-text-soft);
   font-size: 0.7rem;
 }
@@ -380,7 +394,7 @@
 
 .page-row {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) 200px 72px 40px;
+  grid-template-columns: 72px minmax(0, 1fr) 200px 40px;
   align-items: center;
   gap: 0.9rem;
   padding: 0.6rem 0.25rem;
@@ -690,33 +704,6 @@
   font-weight: 600;
 }
 
-.page-clicks {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  color: var(--na-text-muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-
-  white-space: nowrap;
-
-  &.is-empty { color: var(--na-text-soft); opacity: 0.6; }
-}
-
-.tab-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--tab-color);
-  color: #fff;
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
 .open-session-button {
   color: var(--na-text-muted);
 }
@@ -731,7 +718,7 @@
 
 .page-child {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr) 200px 72px 40px;
+  grid-template-columns: 80px minmax(0, 1fr) 200px 40px;
   align-items: center;
   gap: 0.75rem;
   padding: 0.2rem 0;
@@ -749,17 +736,11 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .timeline { padding: 0.75rem; }
-
-  .kpi-summary-row { width: 100%; flex-wrap: wrap; }
-  .kpi-stat-card { flex: 1 1 45%; min-width: 150px; }
+  .navigation-history-page { padding: 0.75rem; }
 
   .page-row { grid-template-columns: 1fr auto; }
-  .page-time, .page-presence, .page-clicks, .tab-badge { display: none; }
+  .page-time, .page-presence { display: none; }
   .page-children { margin-left: 0; }
-  .tab-lane { grid-template-columns: 90px 1fr; }
-  .tab-active { display: none; }
-  .tab-axis { padding: 0; }
   .top-row { grid-template-columns: 24px minmax(0, 1fr) auto; }
   .top-bar, .top-views { display: none; }
 }

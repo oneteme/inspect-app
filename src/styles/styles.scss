@@ -211,28 +211,28 @@ mat-form-field.no-subscript {
     border-color: #00B7B5 !important;
   }
   &.rest {
-    background-color: #3F51B5;
-    border-color: #3F51B5;
+    background-color: var(--protocol-rest-timeline);
+    border-color: var(--protocol-rest-timeline);
   }
   &.ftp {
-    background-color: #2196F3;
-    border-color: #2196F3;
+    background-color: var(--protocol-ftp-timeline);
+    border-color: var(--protocol-ftp-timeline);
   }
   &.ldap {
-    background-color: #00BCD4;
-    border-color: #00BCD4;
+    background-color: var(--protocol-ldap-timeline);
+    border-color: var(--protocol-ldap-timeline);
   }
   &.smtp {
-    background-color: #9C27B0;
-    border-color: #9C27B0;
+    background-color: var(--protocol-smtp-timeline);
+    border-color: var(--protocol-smtp-timeline);
   }
   &.jdbc {
-    background-color: #a5673f;
-    border-color: #a5673f;
+    background-color: var(--protocol-jdbc-timeline);
+    border-color: var(--protocol-jdbc-timeline);
   }
   &.local {
-    background-color: #3b3b38;
-    border-color: #3b3b38;
+    background-color: var(--protocol-local-timeline);
+    border-color: var(--protocol-local-timeline);
   }
   &.action {
     background-color: #FF6F61;
@@ -240,21 +240,21 @@ mat-form-field.no-subscript {
   }
 
   &.log-info{
-    color: #2196f3;
-    background-color: #c1e4ff;
-    border-color: #71bcf7;
+    color: var(--event-info);
+    background-color: color-mix(in srgb, var(--event-info) 22%, white);
+    border-color: color-mix(in srgb, var(--event-info) 60%, white);
   }
 
   &.log-error{
-    color:  rgb(187, 33, 36);
-    background-color: #eed0d0;
-    border-color: #c35449;
+    color: var(--event-error);
+    background-color: color-mix(in srgb, var(--event-error) 18%, white);
+    border-color: color-mix(in srgb, var(--event-error) 60%, white);
   }
 
   &.log-warn{
-    color: rgb(249, 173, 78);
-    background-color: #ffe7cf;
-    border-color: #f5b87a;
+    color: var(--event-warn);
+    background-color: color-mix(in srgb, var(--event-warn) 25%, white);
+    border-color: color-mix(in srgb, var(--event-warn) 60%, white);
   }
 
   &.stage-process{

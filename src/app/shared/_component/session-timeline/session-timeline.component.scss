@@ -125,9 +125,9 @@
 
   &.event-page      { --item-accent: var(--na-indigo); --item-border: #d9defa; --item-bg: #f6f7ff; .event-icon, .event-label { color: var(--na-indigo); } }
   &.event-user      { --item-accent: var(--na-green);  --item-border: #cfe9c8; --item-bg: #f4fbf2; .event-icon, .event-label { color: var(--na-green); } }
-  &.event-info      { --item-accent: #1769aa;          --item-border: #cde4f7; --item-bg: #f3f9ff; .event-icon, .event-label { color: #1769aa; } }
-  &.event-warn      { --item-accent: #d08a00;          --item-border: #f5dfae; --item-bg: #fffaf0; .event-icon, .event-label { color: #9a5b00; } }
-  &.event-error     { --item-accent: #b42318;          --item-border: #f5c9c5; --item-bg: #fff6f5; .event-icon, .event-label { color: #b42318; } }
+  &.event-info      { --item-accent: var(--event-info);  --item-border: color-mix(in srgb, var(--event-info) 28%, white);  --item-bg: color-mix(in srgb, var(--event-info) 6%, white);  .event-icon, .event-label { color: var(--event-info); } }
+  &.event-warn      { --item-accent: var(--event-warn);  --item-border: color-mix(in srgb, var(--event-warn) 40%, white);  --item-bg: color-mix(in srgb, var(--event-warn) 8%, white);  .event-icon, .event-label { color: #9a5b00; } }
+  &.event-error     { --item-accent: var(--event-error); --item-border: color-mix(in srgb, var(--event-error) 30%, white); --item-bg: color-mix(in srgb, var(--event-error) 6%, white); .event-icon, .event-label { color: var(--event-error); } }
   &.event-exception { --item-accent: #b42318;          --item-border: #f0bcc3; --item-bg: #fff3f4; .event-icon, .event-label { color: #8f1d2c; } }
 }
 
