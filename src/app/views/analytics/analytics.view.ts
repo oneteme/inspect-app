@@ -100,7 +100,7 @@ export class AnalyticsView implements OnDestroy {
         this.$destroy.next();
         this.$destroy.complete();
         this.$cancelRequests.complete();
-        clearTimeout(this._highlightTimer);
+        clearTimeout(this._highlightTimer);
         this._pageTitleService.clear();
     }
 
