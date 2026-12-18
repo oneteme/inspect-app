@@ -12,37 +12,6 @@
 
 <div class="timeline">
     <ng-container *ngIf="hasData">
-        <!-- Visiteur -->
-        <section class="visit-card">
-            <div class="visit-identity">
-                <span class="kpi-accent-bar blue-bar"></span>
-                <mat-icon class="kpi-chart-icon material-symbols-outlined">person</mat-icon>
-                <span class="visit-user">{{history.summary.user || 'Utilisateur inconnu'}}</span>
-                <span class="visit-app">{{result.browser.appName}} · {{result.browser.namespace}}</span>
-            </div>
-            <div class="visit-chips">
-                <span class="kpi-badge" matTooltip="Navigateur et système">
-                    <mat-icon class="material-symbols-outlined">language</mat-icon>{{result.browser.re || 'Navigateur inconnu'}} · {{result.browser.os || 'OS inconnu'}}
-                </span>
-                <span class="kpi-badge" matTooltip="Étendue de la visite sur la période sélectionnée">
-                    <mat-icon class="material-symbols-outlined">date_range</mat-icon>
-                    {{history.summary.start | date: 'dd/MM/yyyy HH:mm'}} → {{history.summary.end | date: (multiDay ? 'dd/MM/yyyy HH:mm' : 'HH:mm')}}
-                </span>
-                <span *ngIf="history.summary.ongoing" class="kpi-badge kpi-badge--live"
-                      matTooltip="Un onglet est encore ouvert : l'heure de fin est celle de la dernière activité">
-                    <span class="live-dot"></span>En cours
-                </span>
-                <span *ngIf="history.summary.continuesAfter && !history.summary.ongoing" class="kpi-badge"
-                      matTooltip="La visite continue après la fin de la période : l'heure de fin affichée est celle de la période">
-                    <mat-icon class="material-symbols-outlined">keyboard_tab</mat-icon>Poursuivie après la période
-                </span>
-                <span *ngIf="history.summary.continuesBefore" class="kpi-badge"
-                      matTooltip="La visite avait commencé avant la période : l'heure de début affichée est celle de la période">
-                    <mat-icon class="material-symbols-outlined kpi-badge-flip">keyboard_tab</mat-icon>Commencée avant la période
-                </span>
-            </div>
-        </section>
-
         <!-- Chiffres clés -->
         <div class="kpi-summary-row">
             <div class="kpi-stat-card green" matTooltip="Temps pendant lequel l'application était visible dans au moins un onglet (événements Tab-focus / Tab-blur). Le pourcentage est rapporté au temps d'ouverture de l'application.">
@@ -95,6 +64,7 @@
             </div>
         </div>
 
+        <div class="overview-row">
         <!-- Onglets -->
         <section class="tabs-card">
             <div class="section-title">
@@ -135,6 +105,42 @@
                 </div>
             </div>
         </section>
+
+        <!-- Utilisateur -->
+        <aside class="user-card">
+            <div class="user-head">
+                <span class="user-avatar"><mat-icon class="material-symbols-outlined">person</mat-icon></span>
+                <div class="user-id">
+                    <span class="user-name" [matTooltip]="history.summary.user || ''">{{history.summary.user || 'Utilisateur inconnu'}}</span>
+                    <span class="user-app">{{result.browser.appName}} · {{result.browser.namespace}}</span>
+                </div>
+            </div>
+            <ul class="user-facts">
+                <li matTooltip="Navigateur et système">
+                    <mat-icon class="material-symbols-outlined">language</mat-icon>
+                    <span>{{result.browser.re || 'Navigateur inconnu'}} · {{result.browser.os || 'OS inconnu'}}</span>
+                </li>
+                <li matTooltip="Étendue de la visite sur la période sélectionnée">
+                    <mat-icon class="material-symbols-outlined">date_range</mat-icon>
+                    <span>{{history.summary.start | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}} → {{history.summary.end | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}}</span>
+                </li>
+            </ul>
+            <div class="user-status">
+                <span *ngIf="history.summary.ongoing" class="kpi-badge kpi-badge--live"
+                      matTooltip="Un onglet est encore ouvert : l'heure de fin est celle de la dernière activité">
+                    <span class="live-dot"></span>En cours
+                </span>
+                <span *ngIf="history.summary.continuesAfter && !history.summary.ongoing" class="kpi-badge"
+                      matTooltip="La visite continue après la fin de la période : l'heure de fin affichée est celle de la période">
+                    <mat-icon class="material-symbols-outlined">keyboard_tab</mat-icon>Poursuivie après
+                </span>
+                <span *ngIf="history.summary.continuesBefore" class="kpi-badge"
+                      matTooltip="La visite avait commencé avant la période : l'heure de début affichée est celle de la période">
+                    <mat-icon class="material-symbols-outlined kpi-badge-flip">keyboard_tab</mat-icon>Commencée avant
+                </span>
+            </div>
+        </aside>
+        </div>
 
         <!-- Pages les plus consultées -->
         <section *ngIf="topPages.length > 0" class="top-card">
@@ -303,10 +309,13 @@
     <app-empty-state *ngIf="periodError" height="calc(100vh - 220px)" icon="event_busy"
                      title="La période du parcours est invalide"
                      subtitle="Choisissez une période valide dans les filtres ci-dessus."></app-empty-state>
+    <app-empty-state *ngIf="notFound" height="calc(100vh - 220px)" icon="search_off"
+                     title="Instance introuvable"
+                     subtitle="Cette instance n'existe pas dans l'environnement sélectionné."></app-empty-state>
     <app-empty-state *ngIf="loadError && !periodError" height="calc(100vh - 220px)" icon="error"
                      title="Impossible de charger le parcours"
                      subtitle="Vérifiez la connexion au serveur puis réessayez."></app-empty-state>
-    <app-empty-state *ngIf="!hasData && !periodError && !loadError" height="calc(100vh - 220px)" icon="travel_explore"
+    <app-empty-state *ngIf="!hasData && !periodError && !loadError && !notFound" height="calc(100vh - 220px)" icon="travel_explore"
                      [loading]="loading"
                      title="Aucune navigation enregistrée"
                      subtitle="Aucune navigation pour cet utilisateur sur cette période. Essayez de changer la période dans les filtres."></app-empty-state>

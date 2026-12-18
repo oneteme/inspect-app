@@ -13,7 +13,7 @@ import {PageTitleService} from '../../service/page-title.service';
 import {combineLatest, finalize, Subject, takeUntil} from "rxjs";
 import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
-import {NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
+import {InstanceNotFoundError, NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
 import {
     buildCsv, changedParamKeys, displayRoute, findPauses, formatPrecise, formatSpan, NavigationHistory, NavigationPage,
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
@@ -68,6 +68,7 @@ export class AnalyticsView implements OnDestroy {
     loading = false;
     periodError = false;
     loadError = false;
+    notFound = false;
 
     selectedTab: number | null = null;
     axisTicks: number[] = [];
@@ -250,8 +251,9 @@ export class AnalyticsView implements OnDestroy {
         this.$cancelRequests.next();
         this.loading = true;
         this.loadError = false;
+        this.notFound = false;
 
-        this._navigationService.load(this.params.instanceId, this.params.start, this.params.end)
+        this._navigationService.load(this.params.instanceId, this.params.namespace, this.params.start, this.params.end)
             .pipe(takeUntil(this.$cancelRequests), takeUntil(this.$destroy), finalize(() => {
                 this.loading = false;
             }))
@@ -265,8 +267,9 @@ export class AnalyticsView implements OnDestroy {
                     this.resetFilters();
                     this.axisTicks = this.buildAxisTicks();
                 },
-                error: () => {
-                    this.loadError = true;
+                error: (error: unknown) => {
+                    this.notFound = error instanceof InstanceNotFoundError;
+                    this.loadError = !this.notFound;
                     this.result = null;
                     this.applyFilters();
                 }

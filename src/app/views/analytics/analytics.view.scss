@@ -26,7 +26,7 @@
   min-height: calc(100vh - 145px);
 }
 
-.visit-card,
+.user-card,
 .tabs-card,
 .top-card,
 .history-card {
@@ -35,42 +35,98 @@
   background: var(--na-surface);
 }
 
-/* ---------- Visitor ---------- */
-.visit-card {
+/* ---------- Onglets + utilisateur ---------- */
+.overview-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  padding: 12px 16px;
+  align-items: stretch;
+  gap: 1rem;
+
+  .tabs-card { flex: 1 1 0; min-width: 0; }
 }
 
-.visit-identity {
+.user-card {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex: 0 0 240px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
   min-width: 0;
 }
 
-.visit-user {
+.user-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.user-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--na-blue-soft);
+  color: var(--na-blue);
+
+  mat-icon { width: 20px; height: 20px; font-size: 20px; }
+}
+
+.user-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-name {
+  overflow: hidden;
   color: #1e293b;
   font-size: 13.5px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.visit-app {
+.user-app {
+  overflow: hidden;
   color: var(--na-text-soft);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.visit-chips {
+.user-facts {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--na-text-muted);
+    font-size: 12px;
+  }
+
+  mat-icon { flex: none; width: 15px; height: 15px; font-size: 15px; opacity: 0.7; }
+}
+
+.user-status {
+  display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: auto;
+
+  &:empty { display: none; }
+  .kpi-badge { padding: 3px 9px; }
 }
 
-/* Badges du bloc d'en-tête et "en cours" : variante du .kpi-badge global */
+/* Badges du bloc utilisateur et "en cours" : variante du .kpi-badge global */
 .kpi-badge {
   gap: 4px;
 
@@ -83,8 +139,6 @@
     color: #16a34a;
   }
 }
-
-.visit-chips .kpi-badge { padding: 3px 9px; }
 
 /* ---------- Summary strip (.kpi-summary-row global) ---------- */
 .kpi-summary-row {
@@ -751,6 +805,8 @@
 @media (max-width: 900px) {
   .timeline { padding: 0.75rem; }
 
+  .overview-row { flex-direction: column; }
+  .user-card { flex: none; }
   .kpi-summary-row { width: 100%; flex-wrap: wrap; }
   .kpi-stat-card { flex: 1 1 45%; min-width: 150px; }
 

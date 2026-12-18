@@ -25,6 +25,14 @@ export interface NavigationResult {
     history: NavigationHistory;
 }
 
+/** Levée lorsque l'instance n'existe pas dans l'environnement (namespace) demandé. */
+export class InstanceNotFoundError extends Error {
+    constructor() {
+        super('Instance introuvable');
+        this.name = 'InstanceNotFoundError';
+    }
+}
+
 /** Historique de navigation d'un navigateur (tous ses onglets) pour l'application de l'instance donnée. */
 @Injectable({providedIn: 'root'})
 export class NavigationHistoryService {
@@ -34,14 +42,15 @@ export class NavigationHistoryService {
                 private readonly eventService: EventSessionService) {
     }
 
-    load(instanceId: string, start: Date, end: Date): Observable<NavigationResult> {
+    load(instanceId: string, namespace: string, start: Date, end: Date): Observable<NavigationResult> {
         return this.instanceService.getInstance<NavigationBrowser[]>({
             'id.eq': instanceId,
+            namespace,
             select: 'id:instanceId,app_name:appName,namespace,address,os,re'
         }).pipe(
             switchMap(rows => {
                 const browser = rows?.[0];
-                return browser?.address ? this.loadBrowser(browser, start, end) : throwError(() => new Error('Instance introuvable'));
+                return browser?.address ? this.loadBrowser(browser, start, end) : throwError(() => new InstanceNotFoundError());
             })
         );
     }
