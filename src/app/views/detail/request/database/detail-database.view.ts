@@ -5,6 +5,7 @@ import {DatabaseRequest, DatabaseRequestStage} from "../../../../model/trace.mod
 import {RequestType} from "../../../../model/request.model";
 import {showifnotnull} from "../../../../shared/util";
 import {BaseRequestDetailView} from "../_component/base-request-detail.view";
+import {COMMAND_COLOR} from "../../../../shared/palette";
 
 @Component({
   templateUrl: './detail-database.view.html',
@@ -51,7 +52,7 @@ export class DetailDatabaseView extends BaseRequestDetailView<DatabaseRequest, D
     const argsText = showifnotnull(args, () => `(${args.join(', ')})`);
     const countText = showifnotnull(count, () => `×${count}`);
     return `<div class="content" style="display: flex; align-items: center; gap: 0.5rem; flex-direction: row;">
-                <span class="command" style="color: #1565c0; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">${this.commandOf(c)}</span>
+                <span class="command" style="color: ${COMMAND_COLOR}; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">${this.commandOf(c)}</span>
                 <span class="arg" style="color: #7f8c8d; font-style: italic; font-size: 0.7rem;">${argsText}</span>
                 <span class="count" style="color: #2c3e50; font-weight: 500; font-size: 0.7rem;">${countText}</span>
             </div>`;

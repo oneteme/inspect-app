@@ -14,6 +14,7 @@ import {Constants, INFINITY, STATUS} from "../../../constants";
 import {AbstractRequest, AbstractStage, ExceptionInfo, InstanceEnvironment, StagePayload} from "../../../../model/trace.model";
 import {RequestType} from "../../../../model/request.model";
 import {getDataForRange, getErrorClassName, showifnotnull} from "../../../../shared/util";
+import {COMMAND_COLOR} from "../../../../shared/palette";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {PulseDialogComponent} from "../../../../shared/_component/pulse/dialog/pulse-dialog.component";
 
@@ -152,7 +153,7 @@ export abstract class BaseRequestDetailView<R extends AbstractRequest & { host: 
 
   protected stageContent(s: S): string {
     return `<div>
-              <span class="command" style="color: #1565c0; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">${this.commandOf(s)}</span>
+              <span class="command" style="color: ${COMMAND_COLOR}; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">${this.commandOf(s)}</span>
               <span>${this.argsOf(s)}</span>
             </div>`;
   }

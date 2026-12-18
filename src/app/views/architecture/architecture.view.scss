@@ -429,14 +429,12 @@
   align-items: center;
   gap: 6px;
 
-  &[data-type="REST"] { color: #2563eb; }
-
-  &[data-type="JDBC"] { color: #FF7F00; }
-  &[data-type="FTP"] { color: #0d9488; }
-  &[data-type="SMTP"] { color: #f97316; }
-  &[data-type="LDAP"] { color: #8b5cf6; }
-  &[data-type="VIEW"] { color: #06b6d4; }
-  &[data-type="MAIN"] { color: #16a34a; }
+  &[data-type="REST"] { color: var(--protocol-rest-edge); }
+  &[data-type="JDBC"] { color: var(--protocol-jdbc-edge); }
+  &[data-type="FTP"] { color: var(--protocol-ftp-edge); }
+  &[data-type="SMTP"] { color: var(--protocol-smtp-edge); }
+  &[data-type="LDAP"] { color: var(--protocol-ldap-edge); }
+  &[data-type="VIEW"] { color: var(--protocol-view-edge); }
 }
 
 .tooltip-icon {
@@ -605,14 +603,12 @@
   font-weight: 600;
   text-align: right;
 
-  &[data-type="REST"] { color: #2563eb; }
-
-  &[data-type="JDBC"] { color: #FF7F00; }
-  &[data-type="FTP"] { color: #0d9488; }
-  &[data-type="SMTP"] { color: #f97316; }
-  &[data-type="LDAP"] { color: #8b5cf6; }
-  &[data-type="VIEW"] { color: #06b6d4; }
-  &[data-type="MAIN"] { color: #16a34a; }
+  &[data-type="REST"] { color: var(--protocol-rest-edge); }
+  &[data-type="JDBC"] { color: var(--protocol-jdbc-edge); }
+  &[data-type="FTP"] { color: var(--protocol-ftp-edge); }
+  &[data-type="SMTP"] { color: var(--protocol-smtp-edge); }
+  &[data-type="LDAP"] { color: var(--protocol-ldap-edge); }
+  &[data-type="VIEW"] { color: var(--protocol-view-edge); }
 }
 
 .card-section {

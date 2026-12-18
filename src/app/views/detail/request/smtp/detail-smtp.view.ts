@@ -5,6 +5,7 @@ import {MailRequest, MailRequestStage} from "../../../../model/trace.model";
 import {RequestType} from "../../../../model/request.model";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {BaseRequestDetailView} from "../_component/base-request-detail.view";
+import {COMMAND_COLOR} from "../../../../shared/palette";
 
 @Component({
   templateUrl: './detail-smtp.view.html',
@@ -43,7 +44,7 @@ export class DetailSmtpView extends BaseRequestDetailView<MailRequest, MailReque
 
   protected override stageContent(s: MailRequestStage): string {
     return `<div>
-                <span class="command" style="color: #1565c0; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">${this.commandOf(s)}</span>
+                <span class="command" style="color: ${COMMAND_COLOR}; font-weight: 600; text-transform: uppercase; font-size: 0.75rem;">${this.commandOf(s)}</span>
             </div>`;
   }
 

@@ -4,10 +4,13 @@ import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 import { AppModule } from './app/app.module';
 import { app, environment } from './environments/environment';
 import { Application } from './app/model/conf.model';
+import { applyPaletteCssVariables } from './app/shared/palette';
 
 if (environment.production) {
   enableProdMode();
 }
+
+applyPaletteCssVariables();
 
 const HOST_PATTERN = /https?:\/\/[\w\-.]+(:\d{2,5})?\/?/;
 const PERIOD_PATTERN = /LAST_(\d+)(_\d+)?/;
