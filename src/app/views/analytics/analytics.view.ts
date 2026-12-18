@@ -19,7 +19,7 @@ import {
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
 } from "../../shared/navigation-history";
 
-type SearchFilter = 'hideBackground' | 'onlyParams' | 'onlyClicks';
+type SearchFilter = 'hideBackground' | 'onlyParams';
 
 /** Silence minimal entre deux navigations pour le signaler dans l'historique. */
 const PAUSE_MS = 15 * 60_000;
@@ -75,7 +75,6 @@ export class AnalyticsView implements OnDestroy {
     query = '';
     hideBackground = false;
     onlyParams = false;
-    onlyClicks = false;
     highlightedId: string | null = null;
     /** Étapes affichées dans l'historique : onglet sélectionné + filtres de recherche. Recalculées par applyFilters(). */
     filteredPages: NavigationPage[] = [];
@@ -89,6 +88,8 @@ export class AnalyticsView implements OnDestroy {
     private readonly _expanded = new Set<string>();
     private readonly _changedParams = new Map<string, Set<string>>();
     private readonly _tabPages = new Map<number, NavigationPage[]>();
+    /** Onglets dont la frise affiche le temps en arrière-plan à la place du temps actif. */
+    private readonly _backgroundLanes = new Set<number>();
     private readonly _queryParams = new Map<string, QueryParam[]>();
 
     constructor() {
@@ -117,7 +118,7 @@ export class AnalyticsView implements OnDestroy {
     }
 
     get filtersActive(): boolean {
-        return !!this.query.trim() || this.hideBackground || this.onlyParams || this.onlyClicks;
+        return !!this.query.trim() || this.hideBackground || this.onlyParams;
     }
 
     applyFilters(): void {
@@ -129,8 +130,7 @@ export class AnalyticsView implements OnDestroy {
         this.filteredPages = ofTab.filter(page =>
             (!query || page.name.toLowerCase().includes(query) || page.views.some(view => view.location.toLowerCase().includes(query))) &&
             (!this.hideBackground || !this.isMostlyBackground(page)) &&
-            (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)) &&
-            (!this.onlyClicks || page.clicks > 0));
+            (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)));
         this._pauses = findPauses(this.filteredPages, PAUSE_MS);
     }
 
@@ -148,7 +148,6 @@ export class AnalyticsView implements OnDestroy {
         this.query = '';
         this.hideBackground = false;
         this.onlyParams = false;
-        this.onlyClicks = false;
         this.applyFilters();
     }
 
@@ -266,6 +265,7 @@ export class AnalyticsView implements OnDestroy {
                     this.selectedTab = this.originTab(result);
                     this._changedParams.clear();
                     this._tabPages.clear();
+                    this._backgroundLanes.clear();
                     this.resetFilters();
                     this.axisTicks = this.buildAxisTicks();
                 },
@@ -363,6 +363,16 @@ export class AnalyticsView implements OnDestroy {
         }
         this.selectedTab = tab.index;
         this.applyFilters();
+    }
+
+    isBackgroundView(tab: NavigationTab): boolean {
+        return this._backgroundLanes.has(tab.index);
+    }
+
+    toggleBackgroundView(tab: NavigationTab) {
+        if (!this._backgroundLanes.delete(tab.index)) {
+            this._backgroundLanes.add(tab.index);
+        }
     }
 
     isExpanded(page: NavigationPage): boolean {

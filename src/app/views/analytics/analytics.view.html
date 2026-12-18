@@ -12,70 +12,19 @@
 
 <div class="navigation-history-page">
     <ng-container *ngIf="hasData">
-        <!-- Chiffres clés -->
-        <div class="kpi-summary-row">
-            <div class="kpi-stat-card green" matTooltip="Temps pendant lequel cet onglet était visible (événements Tab-focus / Tab-blur). Le pourcentage est rapporté à son temps d'ouverture.">
-                <div class="kpi-stat-icon green"><mat-icon class="material-symbols-outlined">visibility</mat-icon></div>
-                <div class="kpi-stat-content">
-                    <div class="kpi-stat-value-row">
-                        <span class="kpi-stat-value">{{tab.summary.estimated ? '≈ ' : ''}}{{formatSpan(tab.summary.activeMs)}}</span>
-                    </div>
-                    <span class="kpi-stat-label">Temps actif{{tab.summary.estimated ? ' (estimé)' : ' · ' + activePercentage(tab.summary.activeMs, tab.summary.openMs) + ' %'}}</span>
-                </div>
-            </div>
-            <div class="kpi-stat-card purple" matTooltip="Onglet ouvert mais masqué (autre onglet ou autre fenêtre au premier plan)">
-                <div class="kpi-stat-icon purple"><mat-icon class="material-symbols-outlined">visibility_off</mat-icon></div>
-                <div class="kpi-stat-content">
-                    <span class="kpi-stat-value">{{formatSpan(tab.summary.backgroundMs)}}</span>
-                    <span class="kpi-stat-label">En arrière-plan</span>
-                </div>
-            </div>
-            <div class="kpi-stat-card blue" matTooltip="Temps pendant lequel cet onglet était ouvert (actif + arrière-plan)">
-                <div class="kpi-stat-icon blue"><mat-icon class="material-symbols-outlined">timer</mat-icon></div>
-                <div class="kpi-stat-content">
-                    <span class="kpi-stat-value">{{formatSpan(tab.summary.openMs)}}</span>
-                    <span class="kpi-stat-label">Onglet ouvert</span>
-                </div>
-            </div>
-            <div class="kpi-stat-card teal"
-                 [matTooltip]="'Nombre d\'affichages de pages dans cet onglet (une page consultée plusieurs fois compte à chaque fois). ' + plural(tab.summary.distinctPages, 'page différente', 'pages différentes') + ' parmi ces affichages.'">
-                <div class="kpi-stat-icon teal"><mat-icon class="material-symbols-outlined">web</mat-icon></div>
-                <div class="kpi-stat-content">
-                    <div class="kpi-stat-value-row">
-                        <span class="kpi-stat-value">{{tab.summary.pageViews}}</span>
-                        <span class="kpi-badge">{{plural(tab.summary.distinctPages, 'différente', 'différentes')}}</span>
-                    </div>
-                    <span class="kpi-stat-label">{{tab.summary.pageViews > 1 ? 'Pages vues' : 'Page vue'}}</span>
-                </div>
-            </div>
-            <div *ngIf="tab.summary.clicks > 0" class="kpi-stat-card pink" matTooltip="Clics enregistrés dans cet onglet">
-                <div class="kpi-stat-icon pink"><mat-icon class="material-symbols-outlined">left_click</mat-icon></div>
-                <div class="kpi-stat-content">
-                    <span class="kpi-stat-value">{{tab.summary.clicks}}</span>
-                    <span class="kpi-stat-label">{{tab.summary.clicks > 1 ? 'Clics' : 'Clic'}}</span>
-                </div>
-            </div>
-            <div class="kpi-stat-card orange" matTooltip="Onglet dont l'historique est affiché">
-                <div class="kpi-stat-icon orange"><mat-icon class="material-symbols-outlined">tab</mat-icon></div>
-                <div class="kpi-stat-content">
-                    <div class="kpi-stat-value-row">
-                        <span class="kpi-stat-value">{{selectedTab + 1}}</span>
-                        <span *ngIf="history.summary.tabCount > 1" class="kpi-badge">sur {{history.summary.tabCount}}</span>
-                    </div>
-                    <span class="kpi-stat-label">Onglet affiché</span>
-                </div>
-            </div>
-        </div>
-
         <div class="overview-row">
         <!-- Onglets -->
         <section class="tabs-card">
             <div class="section-title">
                 <mat-icon>tab</mat-icon>
                 <span>Onglets</span>
-                <span class="legend"><i class="legend-dot legend-dot--visible"></i>visible</span>
-                <span class="legend"><i class="legend-dot legend-dot--hidden"></i>masqué</span>
-                <span *ngIf="history.summary.tabCount > 1" class="section-hint">Cliquez sur un onglet pour afficher son historique</span>
+                <span class="legend"><i class="legend-dot legend-dot--visible"></i>actif</span>
+                <span class="legend"><i class="legend-dot legend-dot--hidden"></i>inactif</span>
+                <span *ngIf="history.summary.tabCount > 1" class="section-hint section-hint--inline">Cliquez sur un onglet ou sa timeline pour afficher son historique</span>
+                <span class="title-stat" [matTooltip]="'Onglet affiché : ' + (selectedTab + 1) + ' sur ' + history.summary.tabCount">
+                    <strong>{{history.summary.tabCount}}</strong>
+                    <small>{{history.summary.tabCount > 1 ? 'onglets' : 'onglet'}}</small>
+                </span>
             </div>
             <div class="tab-lanes">
                 <div *ngFor="let lane of history.tabs" class="tab-lane" [style.--tab-color]="tabColor(lane.index)"
@@ -87,7 +36,7 @@
                         <span>Onglet {{lane.index + 1}}</span>
                         <span *ngIf="lane.ongoing" class="live-dot" matTooltip="En cours"></span>
                     </button>
-                    <div class="tab-track">
+                    <div class="tab-track" (click)="selectTab(lane)">
                         <span *ngFor="let segment of lane.segments" class="presence-segment"
                               [class.presence-segment--visible]="segment.visible"
                               [style.left.%]="axisPosition(segment.start)"
@@ -98,10 +47,23 @@
                               (click)="goToPage(page)" (keydown.enter)="goToPage(page)"
                               [matTooltip]="(page.start | date: 'HH:mm:ss') + ' · ' + page.name + ' (cliquer pour l\'afficher dans l\'historique)'"></span>
                     </div>
-                    <span class="tab-active" [matTooltip]="lane.estimated ? 'Aucun événement de visibilité : présence estimée' : 'Temps actif sur le temps d\'ouverture de cet onglet'">
-                        <strong>{{lane.estimated ? '≈ ' : ''}}{{formatSpan(lane.activeMs)}}</strong>
-                        <small>sur {{formatSpan(lane.activeMs + lane.backgroundMs)}}</small>
-                    </span>
+                    <button type="button" class="tab-active" [class.is-background]="isBackgroundView(lane)"
+                            (click)="toggleBackgroundView(lane)"
+                            [attr.aria-label]="(isBackgroundView(lane) ? 'Temps en arrière-plan : ' : 'Temps actif : ') + formatSpan(isBackgroundView(lane) ? lane.backgroundMs : lane.activeMs)"
+                            [matTooltip]="isBackgroundView(lane) ? 'Afficher le temps actif de cet onglet' : 'Afficher le temps en arrière-plan de cet onglet'">
+                        <span class="tab-flip">
+                            <span class="tab-face tab-face--active" aria-hidden="true">
+                                <mat-icon class="material-symbols-outlined">visibility</mat-icon>
+                                <strong>{{lane.estimated ? '≈ ' : ''}}{{formatSpan(lane.activeMs)}}</strong>
+                                <small>sur {{formatSpan(lane.activeMs + lane.backgroundMs)}}</small>
+                            </span>
+                            <span class="tab-face tab-face--background" aria-hidden="true">
+                                <mat-icon class="material-symbols-outlined">visibility_off</mat-icon>
+                                <strong>{{lane.estimated ? '≈ ' : ''}}{{formatSpan(lane.backgroundMs)}}</strong>
+                                <small>sur {{formatSpan(lane.activeMs + lane.backgroundMs)}}</small>
+                            </span>
+                        </span>
+                    </button>
                 </div>
                 <div class="tab-axis">
                     <span *ngFor="let tick of axisTicks">{{tick | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}}</span>
@@ -150,7 +112,14 @@
             <div class="section-title">
                 <mat-icon>leaderboard</mat-icon>
                 <span>Pages les plus consultées</span>
-                <span class="section-hint">par temps visible · cliquez une page pour filtrer l'historique</span>
+                <span class="section-hint section-hint--inline">par temps visible · cliquez une page pour filtrer l'historique</span>
+                <span class="title-stat" matTooltip="Vues : nombre d'affichages de pages dans cet onglet (une page revisitée compte à chaque fois). Pages : nombre de pages différentes parmi ces vues.">
+                    <strong>{{tab.summary.distinctPages}}</strong>
+                    <small>{{tab.summary.distinctPages > 1 ? 'pages' : 'page'}}</small>
+                    <span class="title-stat-sep">·</span>
+                    <strong>{{tab.summary.pageViews}}</strong>
+                    <small>{{tab.summary.pageViews > 1 ? 'vues' : 'vue'}}</small>
+                </span>
             </div>
             <ol class="top-list">
                 <li *ngFor="let ranked of topPages; let rank = index" class="top-row" role="button" tabindex="0"
@@ -172,7 +141,7 @@
         <!-- Historique -->
         <section class="history-card" id="history-card">
             <div class="section-title">
-                <mat-icon>tab_recent</mat-icon>
+                <mat-icon>history</mat-icon>
                 <span>Historique de navigation</span>
                 <span class="section-hint" matTooltip="Les pages identiques consultées à la suite sont regroupées en une seule étape (×N)">
                     {{filtersActive ? filteredPages.length + ' sur ' + plural(stepCount, 'étape') : plural(stepCount, 'étape')}}
@@ -191,8 +160,6 @@
                 </button>
                 <button type="button" class="filter-chip" [class.is-active]="onlyParams" [attr.aria-pressed]="onlyParams"
                         (click)="toggleFilter('onlyParams')">Avec paramètres</button>
-                <button type="button" class="filter-chip" [class.is-active]="onlyClicks" [attr.aria-pressed]="onlyClicks"
-                        (click)="toggleFilter('onlyClicks')">Avec clics</button>
                 <button *ngIf="filtersActive" type="button" class="toolbar-btn" (click)="resetFilters()">
                     <mat-icon>filter_alt_off</mat-icon>Réinitialiser
                 </button>
@@ -251,9 +218,6 @@
                             <mat-progress-bar mode="determinate" [value]="activePercentage(page.activeMs, page.durationMs)"></mat-progress-bar>
                             <small>{{activePercentage(page.activeMs, page.durationMs)}} % visible</small>
                         </div>
-                        <span class="page-clicks" [class.is-empty]="!page.clicks" matTooltip="Nombre de clics enregistrés sur cette page">
-                            {{page.clicks ? plural(page.clicks, 'clic') : ''}}
-                        </span>
                         <button mat-icon-button class="open-session-button" (click)="onClickView($event, page.views[0])"
                                 aria-label="Ouvrir la page" matTooltip="Ouvrir le détail (Ctrl pour un nouvel onglet)">
                             <mat-icon>open_in_new</mat-icon>
@@ -266,7 +230,6 @@
                             <span>Heure</span>
                             <span>Paramètres</span>
                             <span>Durée</span>
-                            <span>Clics</span>
                             <span></span>
                         </div>
                         <div *ngFor="let view of page.views" class="page-child">
@@ -278,7 +241,6 @@
                                 <ng-template #noParams><span class="no-params">Aucun paramètre</span></ng-template>
                             </span>
                             <span class="page-duration">{{formatPrecise(view.durationMs)}}</span>
-                            <span class="page-clicks" [class.is-empty]="!view.clicks">{{view.clicks ? plural(view.clicks, 'clic') : '—'}}</span>
                             <button mat-icon-button (click)="onClickView($event, view)" aria-label="Ouvrir la page" matTooltip="Ouvrir">
                                 <mat-icon>open_in_new</mat-icon>
                             </button>
