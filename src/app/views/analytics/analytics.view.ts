@@ -70,7 +70,7 @@ export class AnalyticsView implements OnDestroy {
     loadError = false;
     notFound = false;
 
-    selectedTab: number | null = null;
+    selectedTab = 0;
     axisTicks: number[] = [];
     query = '';
     hideBackground = false;
@@ -107,6 +107,11 @@ export class AnalyticsView implements OnDestroy {
         return this.result?.history ?? null;
     }
 
+    /** Onglet dont on affiche l'historique : toujours un seul, jamais de mélange entre onglets. */
+    get tab(): NavigationTab | null {
+        return this.history?.tabs[this.selectedTab] ?? null;
+    }
+
     get hasData(): boolean {
         return !!this.history && this.history.pages.length > 0;
     }
@@ -117,7 +122,7 @@ export class AnalyticsView implements OnDestroy {
 
     applyFilters(): void {
         const all = this.history?.pages ?? [];
-        const ofTab = this.selectedTab === null ? all : all.filter(page => page.tab === this.selectedTab);
+        const ofTab = all.filter(page => page.tab === this.selectedTab);
         const query = this.query.trim().toLowerCase();
         this.stepCount = ofTab.length;
         this.topPages = rankPages(ofTab, TOP_PAGES_LIMIT);
@@ -191,11 +196,9 @@ export class AnalyticsView implements OnDestroy {
         return sameLocation ? plural(page.views.length - 1, 'rechargement') + ' de la même adresse' : '';
     }
 
-    /** Amène une étape à l'écran (depuis la frise des onglets), en levant les filtres qui la masquent. */
+    /** Amène une étape à l'écran (depuis la frise des onglets) : bascule sur son onglet et lève les filtres qui la masquent. */
     goToPage(page: NavigationPage): void {
-        if (this.selectedTab !== null && this.selectedTab !== page.tab) {
-            this.selectedTab = null;
-        }
+        this.selectedTab = page.tab;
         this.applyFilters();
         if (!this.filteredPages.includes(page)) {
             this.resetFilters();
@@ -226,7 +229,7 @@ export class AnalyticsView implements OnDestroy {
         const user = (this.history?.summary.user || 'utilisateur').replace(/[^\w.-]/g, '_');
         const link = this._document.createElement('a');
         link.href = URL.createObjectURL(new Blob([buildCsv(this.filteredPages)], {type: 'text/csv;charset=utf-8'}));
-        link.download = `parcours-${user}.csv`;
+        link.download = `parcours-${user}-onglet-${this.selectedTab + 1}.csv`;
         link.click();
         URL.revokeObjectURL(link.href);
     }
@@ -260,8 +263,7 @@ export class AnalyticsView implements OnDestroy {
             .subscribe({
                 next: result => {
                     this.result = result;
-                    this.selectedTab = null;
-                    this._expanded.clear();
+                    this.selectedTab = this.originTab(result);
                     this._changedParams.clear();
                     this._tabPages.clear();
                     this.resetFilters();
@@ -340,8 +342,26 @@ export class AnalyticsView implements OnDestroy {
         return pages;
     }
 
+    /** Onglet de l'instance qui a ouvert la page ; à défaut (aucune donnée pour cette instance), le premier. */
+    private originTab(result: NavigationResult): number {
+        const origin = result.history.tabs.find(tab => tab.instanceIds.includes(result.browser.instanceId));
+        return origin?.index ?? 0;
+    }
+
+    isOriginTab(tab: NavigationTab): boolean {
+        return tab.instanceIds.includes(this.result.browser.instanceId);
+    }
+
+    tabTooltip(tab: NavigationTab): string {
+        const views = plural(tab.pageViews, 'page vue', 'pages vues');
+        return this.isOriginTab(tab) ? views + ' · onglet qui a ouvert cette page' : views;
+    }
+
     selectTab(tab: NavigationTab) {
-        this.selectedTab = this.selectedTab === tab.index ? null : tab.index;
+        if (this.selectedTab === tab.index) {
+            return;
+        }
+        this.selectedTab = tab.index;
         this.applyFilters();
     }
 

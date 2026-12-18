@@ -44,8 +44,7 @@ export interface PresenceSegment extends Interval {
     visible: boolean;
 }
 
-export interface NavigationTab {
-    index: number;
+interface TabSpan {
     start: number;
     end: number;
     ongoing: boolean;
@@ -54,9 +53,17 @@ export interface NavigationTab {
     /** Aucun événement de visibilité : la présence de cet onglet est supposée (visible en continu). */
     estimated: boolean;
     segments: PresenceSegment[];
+}
+
+export interface NavigationTab extends TabSpan {
+    index: number;
+    /** Instances (rechargements de l'application) qui se sont succédé dans cet onglet. */
+    instanceIds: string[];
     activeMs: number;
     backgroundMs: number;
     pageViews: number;
+    /** Chiffres clés de cet onglet seul. */
+    summary: NavigationSummary;
 }
 
 export interface NavigationView {
@@ -145,15 +152,11 @@ export function buildNavigationHistory(input: NavigationInput): NavigationHistor
         .sort((first, second) => first.start - second.start);
 
     const lanes = assignLanes(timelines);
-    const tabs = lanes.map((lane, index) => buildTab(index, lane));
     const clicksBySession = countBy(input.events.filter(event => event.type === CLICK_EVENT), event => event.sessionId);
 
-    const pages = lanes
-        .flatMap((lane, index) => buildPages(index, lane, viewsByInstance, clicksBySession, windowEnd))
-        .sort((first, second) => first.start - second.start);
-    for (const tab of tabs) {
-        tab.pageViews = pages.filter(page => page.tab === tab.index).reduce((total, page) => total + page.views.length, 0);
-    }
+    const lanePages = lanes.map((lane, index) => buildPages(index, lane, viewsByInstance, clicksBySession, windowEnd));
+    const tabs = lanes.map((lane, index) => buildTab(index, lane, lanePages[index], lane.flatMap(timeline => viewsByInstance.get(timeline.instance.id) ?? [])));
+    const pages = lanePages.flat().sort((first, second) => first.start - second.start);
 
     return {tabs, pages, summary: buildSummary(tabs, pages, input.views)};
 }
@@ -228,22 +231,27 @@ function assignLanes(timelines: InstanceTimeline[]): InstanceTimeline[][] {
     return lanes;
 }
 
-function buildTab(index: number, lane: InstanceTimeline[]): NavigationTab {
+function buildTab(index: number, lane: InstanceTimeline[], pages: NavigationPage[], views: RawView[]): NavigationTab {
     const segments = lane.flatMap(timeline => timeline.segments);
     const activeMs = sumLength(segments.filter(segment => segment.visible));
     const total = sumLength(segments);
-    return {
-        index,
+    const span: TabSpan = {
         start: lane[0].start,
         end: lane[lane.length - 1].end,
         ongoing: lane[lane.length - 1].ongoing,
         continuesBefore: lane[0].continuesBefore,
         continuesAfter: lane[lane.length - 1].continuesAfter,
         estimated: lane.every(timeline => timeline.estimated),
-        segments,
+        segments
+    };
+    return {
+        ...span,
+        index,
+        instanceIds: lane.map(timeline => timeline.instance.id),
         activeMs,
         backgroundMs: total - activeMs,
-        pageViews: 0
+        pageViews: pages.reduce((count, page) => count + page.views.length, 0),
+        summary: buildSummary([span], pages, views)
     };
 }
 
@@ -306,7 +314,7 @@ function appendView(page: NavigationPage, view: NavigationView, ongoing: boolean
     page.ongoing = ongoing;
 }
 
-function buildSummary(tabs: NavigationTab[], pages: NavigationPage[], views: RawView[]): NavigationSummary {
+function buildSummary(tabs: TabSpan[], pages: NavigationPage[], views: RawView[]): NavigationSummary {
     const segments = tabs.flatMap(tab => tab.segments);
     const openMs = unionLength(segments);
     const activeMs = unionLength(segments.filter(segment => segment.visible));

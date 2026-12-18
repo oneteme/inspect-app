@@ -18,7 +18,7 @@
 }
 
 /* ---------- Layout ---------- */
-.timeline {
+.navigation-history-page {
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -757,20 +757,6 @@
   &.is-empty { color: var(--na-text-soft); opacity: 0.6; }
 }
 
-.tab-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--tab-color);
-  color: #fff;
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
 .open-session-button {
   color: var(--na-text-muted);
 }
@@ -803,7 +789,7 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .timeline { padding: 0.75rem; }
+  .navigation-history-page { padding: 0.75rem; }
 
   .overview-row { flex-direction: column; }
   .user-card { flex: none; }
@@ -811,7 +797,7 @@
   .kpi-stat-card { flex: 1 1 45%; min-width: 150px; }
 
   .page-row { grid-template-columns: 1fr auto; }
-  .page-time, .page-presence, .page-clicks, .tab-badge { display: none; }
+  .page-time, .page-presence, .page-clicks { display: none; }
   .page-children { margin-left: 0; }
   .tab-lane { grid-template-columns: 90px 1fr; }
   .tab-active { display: none; }
