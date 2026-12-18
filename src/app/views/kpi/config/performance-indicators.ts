@@ -1,5 +1,5 @@
 import {UnitConfig} from "@oneteme/jquery-core";
-import {ASYNC_DURATION_UNIT, DURATION_UNIT} from "./common";
+import {ASYNC_DURATION_UNIT, DURATION_UNIT, PERFORMANCE_STATUS_STACKS} from "./common";
 import {ChartItem, ChartSection, IndicatorExtra} from "./types";
 
 const TIME_STATS = [
@@ -24,6 +24,9 @@ const timeGroup = (group: string, unit: UnitConfig, expression: (s?: string) => 
     menu: {
       label: stat.label
     },
+    extra: {
+      stacks: PERFORMANCE_STATUS_STACKS()
+    },
     jquery: {
       value: (s?: string) => stat.value(expression(s)),
       buildAlias: () => prefix ? `${prefix}_${stat.alias}` : stat.alias,
@@ -34,7 +37,7 @@ const timeGroup = (group: string, unit: UnitConfig, expression: (s?: string) => 
   }));
 };
 
-export const PERFORMANCE_INDICATORS = (): ChartSection => ({
+export const PERFORMANCE_INDICATORS = (): ChartSection<IndicatorExtra> => ({
   optional: false,
   items: timeGroup('Durées', DURATION_UNIT, s => s ?? 'elapsed_time', {defaultSelected: true})
 });
