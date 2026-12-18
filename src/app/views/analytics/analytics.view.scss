@@ -12,8 +12,8 @@
   --na-indigo-soft: #ecefff;
   --na-green: var(--inspect-dark-green, #277b00);
   --na-green-soft: #e6f6e2;
-  --na-hidden: #cbd5e1;
-  --na-timeline-visible: #9ddb86;
+  --na-hidden: #c3cddb;
+  --na-timeline-visible: #3bb36b;
   --na-radius: 16px;
   --na-radius-sm: 10px;
 }
@@ -27,7 +27,6 @@
   min-height: calc(100vh - 145px);
 }
 
-.user-card,
 .tabs-card,
 .top-card,
 .history-card {
@@ -36,104 +35,33 @@
   background: var(--na-surface);
 }
 
-/* ---------- Onglets + utilisateur ---------- */
-.overview-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-
-  .tabs-card { flex: 1 1 0; min-width: 0; }
-}
-
-.user-card {
-  display: flex;
-  align-self: flex-start;
-  flex: 0 0 220px;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem 1.1rem;
-  min-width: 0;
-}
-
-.user-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.user-avatar {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--na-blue-soft);
-  color: var(--na-blue);
-
-  mat-icon { width: 20px; height: 20px; font-size: 20px; }
-}
-
-.user-id {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.user-name {
-  overflow: hidden;
-  color: #1e293b;
-  font-size: 13.5px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.user-app {
-  overflow: hidden;
-  color: var(--na-text-soft);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.user-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--na-text-muted);
-    font-size: 12px;
-  }
-
-  mat-icon { flex: none; width: 15px; height: 15px; font-size: 15px; opacity: 0.7; }
-}
-
-.user-status {
+/* ---------- Titre de section : utilisateur, sur la même ligne ---------- */
+.title-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  min-width: 0;
+  margin-left: 0.75rem;
+  color: var(--na-text-muted);
+  font-size: 12px;
+  font-weight: 500;
 
-  &:empty { display: none; }
-  .kpi-badge { padding: 3px 9px; }
+  > mat-icon { flex: none; width: 15px; height: 15px; font-size: 15px; color: var(--na-text-soft); }
+  strong { color: var(--na-text); font-weight: 600; }
+
+  > span:not(.kpi-badge)::before {
+    content: '·';
+    margin-right: 0.45rem;
+    color: var(--na-text-soft);
+  }
 }
 
-/* Badges du bloc utilisateur et "en cours" : variante du .kpi-badge global */
+/* Badges d'état de l'onglet et "en cours" : variante compacte du .kpi-badge global */
 .kpi-badge {
   gap: 4px;
 
-  mat-icon { width: 14px; height: 14px; font-size: 14px; opacity: 0.7; }
-
-  .kpi-badge-flip { transform: scaleX(-1); }
+  .title-meta & { padding: 1px 8px; font-size: 11px; }
 
   &--live {
     background: #f0fdf4;
@@ -208,37 +136,37 @@
 
 /* ---------- Tabs swimlanes ---------- */
 .tab-lanes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.45rem 1.5rem;
 }
 
+/* Les lignes n'ont pas de boîte propre : leurs cellules partagent les colonnes de .tab-lanes, ce qui aligne toutes les timelines */
 .tab-lane {
-  display: grid;
-  grid-template-columns: 110px 1fr 120px;
-  align-items: center;
-  gap: 0.75rem;
-  transition: opacity 0.15s ease;
+  display: contents;
 
-  &.is-dimmed { opacity: 0.45; }
+  > * { transition: opacity 0.15s ease; }
+  &.is-dimmed > * { opacity: 0.45; }
   &.is-selected .tab-label { background: color-mix(in srgb, var(--tab-color) 12%, white); border-color: var(--tab-color); }
 }
 
 .tab-dot {
+  flex: none;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--tab-color);
 }
 
+/* Onglet actif : lueur diffuse qui respire, sans contour net */
 .tab-lane.is-selected .tab-dot {
-  animation: tab-dot-pulse 1.8s ease-out infinite;
+  animation: tab-glow 3s ease-in-out infinite;
 }
 
-@keyframes tab-dot-pulse {
-  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tab-color) 60%, transparent); }
-  70%  { box-shadow: 0 0 0 6px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
+@keyframes tab-glow {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50%      { box-shadow: 0 0 8px 2px color-mix(in srgb, var(--tab-color) 40%, transparent); }
 }
 
 .tab-label {
@@ -264,7 +192,8 @@
   position: relative;
   height: 28px;
   border-radius: 8px;
-  background: #eef2f7;
+  background: #f8fafc;
+  box-shadow: inset 0 0 0 1px #e2e8f0;
   overflow: hidden;
   cursor: pointer;
 }
@@ -331,24 +260,25 @@
   gap: 0.1rem;
   backface-visibility: hidden;
 
-  mat-icon { width: 18px; height: 18px; font-size: 18px; color: var(--na-green); }
+  mat-icon { width: 18px; height: 18px; font-size: 18px; color: var(--na-timeline-visible); }
   small { color: var(--na-text-soft); font-size: 0.7rem; white-space: nowrap; }
 
   &--background {
     transform: rotateX(180deg);
 
-    mat-icon { color: #7c3aed; }
+    mat-icon { color: var(--na-hidden); }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab-flip, .tab-lane.is-selected .tab-dot { transition: none; animation: none; }
+  .tab-flip { transition: none; }
+  .tab-lane.is-selected .tab-dot { animation: none; }
 }
 
 .tab-axis {
+  grid-column: 2;
   display: flex;
   justify-content: space-between;
-  padding: 0 132px 0 122px;
   color: var(--na-text-soft);
   font-size: 0.7rem;
 }
@@ -808,14 +738,9 @@
 @media (max-width: 900px) {
   .navigation-history-page { padding: 0.75rem; }
 
-  .overview-row { flex-direction: column; }
-  .user-card { flex: none; }
-
   .page-row { grid-template-columns: 1fr auto; }
   .page-time, .page-presence { display: none; }
   .page-children { margin-left: 0; }
-  .tab-lane { grid-template-columns: 90px 1fr 100px; }
-  .tab-axis { padding: 0 112px 0 102px; }
   .top-row { grid-template-columns: 24px minmax(0, 1fr) auto; }
   .top-bar, .top-views { display: none; }
 }

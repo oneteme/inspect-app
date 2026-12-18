@@ -12,7 +12,6 @@
 
 <div class="navigation-history-page">
     <ng-container *ngIf="hasData">
-        <div class="overview-row">
         <!-- Onglets -->
         <section class="tabs-card">
             <div class="section-title">
@@ -71,42 +70,6 @@
             </div>
         </section>
 
-        <!-- Utilisateur -->
-        <aside class="user-card">
-            <div class="user-head">
-                <span class="user-avatar"><mat-icon class="material-symbols-outlined">person</mat-icon></span>
-                <div class="user-id">
-                    <span class="user-name" [matTooltip]="history.summary.user || ''">{{history.summary.user || 'Utilisateur inconnu'}}</span>
-                    <span class="user-app">{{result.browser.appName}} · {{result.browser.namespace}}</span>
-                </div>
-            </div>
-            <ul class="user-facts">
-                <li matTooltip="Navigateur et système">
-                    <mat-icon class="material-symbols-outlined">language</mat-icon>
-                    <span>{{result.browser.re || 'Navigateur inconnu'}} · {{result.browser.os || 'OS inconnu'}}</span>
-                </li>
-                <li matTooltip="Étendue de l'onglet sélectionné sur la période">
-                    <mat-icon class="material-symbols-outlined">date_range</mat-icon>
-                    <span>{{tab.summary.start | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}} → {{tab.summary.end | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}}</span>
-                </li>
-            </ul>
-            <div class="user-status">
-                <span *ngIf="tab.summary.ongoing" class="kpi-badge kpi-badge--live"
-                      matTooltip="L'onglet est encore ouvert : l'heure de fin est celle de la dernière activité">
-                    <span class="live-dot"></span>En cours
-                </span>
-                <span *ngIf="tab.summary.continuesAfter && !tab.summary.ongoing" class="kpi-badge"
-                      matTooltip="L'onglet reste ouvert après la fin de la période : l'heure de fin affichée est celle de la période">
-                    <mat-icon class="material-symbols-outlined">keyboard_tab</mat-icon>Poursuivi après
-                </span>
-                <span *ngIf="tab.summary.continuesBefore" class="kpi-badge"
-                      matTooltip="L'onglet était déjà ouvert avant la période : l'heure de début affichée est celle de la période">
-                    <mat-icon class="material-symbols-outlined kpi-badge-flip">keyboard_tab</mat-icon>Commencé avant
-                </span>
-            </div>
-        </aside>
-        </div>
-
         <!-- Pages les plus consultées -->
         <section *ngIf="topPages.length > 0" class="top-card">
             <div class="section-title">
@@ -143,6 +106,27 @@
             <div class="section-title">
                 <mat-icon>history</mat-icon>
                 <span>Historique de navigation</span>
+                <span class="title-meta">
+                    <mat-icon class="material-symbols-outlined">person</mat-icon>
+                    <strong [matTooltip]="history.summary.user || ''">{{history.summary.user || 'Utilisateur inconnu'}}</strong>
+                    <span>{{result.browser.appName}} · {{result.browser.namespace}}</span>
+                    <span>{{result.browser.re || 'Navigateur inconnu'}} · {{result.browser.os || 'OS inconnu'}}</span>
+                    <span matTooltip="Étendue de l'onglet sélectionné sur la période">
+                        {{tab.summary.start | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}} → {{tab.summary.end | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}}
+                    </span>
+                    <span *ngIf="tab.summary.ongoing" class="kpi-badge kpi-badge--live"
+                          matTooltip="L'onglet est encore ouvert : l'heure de fin est celle de la dernière activité">
+                        <span class="live-dot"></span>En cours
+                    </span>
+                    <span *ngIf="tab.summary.continuesAfter && !tab.summary.ongoing" class="kpi-badge"
+                          matTooltip="L'onglet reste ouvert après la fin de la période : l'heure de fin affichée est celle de la période">
+                        Poursuivi après
+                    </span>
+                    <span *ngIf="tab.summary.continuesBefore" class="kpi-badge"
+                          matTooltip="L'onglet était déjà ouvert avant la période : l'heure de début affichée est celle de la période">
+                        Commencé avant
+                    </span>
+                </span>
                 <span class="section-hint" matTooltip="Les pages identiques consultées à la suite sont regroupées en une seule étape (×N)">
                     {{filtersActive ? filteredPages.length + ' sur ' + plural(stepCount, 'étape') : plural(stepCount, 'étape')}}
                 </span>
