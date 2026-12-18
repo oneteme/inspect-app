@@ -412,10 +412,10 @@ export function findPauses(pages: NavigationPage[], minGapMs: number): Map<strin
     const pauses = new Map<string, number>();
     let latestEnd: number | null = null;
     for (const page of pages) {
-        if (latestEnd !== null && page.start - latestEnd >= minGapMs) {
+        if (latestEnd != null && page.start - latestEnd >= minGapMs) {
             pauses.set(page.id, page.start - latestEnd);
         }
-        latestEnd = latestEnd === null ? page.end : Math.max(latestEnd, page.end);
+        latestEnd = latestEnd == null ? page.end : Math.max(latestEnd, page.end);
     }
     return pauses;
 }
