@@ -107,7 +107,7 @@
             <div class="tab-lanes">
                 <div *ngFor="let tab of history.tabs" class="tab-lane" [style.--tab-color]="tabColor(tab.index)"
                      [class.is-selected]="selectedTab === tab.index"
-                     [class.is-dimmed]="selectedTab !== null && selectedTab !== tab.index">
+                     [class.is-dimmed]="selectedTab != null && selectedTab !== tab.index">
                     <button type="button" class="tab-label" (click)="selectTab(tab)" [attr.aria-pressed]="selectedTab === tab.index"
                             [matTooltip]="plural(tab.pageViews, 'page vue', 'pages vues')">
                         <span class="tab-dot"></span>

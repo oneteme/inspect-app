@@ -98,7 +98,8 @@ export class AnalyticsView implements OnDestroy {
         this.$destroy.next();
         this.$destroy.complete();
         this.$cancelRequests.complete();
-        clearTimeout(this._highlightTimer);
+        clearTimeout(this._highlightTimer);
+
         this._pageTitleService.clear();
     }
 
@@ -192,7 +193,7 @@ export class AnalyticsView implements OnDestroy {
 
     /** Amène une étape à l'écran (depuis la frise des onglets), en levant les filtres qui la masquent. */
     goToPage(page: NavigationPage): void {
-        if (this.selectedTab !== null && this.selectedTab !== page.tab) {
+        if (this.selectedTab != null && this.selectedTab !== page.tab) {
             this.selectedTab = null;
         }
         this.applyFilters();
