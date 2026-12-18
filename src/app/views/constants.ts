@@ -229,7 +229,7 @@ export class Constants {
                     const header = params[0]?.axisValueLabel ?? params[0]?.axisValue ?? '';
                     const rawValue = (p: any) => {
                         if (Array.isArray(p.value)) return p.value[1];
-                        return typeof p.value === 'object' && p.value !== null ? p.value.y : p.value;
+                        return typeof p.value === 'object' && p.value != null ? p.value.y : p.value;
                     };
                     const lines = params
                         .filter(p => {

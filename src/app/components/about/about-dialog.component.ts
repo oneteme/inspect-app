@@ -14,7 +14,7 @@ export class AboutDialogComponent {
       const def = TECH_CATALOG[entry.id];
       return def ? { ...def, id: entry.id, version: entry.version } : null;
     })
-    .filter((t): t is NonNullable<typeof t> => t !== null)
+    .filter((t): t is NonNullable<typeof t> => t != null)
     .sort((a, b) => a.order - b.order);
 
   trackByTechId(_: number, tech: { id: string }): string { return tech.id; }
