@@ -34,12 +34,18 @@
                 <div *ngFor="let lane of history.tabs" class="tab-lane" [style.--tab-color]="tabColor(lane.index)"
                      [class.is-selected]="selectedTab === lane.index"
                      [class.is-dimmed]="selectedTab !== lane.index">
-                    <button type="button" class="tab-label" (click)="selectTab(lane)" [attr.aria-pressed]="selectedTab === lane.index"
-                            [matTooltip]="tabTooltip(lane)">
-                        <span class="tab-dot"></span>
-                        <span>Onglet {{lane.index + 1}}</span>
-                        <span *ngIf="lane.ongoing" class="live-dot" matTooltip="En cours"></span>
-                    </button>
+                    <div class="tab-head">
+                        <button type="button" class="tab-label" (click)="selectTab(lane)" [attr.aria-pressed]="selectedTab === lane.index"
+                                [matTooltip]="tabTooltip(lane)">
+                            <span class="tab-dot"></span>
+                            <span>Onglet {{lane.index + 1}}</span>
+                            <span *ngIf="lane.ongoing" class="live-dot" matTooltip="En cours"></span>
+                        </button>
+                        <button type="button" class="tab-details" (click)="openTabDetails(lane, $event)"
+                                matTooltip="Détails Poste" aria-label="Détails du poste">
+                            <mat-icon class="material-symbols-outlined">devices</mat-icon>
+                        </button>
+                    </div>
                     <div class="tab-track" (click)="selectTab(lane)">
                         <span *ngFor="let segment of lane.segments" class="presence-segment"
                               [class.presence-segment--visible]="segment.visible"

@@ -14,6 +14,8 @@ import {combineLatest, finalize, Subject, takeUntil} from "rxjs";
 import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
 import {InstanceNotFoundError, NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
+import {MatDialog} from "@angular/material/dialog";
+import {BrowserConfigModalComponent} from "../../shared/_component/session-info-modal/browser-config-modal.component";
 import {
     buildCsv, changedParamKeys, displayRoute, findPauses, formatPrecise, formatSpan, NavigationHistory, NavigationPage,
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
@@ -48,6 +50,7 @@ export class AnalyticsView implements OnDestroy {
     private readonly _activatedRoute = inject(ActivatedRoute);
     private readonly _router = inject(EnvRouter);
     private readonly _pageTitleService = inject(PageTitleService);
+    private readonly _dialog = inject(MatDialog);
     private readonly _document = inject(DOCUMENT);
     private readonly $destroy = new Subject<void>();
     private readonly $cancelRequests = new Subject<void>();
@@ -363,6 +366,22 @@ export class AnalyticsView implements OnDestroy {
         }
         this.selectedTab = tab.index;
         this.applyFilters();
+    }
+
+    /** Ouvre les détails du poste à partir de la dernière instance de l'onglet ; os et résolution sont ceux du navigateur. */
+    openTabDetails(tab: NavigationTab, event: Event) {
+        event.stopPropagation();
+        const browser = this.result?.browser;
+        const instanceId = tab.instanceIds[tab.instanceIds.length - 1];
+        if (!browser || !instanceId) {
+            return;
+        }
+        this._dialog.open(BrowserConfigModalComponent, {
+            width: '580px',
+            maxWidth: '94vw',
+            maxHeight: '90vh',
+            data: {instanceId, os: browser.os, re: browser.re}
+        });
     }
 
     isBackgroundView(tab: NavigationTab): boolean {
