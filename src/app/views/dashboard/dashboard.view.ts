@@ -498,10 +498,11 @@ export class DashboardView implements OnInit, OnDestroy {
 
   navigateOnRestartClick(event: MouseEvent, minStart: number, server: string) {
     this._router.navigateOnClick(event, ['/instances'], {
-      queryParams: { namespace: this.params.namespace,
+      queryParams: {
+        namespace: this.params.namespace,
         start: new Date(minStart).toISOString(),
         end: new Date().toISOString(),
-        server }
+        apps: server }
     });
   }
 }
