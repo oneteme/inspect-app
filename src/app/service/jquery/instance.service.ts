@@ -8,8 +8,7 @@ import {firstOrThrow, msToSeconds, parseJsonField} from "./request-detail";
 const INSTANCE_DETAIL_COLUMNS = 'id,type,start,end,app_name:name,version,address,os,re,user,collector,branch,hash,namespace,environement:env,resource,configuration,additionalProperties';
 
 /** Colonnes de base de la liste des instances. */
-const SUPERVISION_INSTANCE_LIST_COLUMNS = 'id,app_name:appName,type,start,end,version,branch,hash,collector,additionalProperties';
-
+const SUPERVISION_INSTANCE_LIST_COLUMNS = 'id,app_name:appName,type,start,end,version,branch,hash,os,re,user,version,environement:env,collector,additionalProperties';
 /** Colonnes lazy de la liste : clé de table vers expression jquery. */
 const LAZY_SUPERVISION_INSTANCE_COLUMNS: Record<string, string> = {
   address: 'address',
@@ -33,6 +32,7 @@ export interface SupervisionInstancePeriod {
   appName?: string;
   type?: string;
   user?: string;
+  env?: string;
 }
 
 @Injectable({providedIn: 'root'})
@@ -56,7 +56,14 @@ export class InstanceService {
             instant: row.start,
             resource: parseJsonField(row.resource),
             configuration: parseJsonField(row.configuration),
-            additionalProperties: parseJsonField(row.additionalProperties)
+            additionalProperties: parseJsonField(row.additionalProperties),
+            env: row.env,
+            branch: row.branch,
+            hash: row.hash,
+            re: row.re,
+            os: row.os,
+            user: row.user,
+            version: row.version
           };
         })
     );
