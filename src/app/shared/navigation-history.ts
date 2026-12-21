@@ -3,7 +3,6 @@ export const TAB_VISIBLE_EVENT = 'Tab-focus';
 export const TAB_HIDDEN_EVENT = 'Tab-blur';
 export const NAVIGATION_EVENT_TYPES = [TAB_VISIBLE_EVENT, TAB_HIDDEN_EVENT] as const;
 
-const STARTUP_VIEW_NAME = '<startup>';
 /** Écart toléré entre la fin d'un onglet et le début du suivant pour les considérer comme le même onglet (rechargement). */
 const SAME_TAB_TOLERANCE_MS = 2000;
 /** Au-delà de ce délai sans signe de vie, une instance sans fin n'est plus considérée en cours. */
@@ -15,6 +14,9 @@ export interface RawInstance {
     id: string;
     start: number;
     end?: number | null;
+    user?: string | null;
+    os?: string | null;
+    re?: string | null;
 }
 
 export interface RawView {
@@ -254,7 +256,6 @@ function buildPages(tabIndex: number, lane: InstanceTimeline[], viewsByInstance:
     const pages: NavigationPage[] = [];
     for (const timeline of lane) {
         const views = (viewsByInstance.get(timeline.instance.id) ?? [])
-            .filter(view => view.name !== STARTUP_VIEW_NAME)
             .sort((first, second) => first.start - second.start);
         const visibleSegments = timeline.segments.filter(segment => segment.visible);
 

@@ -13,7 +13,7 @@ import {PageTitleService} from '../../service/page-title.service';
 import {combineLatest, finalize, Subject, takeUntil} from "rxjs";
 import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
-import {InstanceNotFoundError, NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
+import {NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
 import {MatDialog} from "@angular/material/dialog";
 import {BrowserConfigModalComponent} from "../../shared/_component/session-info-modal/browser-config-modal.component";
 import {
@@ -66,7 +66,7 @@ export class AnalyticsView implements OnDestroy {
     readonly plural = plural;
     readonly displayRoute = displayRoute;
 
-    params: Partial<{namespace: string, instanceId: string, start: Date, end: Date}> = {};
+    params: Partial<{address: string, appName: string, namespace: string, instanceId: string, start: Date, end: Date}> = {};
     result: NavigationResult | null = null;
     loading = false;
     periodError = false;
@@ -258,7 +258,7 @@ export class AnalyticsView implements OnDestroy {
         this.loadError = false;
         this.notFound = false;
 
-        this._navigationService.load(this.params.instanceId, this.params.namespace, this.params.start, this.params.end)
+        this._navigationService.load(this.params.address, this.params.appName, this.params.namespace, this.params.start, this.params.end, this.params.instanceId)
             .pipe(takeUntil(this.$cancelRequests), takeUntil(this.$destroy), finalize(() => {
                 this.loading = false;
             }))
@@ -272,9 +272,8 @@ export class AnalyticsView implements OnDestroy {
                     this.resetFilters();
                     this.axisTicks = this.buildAxisTicks();
                 },
-                error: (error: unknown) => {
-                    this.notFound = error instanceof InstanceNotFoundError;
-                    this.loadError = !this.notFound;
+                error: () => {
+                    this.loadError = true;
                     this.result = null;
                     this.applyFilters();
                 }
@@ -347,12 +346,18 @@ export class AnalyticsView implements OnDestroy {
 
     /** Onglet de l'instance qui a ouvert la page ; à défaut (aucune donnée pour cette instance), le premier. */
     private originTab(result: NavigationResult): number {
-        const origin = result.history.tabs.find(tab => tab.instanceIds.includes(result.browser.instanceId));
+        const origin = result.originInstanceId ? result.history.tabs.find(tab => tab.instanceIds.includes(result.originInstanceId)) : undefined;
         return origin?.index ?? 0;
     }
 
     isOriginTab(tab: NavigationTab): boolean {
-        return tab.instanceIds.includes(this.result.browser.instanceId);
+        const originInstanceId = this.result?.originInstanceId;
+        return !!originInstanceId && tab.instanceIds.includes(originInstanceId);
+    }
+
+    /** Plusieurs utilisateurs sur une même adresse : rare, signalé par un bandeau. */
+    get multipleUsers(): string[] {
+        return this.result?.users ?? [];
     }
 
     tabTooltip(tab: NavigationTab): string {
@@ -419,7 +424,9 @@ export class AnalyticsView implements OnDestroy {
         ]).pipe(
             takeUntil(this.$destroy)
         ).subscribe(([params, queryParams]) => {
-            this.params.instanceId = params.id;
+            this.params.address = params.address;
+            this.params.instanceId = queryParams.instance;
+            this.params.appName = queryParams.app;
             this._pageTitleService.set({
                 icon: 'tab_recent',
                 iconOutlined: true,
@@ -446,6 +453,15 @@ export class AnalyticsView implements OnDestroy {
                 });
                 return;
             }
+            if (!this.params.appName) {
+                this.$cancelRequests.next();
+                this.loading = false;
+                this.notFound = true;
+                this.result = null;
+                this.applyFilters();
+                return;
+            }
+            this.notFound = false;
             this.params.start = start;
             this.params.end = end;
             this.filterForm.patchValue({range: {start, end: toDisplayedPeriodEnd(end)}}, {emitEvent: false});

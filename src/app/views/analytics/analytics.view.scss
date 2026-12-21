@@ -69,6 +69,22 @@
   }
 }
 
+/* Bandeau d'information : plusieurs utilisateurs détectés sur une même adresse */
+.users-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #fde68a;
+  border-radius: var(--na-radius-sm, 8px);
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13px;
+
+  > mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; color: #d97706; }
+  strong { font-weight: 600; }
+}
+
 /* ---------- Section cards ---------- */
 .tabs-card,
 .top-card,

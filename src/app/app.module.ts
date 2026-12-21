@@ -182,7 +182,7 @@ const routes: Route[] = [
         ]
       },
       {
-        path: 'web/history/:id',
+        path: 'web/history/:address',
         component: AnalyticsView,
         title: 'Historique de navigation'
       },

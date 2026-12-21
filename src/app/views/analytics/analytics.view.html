@@ -11,6 +11,10 @@
 </page-panel>
 
 <div class="navigation-history-page">
+    <div class="users-banner" *ngIf="multipleUsers.length > 1" role="alert">
+        <mat-icon>group</mat-icon>
+        <span>Plusieurs utilisateurs ont été détectés sur cette adresse : <strong>{{multipleUsers.join(', ')}}</strong>. Le parcours peut mélanger leurs navigations.</span>
+    </div>
     <ng-container *ngIf="hasData">
         <!-- Onglets -->
         <section class="tabs-card">
@@ -103,7 +107,7 @@
                         <span class="top-name">{{ranked.name}}</span>
                         <span class="top-route">{{displayRoute(ranked.route)}}</span>
                     </div>
-                    <div class="top-bar" [matTooltip]="'Visible ' + formatSpan(ranked.activeMs) + ' sur ' + formatSpan(ranked.durationMs) + ' d\'ouverture'">
+                    <div class="top-bar" [matTooltip]="'Actif ' + formatSpan(ranked.activeMs) + ' sur ' + formatSpan(ranked.durationMs) + ' d\'ouverture'">
                         <span [style.width.%]="topPageShare(ranked, topPages[0])"></span>
                     </div>
                     <span class="top-value">{{formatSpan(ranked.activeMs)}}</span>
@@ -207,7 +211,7 @@
                                 </ng-container>
                             </span>
                         </div>
-                        <div class="page-presence" [matTooltip]="'Visible ' + formatPrecise(page.activeMs) + ' sur ' + formatPrecise(page.durationMs) + ' (' + activePercentage(page.activeMs, page.durationMs) + ' %)'">
+                        <div class="page-presence" [matTooltip]="'Actif ' + formatPrecise(page.activeMs) + ' sur ' + formatPrecise(page.durationMs) + ' (' + activePercentage(page.activeMs, page.durationMs) + ' %)'">
                             <span class="page-duration">{{formatPrecise(page.durationMs)}}</span>
                             <mat-progress-bar mode="determinate" [value]="activePercentage(page.activeMs, page.durationMs)"></mat-progress-bar>
                             <small>{{activePercentage(page.activeMs, page.durationMs)}} % visible</small>
@@ -268,8 +272,8 @@
                      title="La période du parcours est invalide"
                      subtitle="Choisissez une période valide dans les filtres ci-dessus."></app-empty-state>
     <app-empty-state *ngIf="notFound" height="calc(100vh - 220px)" icon="search_off"
-                     title="Instance introuvable"
-                     subtitle="Cette instance n'existe pas dans l'environnement sélectionné."></app-empty-state>
+                     title="Application introuvable"
+                     subtitle="Le paramètre de l'application est absent de l'URL. Ouvrez l'historique depuis le détail d'une session."></app-empty-state>
     <app-empty-state *ngIf="loadError && !periodError" height="calc(100vh - 220px)" icon="error"
                      title="Impossible de charger le parcours"
                      subtitle="Vérifiez la connexion au serveur puis réessayez."></app-empty-state>
