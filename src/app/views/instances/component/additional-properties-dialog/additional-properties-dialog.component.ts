@@ -43,11 +43,14 @@ export class AdditionalPropertiesDialogComponent {
   selectedIndex = 0;
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: {
-    version: string,
     additionalProperties: Record<string, unknown>,
+    detailsInstance: Record<string, unknown>,
     resource$?: Observable<Record<string, unknown> | null>
   }) {
-    this.environmentRows = toRows(data.additionalProperties);
+    this.environmentRows = toRows({
+      ...data.additionalProperties,
+      ...data.detailsInstance
+    });
     this.tabs = [sectionTab('environment', 'Environnement', 'computer')];
     this.configuration$ = null;
     if (data.resource$) {

@@ -75,7 +75,15 @@ export class InstancesTableComponent {
     this._dialog.open(AdditionalPropertiesDialogComponent, {
       ariaLabel: 'Environnement',
       data: {
-        version: row.version,
+        detailsInstance: {
+          'app.env': row.env,
+          'app.branch': row.branch,
+          'app.commit': row.hash,
+          'runtime.version': row.re,
+          'server.os': row.os,
+          'server.user': row.user,
+          'version': row.version
+        },
         additionalProperties: row.additionalProperties,
         resource$: this._instanceService.getInstanceResource(row.id)
       }

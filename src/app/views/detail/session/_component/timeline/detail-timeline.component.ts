@@ -52,9 +52,9 @@ export class DetailTimelineComponent implements OnChanges {
     timelineConfig: TimelineProvider;
 
     private readonly LEVEL_ICONS: {[k: string]: {icon: string, color: string}} = {
-        warn:  {icon: 'error',  color: EVENT_LOG.WARN.color},
-        error: {icon: 'cancel', color: EVENT_LOG.ERROR.color},
-        info:  {icon: 'info',   color: EVENT_LOG.INFO.color}
+        warn:  {icon: 'error',  color: EVENT_LOG.WARN.iconColor},
+        error: {icon: 'cancel', color: EVENT_LOG.ERROR.iconColor},
+        info:  {icon: 'info',   color: EVENT_LOG.INFO.iconColor}
     };
 
     ngOnChanges(changes: SimpleChanges): void {
@@ -316,7 +316,7 @@ export class DetailTimelineComponent implements OnChanges {
         icon.style.fontVariationSettings = "'FILL' 1, 'wght' 600";
         icon.style.fontSize = '20px';
         icon.style.lineHeight = '1';
-        icon.style.color = conf?.color ?? EVENT_LOG.INFO.color;
+        icon.style.color = conf?.color ?? EVENT_LOG.INFO.iconColor;
 
         return icon;
     }
@@ -331,7 +331,7 @@ export class DetailTimelineComponent implements OnChanges {
         icon.style.fontVariationSettings = "'FILL' 1, 'wght' 600";
         icon.style.fontSize = '20px';
         icon.style.lineHeight = '1';
-        icon.style.color = conf?.color ?? EVENT_LOG.ERROR.color;
+        icon.style.color = conf?.color ?? EVENT_LOG.ERROR.iconColor;
         return icon;
     }
 }
