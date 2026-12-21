@@ -50,9 +50,7 @@ chart {
   }
 }
 
-// Chronologie : bouton fixé en bas à gauche avec le libellé à la verticale ; le panneau s'étire vers la droite le long du bas.
 $dock-toggle-w: 36px;
-// Hauteur du bouton au-dessus du bas de l'écran ; le panneau, lui, touche le bas.
 $dock-toggle-lift: 12px;
 
 .timeline-dock {
@@ -63,7 +61,6 @@ $dock-toggle-lift: 12px;
   pointer-events: none;
 }
 
-// Le bouton est posé par-dessus le panneau : une fois ouvert, il se fond dedans sans changer de place.
 .timeline-dock-toggle {
   position: absolute;
   left: 0;
@@ -110,7 +107,6 @@ $dock-toggle-lift: 12px;
   background: transparent;
 }
 
-// L'icône suit le sens de lecture du libellé (de bas en haut).
 .dock-icon {
   transform: rotate(-90deg);
 }
@@ -122,7 +118,6 @@ $dock-toggle-lift: 12px;
   line-height: 1;
 }
 
-// Panneau sans bord : il part du bord gauche de la page, sur toute la largeur, collé au bas de l'écran.
 .timeline-dock-panel {
   width: 0;
   overflow: hidden;
@@ -140,13 +135,11 @@ $dock-toggle-lift: 12px;
   transition-delay: 0s;
 }
 
-// Largeur fixe : le graphique garde sa taille pendant l'animation d'ouverture.
 .timeline-dock-inner {
   width: 100vw;
   min-height: 0;
 }
 
-// La marge gauche laisse la place au bouton, qui se trouve dans le panneau.
 .timeline-dock-content {
   padding: 10px 16px 10px ($dock-toggle-w + 8px);
 }
@@ -155,7 +148,6 @@ $dock-toggle-lift: 12px;
   transform: rotate(180deg);
 }
 
-// Badges de ressources (cœurs, mémoire, disque).
 .chart-meta {
   display: flex;
   align-items: center;
