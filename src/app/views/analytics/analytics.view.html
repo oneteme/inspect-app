@@ -122,8 +122,19 @@
                 <mat-icon>history</mat-icon>
                 <span>Historique de navigation</span>
                 <span class="title-meta">
-                    <mat-icon class="material-symbols-outlined">person</mat-icon>
-                    <strong [matTooltip]="history.summary.user || ''">{{history.summary.user || 'Utilisateur inconnu'}}</strong>
+                    <button *ngIf="history.summary.user; else unknownUser" class="title-copy" type="button"
+                            [class.title-copy--done]="userCopied"
+                            [matTooltip]="userCopied ? 'Copié' : 'Copier l\'utilisateur'"
+                            (click)="copyUser(history.summary.user)">
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--user">person</mat-icon>
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--hover">content_copy</mat-icon>
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--done">check</mat-icon>
+                        <strong>{{history.summary.user}}</strong>
+                    </button>
+                    <ng-template #unknownUser>
+                        <mat-icon class="material-symbols-outlined">person</mat-icon>
+                        <strong>Utilisateur inconnu</strong>
+                    </ng-template>
                     <span>{{result.browser.appName}}</span>
                     <span matTooltip="Étendue de l'onglet sélectionné sur la période">
                         {{tab.summary.start | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}} → {{tab.summary.end | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}}
@@ -136,10 +147,11 @@
                           matTooltip="L'onglet reste ouvert après la fin de la période : l'heure de fin affichée est celle de la période">
                         Poursuivi après
                     </span>
-                    <span *ngIf="tab.summary.continuesBefore" class="kpi-badge"
-                          matTooltip="L'onglet était déjà ouvert avant la période : l'heure de début affichée est celle de la période">
+                    <button *ngIf="tab.summary.continuesBefore" type="button" class="kpi-badge period-action"
+                            matTooltip="L'onglet était déjà ouvert avant la période. Cliquer pour élargir la période au début de la navigation"
+                            (click)="widenToTabStart($event, tab)">
                         Commencé avant
-                    </span>
+                    </button>
                 </span>
                 <span class="section-hint" matTooltip="Les pages identiques consultées à la suite sont regroupées en une seule étape (×N)">
                     {{filtersActive ? filteredPages.length + ' sur ' + plural(stepCount, 'étape') : plural(stepCount, 'étape')}}
@@ -177,12 +189,12 @@
             </div>
 
             <div class="page-list">
-                <ng-container *ngFor="let page of filteredPages; let i = index">
-                    <div *ngIf="pauseBefore(page) as pause" class="pause-separator">
+                <ng-container *ngFor="let page of displayedPages; let i = index">
+                    <div *ngIf="pauseAbove(page) as pause" class="pause-separator">
                         <mat-icon class="material-symbols-outlined">pause_circle</mat-icon>
                         <span>Aucune navigation pendant {{formatMs(pause)}}</span>
                     </div>
-                    <div *ngIf="startsNewDay(filteredPages, i)" class="day-separator">
+                    <div *ngIf="startsNewDay(displayedPages, i)" class="day-separator">
                         <mat-icon class="material-symbols-outlined">calendar_today</mat-icon>
                         <span class="day-label">{{formatDay(page.start)}}</span>
                     </div>

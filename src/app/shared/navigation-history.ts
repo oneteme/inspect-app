@@ -1,15 +1,11 @@
-/** Événements de visibilité et d'interaction émis par le collecteur navigateur. */
 export const TAB_VISIBLE_EVENT = 'Tab-focus';
 export const TAB_HIDDEN_EVENT = 'Tab-blur';
 export const NAVIGATION_EVENT_TYPES = [TAB_VISIBLE_EVENT, TAB_HIDDEN_EVENT] as const;
 
-/** Écart toléré entre la fin d'un onglet et le début du suivant pour les considérer comme le même onglet (rechargement). */
 const SAME_TAB_TOLERANCE_MS = 2000;
-/** Au-delà de ce délai sans signe de vie, une instance sans fin n'est plus considérée en cours. */
 const ONGOING_THRESHOLD_MS = 5 * 60 * 1000;
 const HOST_PREFIX = /^https?:\/\/[^/]+/;
 
-/** Données brutes (jquery) : tous les instants sont en millisecondes. */
 export interface RawInstance {
     id: string;
     start: number;
@@ -51,19 +47,17 @@ interface TabSpan {
     ongoing: boolean;
     continuesBefore: boolean;
     continuesAfter: boolean;
-    /** Aucun événement de visibilité : la présence de cet onglet est supposée (visible en continu). */
     estimated: boolean;
     segments: PresenceSegment[];
 }
 
 export interface NavigationTab extends TabSpan {
     index: number;
-    /** Instances (rechargements de l'application) qui se sont succédé dans cet onglet. */
+    originStart: number;
     instanceIds: string[];
     activeMs: number;
     backgroundMs: number;
     pageViews: number;
-    /** Chiffres clés de cet onglet seul. */
     summary: NavigationSummary;
 }
 
@@ -77,7 +71,6 @@ export interface NavigationView {
     activeMs: number;
 }
 
-/** Pages consécutives d'un même onglet sur la même route (seuls les paramètres changent). */
 export interface NavigationPage {
     id: string;
     tab: number;
@@ -96,17 +89,11 @@ export interface NavigationSummary {
     user: string | null;
     start: number;
     end: number;
-    /** La visite était déjà en cours avant le début de la période. */
     continuesBefore: boolean;
-    /** La visite se poursuit après la fin de la période (ou est encore en cours) : `end` n'est alors que la borne de la période. */
     continuesAfter: boolean;
-    /** Au moins un onglet est encore ouvert à l'instant présent. */
     ongoing: boolean;
-    /** Durée pendant laquelle l'application était ouverte dans au moins un onglet. */
     openMs: number;
-    /** Durée pendant laquelle l'application était visible dans au moins un onglet. */
     activeMs: number;
-    /** Application ouverte mais jamais visible. */
     backgroundMs: number;
     pageViews: number;
     distinctPages: number;
@@ -184,10 +171,6 @@ function buildInstanceTimeline(instance: RawInstance, views: RawView[], events: 
     };
 }
 
-/**
- * Découpe la vie d'un onglet en segments visible / masqué.
- * L'état initial se déduit du premier événement : un onglet qui se masque en premier était visible, et inversement.
- */
 function buildSegments(start: number, end: number, toggles: RawEvent[]): PresenceSegment[] {
     const segments: PresenceSegment[] = [];
     let visible = toggles.length === 0 || toggles[0].type === TAB_HIDDEN_EVENT;
@@ -208,7 +191,6 @@ function buildSegments(start: number, end: number, toggles: RawEvent[]): Presenc
     return segments;
 }
 
-/** Répartit les instances sur des onglets : une instance qui démarre quand une autre est terminée réutilise son onglet. */
 function assignLanes(timelines: InstanceTimeline[]): InstanceTimeline[][] {
     const lanes: InstanceTimeline[][] = [];
     for (const timeline of timelines) {
@@ -244,6 +226,7 @@ function buildTab(index: number, lane: InstanceTimeline[], pages: NavigationPage
     return {
         ...span,
         index,
+        originStart: lane[0].instance.start,
         instanceIds: lane.map(timeline => timeline.instance.id),
         activeMs,
         backgroundMs: total - activeMs,
@@ -336,7 +319,6 @@ export interface RankedPage {
     durationMs: number;
 }
 
-/** Classe les routes par temps visible, puis par nombre de vues ; le titre retenu est celui de la vue la plus récente. */
 export function rankPages(pages: NavigationPage[], limit: number): RankedPage[] {
     const ranking = new Map<string, RankedPage>();
     for (const page of [...pages].sort((first, second) => first.start - second.start)) {
@@ -352,7 +334,6 @@ export function rankPages(pages: NavigationPage[], limit: number): RankedPage[] 
         .slice(0, limit);
 }
 
-/** Route sans paramètres de requête : deux pages qui ne diffèrent que par leurs filtres sont regroupées. */
 function toRoute(location: string | null | undefined): string {
     let route = (location ?? '').split('?')[0];
     while (route.endsWith('/')) {
@@ -361,7 +342,6 @@ function toRoute(location: string | null | undefined): string {
     return route;
 }
 
-/** Route lisible : ni l'hôte ni la query string (souvent des filtres très longs). */
 export function displayRoute(location: string | null | undefined): string {
     return (location ?? '').replace(HOST_PREFIX, '').split('?')[0];
 }
@@ -371,7 +351,6 @@ export interface QueryParam {
     value: string;
 }
 
-/** Paramètres d'URL décodés : seule la query string distingue les vues d'une même route. */
 export function parseQueryParams(location: string | null | undefined): QueryParam[] {
     return queryString(location).split('&').filter(Boolean).map(entry => {
         const separator = entry.indexOf('=');
@@ -393,7 +372,6 @@ function safeDecode(value: string): string {
     }
 }
 
-/** Clés de paramètres dont la valeur (ou la présence) change d'une vue à l'autre. */
 export function changedParamKeys(views: Pick<NavigationView, 'location'>[]): Set<string> {
     const valuesByView = views.map(view => new Map(parseQueryParams(view.location).map(param => [param.key, param.value])));
     const keys = new Set(valuesByView.flatMap(values => [...values.keys()]));
@@ -407,20 +385,20 @@ export function changedParamKeys(views: Pick<NavigationView, 'location'>[]): Set
     return changed;
 }
 
-/** Pour chaque étape précédée d'au moins `minGapMs` sans aucune navigation, la durée de ce silence. */
 export function findPauses(pages: NavigationPage[], minGapMs: number): Map<string, number> {
     const pauses = new Map<string, number>();
-    let latestEnd: number | null = null;
+    let latest: NavigationPage | null = null;
     for (const page of pages) {
-        if (latestEnd != null && page.start - latestEnd >= minGapMs) {
-            pauses.set(page.id, page.start - latestEnd);
+        if (latest && page.start - latest.end >= minGapMs) {
+            pauses.set(latest.id, page.start - latest.end);
         }
-        latestEnd = latestEnd == null ? page.end : Math.max(latestEnd, page.end);
+        if (!latest || page.end > latest.end) {
+            latest = page;
+        }
     }
     return pauses;
 }
 
-/** CSV (séparateur « ; », BOM pour Excel) : une ligne par vue. */
 export function buildCsv(pages: NavigationPage[]): string {
     const quote = (value: string | number) => `"${String(value).split('"').join('""')}"`;
     const rows: (string | number)[][] = [['Début', 'Onglet', 'Page', 'Route', 'Paramètres', 'Durée (ms)', 'Visible (ms)']];
@@ -476,8 +454,6 @@ function countBy<T>(items: T[], key: (item: T) => string): Map<string, number> {
     return counts;
 }
 
-/** Accord en nombre : « 0 page », « 1 page », « 2 pages ». */
 export function plural(count: number, singular: string, pluralForm = singular + 's'): string {
     return `${count} ${count > 1 ? pluralForm : singular}`;
 }
-

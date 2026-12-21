@@ -194,7 +194,9 @@ export const SCHEDULE_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
 /** Parcours Client (`view`) : pas de traitement asynchrone, la colonne et son filtre sont retirés de MAIN_SESSION_TABLE_CONFIG. */
 export const VIEW_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   ...MAIN_SESSION_TABLE_CONFIG,
-  columns: MAIN_SESSION_TABLE_CONFIG.columns.filter(column => column.key !== 'asyncDuration'),
+  columns: MAIN_SESSION_TABLE_CONFIG.columns
+    .filter(column => column.key !== 'asyncDuration')
+    .map(column => column.key === 'duration' ? { ...column, header: 'Durée' } : column),
   slices: MAIN_SESSION_TABLE_CONFIG.slices.filter(slice => slice.columnKey !== 'asyncDuration')
 };
 
