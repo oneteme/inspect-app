@@ -86,6 +86,7 @@
   font-weight: 700;
 
   > mat-icon { width: 20px; height: 20px; color: var(--na-blue); font-size: 20px; }
+  > .tabs-icon { flex: none; width: 20px; height: 20px; color: var(--na-blue); }
 }
 
 .section-hint {
@@ -113,26 +114,6 @@
 }
 
 .title-stat-sep { color: var(--na-text-soft); font-weight: 500; }
-
-.legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--na-text-muted);
-  font-size: 0.75rem;
-  font-weight: 500;
-
-  &:first-of-type { margin-left: 0.75rem; }
-}
-
-.legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--na-hidden);
-
-  &--visible { background: var(--na-timeline-visible); }
-}
 
 /* ---------- Tabs swimlanes ---------- */
 .tab-lanes {

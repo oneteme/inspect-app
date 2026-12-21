@@ -15,10 +15,15 @@
         <!-- Onglets -->
         <section class="tabs-card">
             <div class="section-title">
-                <mat-icon>tab</mat-icon>
+                <svg xmlns="http://www.w3.org/2000/svg" class="tabs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <g transform="matrix(-1 0 0 1 24 0)">
+                        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                        <path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/>
+                        <path d="M6.36 5a2 2 0 0 1 1.962 1.608l.356 1.784a2 2 0 0 0 1.962 1.608h8.36a2 2 0 0 1 2 2"/>
+                        <path d="M12.36 5a2 2 0 0 1 1.962 1.608l.356 1.784a2 2 0 0 0 1.962 1.608"/>
+                    </g>
+                </svg>
                 <span>Onglets</span>
-                <span class="legend"><i class="legend-dot legend-dot--visible"></i>actif</span>
-                <span class="legend"><i class="legend-dot legend-dot--hidden"></i>inactif</span>
                 <span *ngIf="history.summary.tabCount > 1" class="section-hint section-hint--inline">Cliquez sur un onglet ou sa timeline pour afficher son historique</span>
                 <span class="title-stat" [matTooltip]="'Onglet affiché : ' + (selectedTab + 1) + ' sur ' + history.summary.tabCount">
                     <strong>{{history.summary.tabCount}}</strong>
@@ -40,7 +45,7 @@
                               [class.presence-segment--visible]="segment.visible"
                               [style.left.%]="axisPosition(segment.start)"
                               [style.width.%]="segmentWidth(segment)"
-                              [matTooltip]="(segment.visible ? 'Visible' : 'Masqué') + ' · ' + (segment.start | date: 'HH:mm:ss') + ' → ' + (segment.end | date: 'HH:mm:ss') + ' · ' + formatSpan(segment.end - segment.start)"></span>
+                              [matTooltip]="(segment.visible ? 'Actif' : 'Inactif') + ' · ' + (segment.start | date: 'HH:mm:ss') + ' → ' + (segment.end | date: 'HH:mm:ss') + ' · ' + formatSpan(segment.end - segment.start)"></span>
                         <span *ngFor="let page of tabPages(lane)" class="page-marker" role="button" tabindex="0"
                               [style.left.%]="axisPosition(page.start)"
                               (click)="goToPage(page)" (keydown.enter)="goToPage(page)"
