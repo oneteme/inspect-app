@@ -85,6 +85,8 @@ export class AnalyticsView implements OnDestroy {
     stepCount = 0;
     /** Classement des routes les plus consultées, limité à l'onglet sélectionné le cas échéant. */
     topPages: RankedPage[] = [];
+    /** Route (sans paramètres) choisie dans le classement ; null si aucun filtre de route. */
+    routeFilter: string | null = null;
 
     private _highlightTimer: ReturnType<typeof setTimeout>;
     private _pauses = new Map<string, number>();
@@ -121,7 +123,7 @@ export class AnalyticsView implements OnDestroy {
     }
 
     get filtersActive(): boolean {
-        return !!this.query.trim() || this.hideBackground || this.onlyParams;
+        return !!this.query.trim() || this.hideBackground || this.onlyParams || this.routeFilter !== null;
     }
 
     applyFilters(): void {
@@ -131,6 +133,7 @@ export class AnalyticsView implements OnDestroy {
         this.stepCount = ofTab.length;
         this.topPages = rankPages(ofTab, TOP_PAGES_LIMIT);
         this.filteredPages = ofTab.filter(page =>
+            (this.routeFilter === null || page.route === this.routeFilter) &&
             (!query || page.name.toLowerCase().includes(query) || page.views.some(view => view.location.toLowerCase().includes(query))) &&
             (!this.hideBackground || !this.isMostlyBackground(page)) &&
             (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)));
@@ -151,6 +154,7 @@ export class AnalyticsView implements OnDestroy {
         this.query = '';
         this.hideBackground = false;
         this.onlyParams = false;
+        this.routeFilter = null;
         this.applyFilters();
     }
 
@@ -213,17 +217,17 @@ export class AnalyticsView implements OnDestroy {
         this.scrollTo('page-' + page.id, 'center');
     }
 
-    /** Un clic sur une route du classement filtre l'historique sur cette route. */
+    /** Un clic sur une route du classement filtre l'historique sur cette route ; un second clic retire le filtre. */
     filterByRoute(ranked: RankedPage): void {
-        this.query = this.isRouteFiltered(ranked) ? '' : this.displayRoute(ranked.route);
+        this.routeFilter = this.isRouteFiltered(ranked) ? null : ranked.route;
         this.applyFilters();
-        if (this.query) {
+        if (this.routeFilter !== null) {
             this.scrollTo('history-card', 'start');
         }
     }
 
     isRouteFiltered(ranked: RankedPage): boolean {
-        return this.query === this.displayRoute(ranked.route);
+        return this.routeFilter !== null && this.routeFilter === ranked.route;
     }
 
     /** Export CSV des vues actuellement affichées. */
