@@ -132,8 +132,8 @@ export class DetailTimelineComponent implements OnChanges {
                 groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
                 // La clé « type » remplace le filtre de la légende, à cette position.
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
-                // allowUngroup: false,
-                defaultGroupBy: 'thread'
+                defaultGroupBy: 'thread',
+                allowUngroup: false
             },
             search: {
                 enabled: true,
