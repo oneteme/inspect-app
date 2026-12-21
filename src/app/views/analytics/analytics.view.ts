@@ -90,7 +90,11 @@ export class AnalyticsView implements OnDestroy {
     /** Route (sans paramètres) choisie dans le classement ; null si aucun filtre de route. */
     routeFilter: string | null = null;
 
+    /** Vrai juste après la copie de l'utilisateur, pour afficher la confirmation. */
+    userCopied = false;
+
     private _highlightTimer: ReturnType<typeof setTimeout>;
+    private _userCopyTimer: ReturnType<typeof setTimeout>;
     private _pauses = new Map<string, number>();
     private readonly _expanded = new Set<string>();
     private readonly _changedParams = new Map<string, Set<string>>();
@@ -108,7 +112,18 @@ export class AnalyticsView implements OnDestroy {
         this.$destroy.complete();
         this.$cancelRequests.complete();
         clearTimeout(this._highlightTimer);
+        clearTimeout(this._userCopyTimer);
         this._pageTitleService.clear();
+    }
+
+    copyUser(user: string): void {
+        navigator.clipboard.writeText(user).then(() => {
+            this.userCopied = true;
+            clearTimeout(this._userCopyTimer);
+            this._userCopyTimer = setTimeout(() => this.userCopied = false, 1500);
+        }).catch(() => {
+            this.userCopied = false;
+        });
     }
 
     get history(): NavigationHistory | null {

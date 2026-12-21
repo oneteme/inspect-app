@@ -122,8 +122,19 @@
                 <mat-icon>history</mat-icon>
                 <span>Historique de navigation</span>
                 <span class="title-meta">
-                    <mat-icon class="material-symbols-outlined">person</mat-icon>
-                    <strong [matTooltip]="history.summary.user || ''">{{history.summary.user || 'Utilisateur inconnu'}}</strong>
+                    <button *ngIf="history.summary.user; else unknownUser" class="title-copy" type="button"
+                            [class.title-copy--done]="userCopied"
+                            [matTooltip]="userCopied ? 'Copié' : 'Copier l\'utilisateur'"
+                            (click)="copyUser(history.summary.user)">
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--user">person</mat-icon>
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--hover">content_copy</mat-icon>
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--done">check</mat-icon>
+                        <strong>{{history.summary.user}}</strong>
+                    </button>
+                    <ng-template #unknownUser>
+                        <mat-icon class="material-symbols-outlined">person</mat-icon>
+                        <strong>Utilisateur inconnu</strong>
+                    </ng-template>
                     <span>{{result.browser.appName}}</span>
                     <span matTooltip="Étendue de l'onglet sélectionné sur la période">
                         {{tab.summary.start | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}} → {{tab.summary.end | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}}
