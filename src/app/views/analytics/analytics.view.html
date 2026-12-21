@@ -212,7 +212,7 @@
                             <mat-progress-bar mode="determinate" [value]="activePercentage(page.activeMs, page.durationMs)"></mat-progress-bar>
                             <small>{{activePercentage(page.activeMs, page.durationMs)}} % visible</small>
                         </div>
-                        <button mat-icon-button class="open-session-button" (click)="onClickView($event, page.views[0])"
+                        <button *ngIf="page.views.length === 1" mat-icon-button class="open-session-button" (click)="onClickView($event, page.views[0])"
                                 aria-label="Ouvrir la page" matTooltip="Ouvrir le détail (Ctrl pour un nouvel onglet)">
                             <mat-icon>open_in_new</mat-icon>
                         </button>
