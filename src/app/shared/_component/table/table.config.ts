@@ -597,8 +597,9 @@ export const INSTANCE_TABLE_CONFIG: TableProvider<{appName: string, version: str
   columns: [
     { key: 'appName', header: 'Application', icon: 'widgets', width: '20%', minWidth: 180 },
     { key: 'duration', header: 'Depuis', icon: 'schedule', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
-    { key: 'version', header: 'Version', icon: 'label', width: '20%', minWidth: 130 },
-    { key: 'branch', header: 'Branche', icon: 'fork_right', width: '25%', minWidth: 180 },
+    { key: 'version', header: 'Version', icon: 'label', width: '15%', minWidth: 130 },
+    { key: 'branch', header: 'Branche', icon: 'fork_right', width: '20%', minWidth: 180 },
+    { key: 'restart', header: 'Redémarrages', icon: 'restart_alt', width: '10%', minWidth: 150 },
     { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true, width: '10%', minWidth: 220 },
     { key: 'os', header: 'OS', icon: 'computer', optional: true, width: '13%', minWidth: 340 },
     { key: 're', header: 'RE', icon: 'sdk', optional: true, width: '8%', minWidth: 170 },

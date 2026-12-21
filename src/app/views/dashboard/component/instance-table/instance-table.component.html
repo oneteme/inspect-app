@@ -59,5 +59,13 @@
     <ng-template jqtCellDef="branch" let-row>
       <app-branch-chip [branch]="row.branch" [hash]="row.hash"/>
     </ng-template>
+      <ng-template jqtCellDef="restart" let-row>
+          <div class="dov-restart-cell">
+              <div class="dov-restart-badge"
+                   (click)="restartClick.emit({ event: $event, minStart: row.minStart, appName: row.appName })">
+                  {{ row.restart }}
+              </div>
+          </div>
+      </ng-template>
   </jquery-table>
 </div>

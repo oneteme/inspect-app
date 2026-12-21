@@ -103,10 +103,10 @@ export class InstanceService {
     return this.getInstance(args);
   }
 
-  getLastServerStart(namespace: string): Observable<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[]> {
+  getLastServerStart(namespace: string): Observable<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string, minStart: string}[]> {
     return this.getInstance<any>({
-      'select': `v1.appName,v1.version,v1.branch,v1.hash,v1.start,v1.end,v1.collector,v1.os,v1.re,v1.address,v1.user`,
-      'cte': `select(branch,hash,start,end,collector,os,re,user,address,app_name,version,rank.over(partition(namespace,app_name).order(start.desc)):rk).criteria(type.eq(SERVER).and(namespace.eq(${namespace}))):v1`,
+      'select': `v1.appName,v1.version,v1.branch,v1.hash,v1.start,v1.end,v1.collector,v1.restart,v1.os,v1.re,v1.address,v1.user,v1.minStart`,
+      'cte': `select(branch,hash,start,end,collector,os,re,user,address,app_name,version,rank.over(partition(namespace,app_name).order(start.desc)):rk,start.min.over(partition(namespace,app_name,version)):minStart,count.over(partition(namespace,app_name,version)):restart).criteria(type.eq(SERVER).and(namespace.eq(${namespace}))):v1`,
       'v1.rk': '1', 'order': 'v1.start.desc'
     });
   }
