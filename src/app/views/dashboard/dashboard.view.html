@@ -102,6 +102,12 @@
         [isLoading]="isSummaryLoading"
         [selectedSummary]="selectedSummary"
         (onNavigateSearch)="onNavigateSearch($event.event, $event.row)"></dashboard-detail-view>
-    <dashboard-instance-table *ngIf="selectedSummary.category == 'instance'" [rows]="filteredInstanceRows" [pods]="podsByApp" [isLoading]="isInstanceLoading" [namespace]="params.namespace" (onNavigateInstance)="onNavigateInstance($event.event, $event.appName, $event.instanceId)"></dashboard-instance-table>
+    <dashboard-instance-table *ngIf="selectedSummary.category == 'instance'"
+                              [rows]="filteredInstanceRows"
+                              [pods]="podsByApp"
+                              [isLoading]="isInstanceLoading"
+                              [namespace]="params.namespace"
+                              (onNavigateInstance)="onNavigateInstance($event.event, $event.appName, $event.instanceId)"
+                              (restartClick)="navigateOnRestartClick($event.event, $event.minStart, $event.appName)"></dashboard-instance-table>
   </section>
 </div>

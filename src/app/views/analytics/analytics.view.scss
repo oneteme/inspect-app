@@ -57,6 +57,40 @@
   }
 }
 
+/* Nom d'utilisateur cliquable : l'icône personne devient "copier" au survol et une coche pendant la confirmation */
+.title-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: var(--na-text);
+  cursor: pointer;
+
+  strong { font-weight: 600; }
+
+  mat-icon { flex: none; width: 15px; height: 15px; font-size: 15px; color: var(--na-text-soft); }
+
+  &__icon { display: none; }
+
+  &__icon--user { display: inline-block; }
+
+  &:hover,
+  &:focus-visible {
+    .title-copy__icon--user { display: none; }
+    .title-copy__icon--hover { display: inline-block; }
+  }
+
+  &.title-copy--done {
+    .title-copy__icon { display: none; }
+    .title-copy__icon--done { display: inline-block; }
+    mat-icon { color: #059669; }
+    strong { color: #059669; }
+  }
+}
+
 /* Badges d'état de l'onglet et "en cours" : variante compacte du .kpi-badge global */
 .kpi-badge {
   gap: 4px;
@@ -67,7 +101,22 @@
     background: #f0fdf4;
     color: #16a34a;
   }
+
 }
+
+/* Badge cliquable (élargit la période au début de la navigation) : apparence de .kpi-badge, avec retour au survol */
+.period-action {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #e2e8f0;
+    outline: none;
+  }
+}
+
 
 /* Bandeau d'information : plusieurs utilisateurs détectés sur une même adresse */
 .users-banner {

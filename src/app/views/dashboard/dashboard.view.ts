@@ -132,7 +132,7 @@ export class DashboardView implements OnInit, OnDestroy {
     end: new FormControl<Date | null>(null, [Validators.required])
   });
 
-  instanceRows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[] = [];
+  instanceRows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string, minStart: string}[] = [];
   podsByApp: {[app: string]: {id: string, status: PodStatus}[]} = {};
   private filterCache?: {rows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[], pods:  {[app: string]: {id: string, status: PodStatus}[]}, type: string, result: typeof this.instanceRows};
 
@@ -494,6 +494,15 @@ export class DashboardView implements OnInit, OnDestroy {
 
   private appCountWith(status: PodStatus) {
     return Object.values(this.podsByApp).filter(pods => pods.some(p => p.status === status)).length;
+  }
+
+  navigateOnRestartClick(event: MouseEvent, minStart: number, server: string) {
+    this._router.navigateOnClick(event, ['/instances'], {
+      queryParams: { namespace: this.params.namespace,
+        start: new Date(minStart).toISOString(),
+        end: new Date().toISOString(),
+        server }
+    });
   }
 }
 

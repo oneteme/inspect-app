@@ -81,6 +81,8 @@ export class AnalyticsView implements OnDestroy {
     highlightedId: string | null = null;
     /** Étapes affichées dans l'historique : onglet sélectionné + filtres de recherche. Recalculées par applyFilters(). */
     filteredPages: NavigationPage[] = [];
+    /** Étapes filtrées dans l'ordre d'affichage : la plus récente en premier. */
+    displayedPages: NavigationPage[] = [];
     /** Nombre d'étapes avant les filtres de recherche (onglet sélectionné uniquement). */
     stepCount = 0;
     /** Classement des routes les plus consultées, limité à l'onglet sélectionné le cas échéant. */
@@ -88,7 +90,11 @@ export class AnalyticsView implements OnDestroy {
     /** Route (sans paramètres) choisie dans le classement ; null si aucun filtre de route. */
     routeFilter: string | null = null;
 
+    /** Vrai juste après la copie de l'utilisateur, pour afficher la confirmation. */
+    userCopied = false;
+
     private _highlightTimer: ReturnType<typeof setTimeout>;
+    private _userCopyTimer: ReturnType<typeof setTimeout>;
     private _pauses = new Map<string, number>();
     private readonly _expanded = new Set<string>();
     private readonly _changedParams = new Map<string, Set<string>>();
@@ -106,7 +112,18 @@ export class AnalyticsView implements OnDestroy {
         this.$destroy.complete();
         this.$cancelRequests.complete();
         clearTimeout(this._highlightTimer);
+        clearTimeout(this._userCopyTimer);
         this._pageTitleService.clear();
+    }
+
+    copyUser(user: string): void {
+        navigator.clipboard.writeText(user).then(() => {
+            this.userCopied = true;
+            clearTimeout(this._userCopyTimer);
+            this._userCopyTimer = setTimeout(() => this.userCopied = false, 1500);
+        }).catch(() => {
+            this.userCopied = false;
+        });
     }
 
     get history(): NavigationHistory | null {
@@ -137,6 +154,7 @@ export class AnalyticsView implements OnDestroy {
             (!query || page.name.toLowerCase().includes(query) || page.views.some(view => view.location.toLowerCase().includes(query))) &&
             (!this.hideBackground || !this.isMostlyBackground(page)) &&
             (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)));
+        this.displayedPages = [...this.filteredPages].reverse();
         this._pauses = findPauses(this.filteredPages, PAUSE_MS);
     }
 
@@ -158,8 +176,8 @@ export class AnalyticsView implements OnDestroy {
         this.applyFilters();
     }
 
-    /** Durée sans aucune navigation avant cette étape (0 si la visite est continue). */
-    pauseBefore(page: NavigationPage): number {
+    /** Durée sans aucune navigation affichée au-dessus de cette étape (0 si la visite est continue). */
+    pauseAbove(page: NavigationPage): number {
         return this._pauses.get(page.id) ?? 0;
     }
 
@@ -494,6 +512,16 @@ export class AnalyticsView implements OnDestroy {
         this._router.navigateOnClick(event, [], {
             relativeTo: this._activatedRoute,
             queryParams: {start: start.toISOString(), end: exclusiveEnd.toISOString(), date: null, step: null, from: null},
+            queryParamsHandling: 'merge'
+        });
+    }
+
+    /** Élargit la borne de début de la période jusqu'au début réel de l'onglet. */
+    widenToTabStart(event: MouseEvent, tab: NavigationTab) {
+        if (!this.params.end) return;
+        this._router.navigateOnClick(event, [], {
+            relativeTo: this._activatedRoute,
+            queryParams: {start: new Date(tab.originStart).toISOString(), end: this.params.end.toISOString()},
             queryParamsHandling: 'merge'
         });
     }
