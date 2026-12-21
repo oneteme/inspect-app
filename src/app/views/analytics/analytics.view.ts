@@ -516,6 +516,16 @@ export class AnalyticsView implements OnDestroy {
         });
     }
 
+    /** Élargit la borne de début de la période jusqu'au début réel de l'onglet. */
+    widenToTabStart(event: MouseEvent, tab: NavigationTab) {
+        if (!this.params.end) return;
+        this._router.navigateOnClick(event, [], {
+            relativeTo: this._activatedRoute,
+            queryParams: {start: new Date(tab.originStart).toISOString(), end: this.params.end.toISOString()},
+            queryParamsHandling: 'merge'
+        });
+    }
+
     onClickView(event: MouseEvent, view: Pick<NavigationView, 'id'>) {
         if (event.ctrlKey) {
             this._router.open(`#/session/view/` + view.id, '_blank')

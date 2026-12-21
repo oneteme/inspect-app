@@ -101,7 +101,22 @@
     background: #f0fdf4;
     color: #16a34a;
   }
+
 }
+
+/* Badge cliquable (élargit la période au début de la navigation) : apparence de .kpi-badge, avec retour au survol */
+.period-action {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #e2e8f0;
+    outline: none;
+  }
+}
+
 
 /* Bandeau d'information : plusieurs utilisateurs détectés sur une même adresse */
 .users-banner {

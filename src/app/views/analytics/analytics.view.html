@@ -147,10 +147,11 @@
                           matTooltip="L'onglet reste ouvert après la fin de la période : l'heure de fin affichée est celle de la période">
                         Poursuivi après
                     </span>
-                    <span *ngIf="tab.summary.continuesBefore" class="kpi-badge"
-                          matTooltip="L'onglet était déjà ouvert avant la période : l'heure de début affichée est celle de la période">
+                    <button *ngIf="tab.summary.continuesBefore" type="button" class="kpi-badge period-action"
+                            matTooltip="L'onglet était déjà ouvert avant la période. Cliquer pour élargir la période au début de la navigation"
+                            (click)="widenToTabStart($event, tab)">
                         Commencé avant
-                    </span>
+                    </button>
                 </span>
                 <span class="section-hint" matTooltip="Les pages identiques consultées à la suite sont regroupées en une seule étape (×N)">
                     {{filtersActive ? filteredPages.length + ' sur ' + plural(stepCount, 'étape') : plural(stepCount, 'étape')}}

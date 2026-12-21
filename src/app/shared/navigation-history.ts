@@ -58,6 +58,8 @@ interface TabSpan {
 
 export interface NavigationTab extends TabSpan {
     index: number;
+    /** Début réel de l'onglet, avant tout recadrage sur la période. */
+    originStart: number;
     /** Instances (rechargements de l'application) qui se sont succédé dans cet onglet. */
     instanceIds: string[];
     activeMs: number;
@@ -244,6 +246,7 @@ function buildTab(index: number, lane: InstanceTimeline[], pages: NavigationPage
     return {
         ...span,
         index,
+        originStart: lane[0].instance.start,
         instanceIds: lane.map(timeline => timeline.instance.id),
         activeMs,
         backgroundMs: total - activeMs,
