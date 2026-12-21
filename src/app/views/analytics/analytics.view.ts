@@ -17,9 +17,10 @@ import {NavigationHistoryService, NavigationResult} from "../../service/navigati
 import {MatDialog} from "@angular/material/dialog";
 import {BrowserConfigModalComponent} from "../../shared/_component/session-info-modal/browser-config-modal.component";
 import {
-    buildCsv, changedParamKeys, displayRoute, findPauses, formatPrecise, formatSpan, NavigationHistory, NavigationPage,
+    buildCsv, changedParamKeys, displayRoute, findPauses, NavigationHistory, NavigationPage,
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
 } from "../../shared/navigation-history";
+import {formatDuration} from "../../shared/pipe/duration.pipe";
 
 type SearchFilter = 'hideBackground' | 'onlyParams';
 
@@ -61,8 +62,7 @@ export class AnalyticsView implements OnDestroy {
         })
     });
 
-    readonly formatSpan = formatSpan;
-    readonly formatPrecise = formatPrecise;
+    readonly formatMs = (ms: number): string => formatDuration(ms / 1000);
     readonly plural = plural;
     readonly displayRoute = displayRoute;
 

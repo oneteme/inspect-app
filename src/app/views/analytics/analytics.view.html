@@ -55,7 +55,7 @@
                               [class.presence-segment--visible]="segment.visible"
                               [style.left.%]="axisPosition(segment.start)"
                               [style.width.%]="segmentWidth(segment)"
-                              [matTooltip]="(segment.visible ? 'Actif' : 'Inactif') + ' · ' + (segment.start | date: 'HH:mm:ss') + ' → ' + (segment.end | date: 'HH:mm:ss') + ' · ' + formatSpan(segment.end - segment.start)"></span>
+                              [matTooltip]="(segment.visible ? 'Actif' : 'Inactif') + ' · ' + (segment.start | date: 'HH:mm:ss') + ' → ' + (segment.end | date: 'HH:mm:ss') + ' · ' + formatMs(segment.end - segment.start)"></span>
                         <span *ngFor="let page of tabPages(lane)" class="page-marker" role="button" tabindex="0"
                               [style.left.%]="axisPosition(page.start)"
                               (click)="goToPage(page)" (keydown.enter)="goToPage(page)"
@@ -63,18 +63,18 @@
                     </div>
                     <button type="button" class="tab-active" [class.is-background]="isBackgroundView(lane)"
                             (click)="toggleBackgroundView(lane)"
-                            [attr.aria-label]="(isBackgroundView(lane) ? 'Temps en arrière-plan : ' : 'Temps actif : ') + formatSpan(isBackgroundView(lane) ? lane.backgroundMs : lane.activeMs)"
+                            [attr.aria-label]="(isBackgroundView(lane) ? 'Temps en arrière-plan : ' : 'Temps actif : ') + formatMs(isBackgroundView(lane) ? lane.backgroundMs : lane.activeMs)"
                             [matTooltip]="isBackgroundView(lane) ? 'Afficher le temps actif de cet onglet' : 'Afficher le temps en arrière-plan de cet onglet'">
                         <span class="tab-flip">
                             <span class="tab-face tab-face--active" aria-hidden="true">
                                 <mat-icon class="material-symbols-outlined">visibility</mat-icon>
-                                <strong>{{lane.estimated ? '≈ ' : ''}}{{formatSpan(lane.activeMs)}}</strong>
-                                <small>sur {{formatSpan(lane.activeMs + lane.backgroundMs)}}</small>
+                                <strong>{{lane.estimated ? '≈ ' : ''}}{{formatMs(lane.activeMs)}}</strong>
+                                                                <small>sur {{formatMs(lane.activeMs + lane.backgroundMs)}}</small>
                             </span>
                             <span class="tab-face tab-face--background" aria-hidden="true">
                                 <mat-icon class="material-symbols-outlined">visibility_off</mat-icon>
-                                <strong>{{lane.estimated ? '≈ ' : ''}}{{formatSpan(lane.backgroundMs)}}</strong>
-                                <small>sur {{formatSpan(lane.activeMs + lane.backgroundMs)}}</small>
+                                <strong>{{lane.estimated ? '≈ ' : ''}}{{formatMs(lane.backgroundMs)}}</strong>
+                                                                <small>sur {{formatMs(lane.activeMs + lane.backgroundMs)}}</small>
                             </span>
                         </span>
                     </button>
@@ -107,10 +107,10 @@
                         <span class="top-name">{{ranked.name}}</span>
                         <span class="top-route">{{displayRoute(ranked.route)}}</span>
                     </div>
-                    <div class="top-bar" [matTooltip]="'Actif ' + formatSpan(ranked.activeMs) + ' sur ' + formatSpan(ranked.durationMs) + ' d\'ouverture'">
+                    <div class="top-bar" [matTooltip]="'Actif ' + formatMs(ranked.activeMs) + ' sur ' + formatMs(ranked.durationMs) + ' d\'ouverture'">
                         <span [style.width.%]="topPageShare(ranked, topPages[0])"></span>
                     </div>
-                    <span class="top-value">{{formatSpan(ranked.activeMs)}}</span>
+                    <span class="top-value">{{formatMs(ranked.activeMs)}}</span>
                     <span class="top-views">{{plural(ranked.views, 'vue')}}</span>
                 </li>
             </ol>
@@ -180,7 +180,7 @@
                 <ng-container *ngFor="let page of filteredPages; let i = index">
                     <div *ngIf="pauseBefore(page) as pause" class="pause-separator">
                         <mat-icon class="material-symbols-outlined">pause_circle</mat-icon>
-                        <span>Aucune navigation pendant {{formatSpan(pause)}}</span>
+                        <span>Aucune navigation pendant {{formatMs(pause)}}</span>
                     </div>
                     <div *ngIf="startsNewDay(filteredPages, i)" class="day-separator">
                         <mat-icon class="material-symbols-outlined">calendar_today</mat-icon>
@@ -211,8 +211,8 @@
                                 </ng-container>
                             </span>
                         </div>
-                        <div class="page-presence" [matTooltip]="'Actif ' + formatPrecise(page.activeMs) + ' sur ' + formatPrecise(page.durationMs) + ' (' + activePercentage(page.activeMs, page.durationMs) + ' %)'">
-                            <span class="page-duration">{{formatPrecise(page.durationMs)}}</span>
+                        <div class="page-presence" [matTooltip]="'Actif ' + formatMs(page.activeMs) + ' sur ' + formatMs(page.durationMs) + ' (' + activePercentage(page.activeMs, page.durationMs) + ' %)'">
+                            <span class="page-duration">{{formatMs(page.durationMs)}}</span>
                             <mat-progress-bar mode="determinate" [value]="activePercentage(page.activeMs, page.durationMs)"></mat-progress-bar>
                             <small>{{activePercentage(page.activeMs, page.durationMs)}} % visible</small>
                         </div>
@@ -238,7 +238,7 @@
                                 </ng-container>
                                 <ng-template #noParams><span class="no-params">Aucun paramètre</span></ng-template>
                             </span>
-                            <span class="page-duration">{{formatPrecise(view.durationMs)}}</span>
+                            <span class="page-duration">{{formatMs(view.durationMs)}}</span>
                             <button mat-icon-button (click)="onClickView($event, view)" aria-label="Ouvrir la page" matTooltip="Ouvrir">
                                 <mat-icon>open_in_new</mat-icon>
                             </button>
