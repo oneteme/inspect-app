@@ -156,14 +156,9 @@ export class RequestTimelineComponent implements OnChanges {
             className: `${this.requestType} overflow ${getErrorClassName(stage)}`.trim(),
             searchText: [stage.name, stage.command, args, stage.payload?.count].filter(v => v != null && v !== '').join(' '),
             stageName: stage.name,
-            parameters: this.getParameters(stage, args),
+            parameters: detail || undefined,
             ...this.getOrganizerValues()
         };
-    }
-
-    private getParameters(stage: StageSource, args: string | undefined): string | undefined {
-        const count = stage.payload?.count;
-        return [args, count?.length ? `×${count.join(', ')}` : undefined].filter(Boolean).join(' ') || undefined;
     }
 
     private getOrganizerValues(): Pick<RequestTimelineRow, 'serverName' | 'thread' | 'requestType'> {
