@@ -114,8 +114,7 @@
                 <span class="title-meta">
                     <mat-icon class="material-symbols-outlined">person</mat-icon>
                     <strong [matTooltip]="history.summary.user || ''">{{history.summary.user || 'Utilisateur inconnu'}}</strong>
-                    <span>{{result.browser.appName}} · {{result.browser.namespace}}</span>
-                    <span>{{result.browser.re || 'Navigateur inconnu'}} · {{result.browser.os || 'OS inconnu'}}</span>
+                    <span>{{result.browser.appName}}</span>
                     <span matTooltip="Étendue de l'onglet sélectionné sur la période">
                         {{tab.summary.start | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}} → {{tab.summary.end | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}}
                     </span>
