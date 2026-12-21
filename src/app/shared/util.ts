@@ -91,24 +91,6 @@ export class Utils {
         return 'text_snippet';
     }
 
-    convertSeconds = (seconds: number): string => {
-        const hours = Math.round(Math.floor(seconds / 3600))
-        const minutes = Math.round(Math.floor((seconds % 3600) / 60))
-        const remainingSeconds = Math.round(seconds % 60)
-
-        const hourString = hours > 0 ? `${hours}h` : ''
-        const minuteString = minutes > 0 ? `${minutes}min` : ''
-        const secondString = `${remainingSeconds}s`
-
-        if (hours > 0) {
-            return `${hourString}, ${minuteString || '0 min'} ${secondString ? ': ' + secondString : ''}`
-        } else if (!hours && minutes > 0) {
-            return `${minuteString} ${secondString ? ': ' + secondString : ''}`
-        }
-
-        return secondString
-    }
-
     getRe(re: string) {
 
         let result = re

@@ -69,12 +69,12 @@
                             <span class="tab-face tab-face--active" aria-hidden="true">
                                 <mat-icon class="material-symbols-outlined">visibility</mat-icon>
                                 <strong>{{lane.estimated ? '≈ ' : ''}}{{formatMs(lane.activeMs)}}</strong>
-                                                                <small>sur {{formatMs(lane.activeMs + lane.backgroundMs)}}</small>
+                                <small>sur {{formatMs(lane.activeMs + lane.backgroundMs)}}</small>
                             </span>
                             <span class="tab-face tab-face--background" aria-hidden="true">
                                 <mat-icon class="material-symbols-outlined">visibility_off</mat-icon>
                                 <strong>{{lane.estimated ? '≈ ' : ''}}{{formatMs(lane.backgroundMs)}}</strong>
-                                                                <small>sur {{formatMs(lane.activeMs + lane.backgroundMs)}}</small>
+                                <small>sur {{formatMs(lane.activeMs + lane.backgroundMs)}}</small>
                             </span>
                         </span>
                     </button>
