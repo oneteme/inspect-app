@@ -407,15 +407,17 @@ export function changedParamKeys(views: Pick<NavigationView, 'location'>[]): Set
     return changed;
 }
 
-/** Pour chaque étape précédée d'au moins `minGapMs` sans aucune navigation, la durée de ce silence. */
+/** Pour chaque silence d'au moins `minGapMs` sans aucune navigation, sa durée, indexée par l'étape qui le précède (pages triées par début). */
 export function findPauses(pages: NavigationPage[], minGapMs: number): Map<string, number> {
     const pauses = new Map<string, number>();
-    let latestEnd: number | null = null;
+    let latest: NavigationPage | null = null;
     for (const page of pages) {
-        if (latestEnd != null && page.start - latestEnd >= minGapMs) {
-            pauses.set(page.id, page.start - latestEnd);
+        if (latest && page.start - latest.end >= minGapMs) {
+            pauses.set(latest.id, page.start - latest.end);
         }
-        latestEnd = latestEnd == null ? page.end : Math.max(latestEnd, page.end);
+        if (!latest || page.end > latest.end) {
+            latest = page;
+        }
     }
     return pauses;
 }

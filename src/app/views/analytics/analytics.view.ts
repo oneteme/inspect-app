@@ -81,6 +81,8 @@ export class AnalyticsView implements OnDestroy {
     highlightedId: string | null = null;
     /** Étapes affichées dans l'historique : onglet sélectionné + filtres de recherche. Recalculées par applyFilters(). */
     filteredPages: NavigationPage[] = [];
+    /** Étapes filtrées dans l'ordre d'affichage : la plus récente en premier. */
+    displayedPages: NavigationPage[] = [];
     /** Nombre d'étapes avant les filtres de recherche (onglet sélectionné uniquement). */
     stepCount = 0;
     /** Classement des routes les plus consultées, limité à l'onglet sélectionné le cas échéant. */
@@ -137,6 +139,7 @@ export class AnalyticsView implements OnDestroy {
             (!query || page.name.toLowerCase().includes(query) || page.views.some(view => view.location.toLowerCase().includes(query))) &&
             (!this.hideBackground || !this.isMostlyBackground(page)) &&
             (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)));
+        this.displayedPages = [...this.filteredPages].reverse();
         this._pauses = findPauses(this.filteredPages, PAUSE_MS);
     }
 
@@ -158,8 +161,8 @@ export class AnalyticsView implements OnDestroy {
         this.applyFilters();
     }
 
-    /** Durée sans aucune navigation avant cette étape (0 si la visite est continue). */
-    pauseBefore(page: NavigationPage): number {
+    /** Durée sans aucune navigation affichée au-dessus de cette étape (0 si la visite est continue). */
+    pauseAbove(page: NavigationPage): number {
         return this._pauses.get(page.id) ?? 0;
     }
 
