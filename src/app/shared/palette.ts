@@ -37,7 +37,7 @@ export function applyPaletteCssVariables(root: HTMLElement = document.documentEl
       root.style.setProperty(`--protocol-${protocol.toLowerCase()}-${part}`, colors[part]);
     });
   });
-  root.style.setProperty('--event-info', EVENT_LOG.INFO.color);
-  root.style.setProperty('--event-warn', EVENT_LOG.WARN.color);
-  root.style.setProperty('--event-error', '#b42318');
+  root.style.setProperty('--event-info', EVENT_LOG.INFO.iconColor);
+  root.style.setProperty('--event-warn', EVENT_LOG.WARN.iconColor);
+  root.style.setProperty('--event-error', EVENT_LOG.ERROR.iconColor);
 }

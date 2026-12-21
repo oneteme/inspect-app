@@ -319,10 +319,10 @@ export const STATUS: {[key: string]: {icon: string, label: string, color: string
     "5xx": {icon: 'warning', label: "Erreur d'interface", color: '#F44336', class: 'fail'}
 };
 
-export const EVENT_LOG: {[key: string]: {icon: string, label: string, color: string, class: string}} = {
-    INFO: {icon: 'done', label: "INFO", color: '#4CAF50', class: 'success'},
-    WARN: {icon: 'error', label: "WARN", color: '#F9AD4E', class: 'warning'},
-    ERROR: {icon: 'warning', label: "ERROR", color: '#F44336', class: 'fail'},
+export const EVENT_LOG: {[key: string]: {icon: string, label: string, color: string, class: string, iconColor: string}} = {
+    INFO: {icon: 'done', label: "INFO", color: '#4CAF50', class: 'success', iconColor: '#277B00'},
+    WARN: {icon: 'error', label: "WARN", color: '#F9AD4E', class: 'warning', iconColor: '#9A5B00'},
+    ERROR: {icon: 'warning', label: "ERROR", color: '#F44336', class: 'fail', iconColor: '#B42318'},
 }
 
 export const EVENT_USER: {[key: string]: {label: string, color: string, class: string}} = {
