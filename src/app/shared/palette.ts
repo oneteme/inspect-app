@@ -15,7 +15,7 @@ export interface ProtocolColor {
 export const PROTOCOL_COLORS: Record<ProtocolKey, ProtocolColor> = {
   REST: {timeline: '#1E5BD8', edge: '#1E5BD8', card: '#1E5BD8'},
   // VIEW n'a pas de barre de timeline : la valeur timeline est une référence.
-  VIEW: {timeline: '#4B1FA0', edge: '#4B1FA0', card: '#4B1FA0'},
+  VIEW: {timeline: '#4B1FA0', edge: '#1E5BD8', card: '#4B1FA0'},
   JDBC: {timeline: '#A5622F', edge: '#A5622F', card: '#A5622F'},
   FTP: {timeline: '#C026D3', edge: '#C026D3', card: '#C026D3'},
   SMTP: {timeline: '#8B5CF6', edge: '#8B5CF6', card: '#8B5CF6'},
@@ -37,7 +37,7 @@ export function applyPaletteCssVariables(root: HTMLElement = document.documentEl
       root.style.setProperty(`--protocol-${protocol.toLowerCase()}-${part}`, colors[part]);
     });
   });
-  root.style.setProperty('--event-info', EVENT_LOG.INFO.color);
-  root.style.setProperty('--event-warn', EVENT_LOG.WARN.color);
-  root.style.setProperty('--event-error', EVENT_LOG.ERROR.color);
+  root.style.setProperty('--event-info', EVENT_LOG.INFO.iconColor);
+  root.style.setProperty('--event-warn', EVENT_LOG.WARN.iconColor);
+  root.style.setProperty('--event-error', EVENT_LOG.ERROR.iconColor);
 }
