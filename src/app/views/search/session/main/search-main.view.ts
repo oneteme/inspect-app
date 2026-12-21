@@ -16,6 +16,7 @@ import {TableProvider} from "@oneteme/jquery-table";
 import {
   MAIN_SESSION_TABLE_CONFIG,
   SCHEDULE_SESSION_TABLE_CONFIG,
+  VIEW_SESSION_TABLE_CONFIG,
   withInitialLazyColumns
 } from "../../../../shared/_component/table/table.config";
 import {HttpErrorResponse} from "@angular/common/http";
@@ -149,7 +150,9 @@ export class SearchMainView implements OnDestroy {
   }
 
   private buildTableConfig(initialQuery?: string): TableProvider<MainSessionDto> {
-    const config = this.type === 'schedule' ? SCHEDULE_SESSION_TABLE_CONFIG : MAIN_SESSION_TABLE_CONFIG;
+    const config = this.type === 'schedule' ? SCHEDULE_SESSION_TABLE_CONFIG
+      : this.type === 'view' ? VIEW_SESSION_TABLE_CONFIG
+      : MAIN_SESSION_TABLE_CONFIG;
     return withInitialLazyColumns({
       ...config,
       clearSearchInput: this.type || null,

@@ -281,6 +281,14 @@ mat-form-field.no-subscript {
   border-color: #bb2124 !important;
 }
 
+// Les points reprennent la couleur de leur protocole, comme les barres (la thème jquery-timeline force sinon le bleu).
+@each $type in rest, ftp, ldap, smtp, jdbc, local {
+  .vis-item.vis-dot.#{$type} {
+    background-color: var(--protocol-#{$type}-timeline);
+    border-color: var(--protocol-#{$type}-timeline);
+  }
+}
+
 .vis-custom-time { // makes markers not draggable
   pointer-events: none;
 }

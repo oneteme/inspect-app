@@ -69,6 +69,22 @@
   }
 }
 
+/* Bandeau d'information : plusieurs utilisateurs détectés sur une même adresse */
+.users-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #fde68a;
+  border-radius: var(--na-radius-sm, 8px);
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13px;
+
+  > mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; color: #d97706; }
+  strong { font-weight: 600; }
+}
+
 /* ---------- Section cards ---------- */
 .tabs-card,
 .top-card,
@@ -86,6 +102,7 @@
   font-weight: 700;
 
   > mat-icon { width: 20px; height: 20px; color: var(--na-blue); font-size: 20px; }
+  > .tabs-icon { flex: none; width: 20px; height: 20px; color: var(--na-blue); }
 }
 
 .section-hint {
@@ -114,26 +131,6 @@
 
 .title-stat-sep { color: var(--na-text-soft); font-weight: 500; }
 
-.legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--na-text-muted);
-  font-size: 0.75rem;
-  font-weight: 500;
-
-  &:first-of-type { margin-left: 0.75rem; }
-}
-
-.legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--na-hidden);
-
-  &--visible { background: var(--na-timeline-visible); }
-}
-
 /* ---------- Tabs swimlanes ---------- */
 .tab-lanes {
   display: grid;
@@ -148,7 +145,7 @@
 
   > * { transition: opacity 0.15s ease; }
   &.is-dimmed > * { opacity: 0.45; }
-  &.is-selected .tab-label { background: color-mix(in srgb, var(--tab-color) 12%, white); border-color: var(--tab-color); }
+  &.is-selected .tab-head { background: color-mix(in srgb, var(--tab-color) 12%, white); border-color: var(--tab-color); }
 }
 
 .tab-dot {
@@ -169,21 +166,69 @@
   50%      { box-shadow: 0 0 8px 2px color-mix(in srgb, var(--tab-color) 40%, transparent); }
 }
 
+/* Libellé et détails forment une seule pastille, le bouton détails reste discret */
+.tab-head {
+  display: inline-flex;
+  justify-self: start;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--na-border);
+  border-radius: 999px;
+  background: var(--na-surface-soft);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:has(:focus-visible) { outline: 2px solid color-mix(in srgb, var(--tab-color) 45%, transparent); outline-offset: 2px; }
+}
+
+.tab-details {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+  border: none;
+  border-left: 1px solid var(--na-border);
+  background: transparent;
+  color: var(--na-text-muted);
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    opacity: 1;
+    color: var(--tab-color);
+    background: color-mix(in srgb, var(--tab-color) 10%, transparent);
+  }
+
+  &:focus-visible { outline: none; }
+
+  mat-icon { width: 15px; height: 15px; font-size: 15px; }
+}
+
+.tab-lane.is-selected .tab-details {
+  opacity: 0.85;
+  color: var(--tab-color);
+  border-left-color: color-mix(in srgb, var(--tab-color) 35%, transparent);
+}
+
 .tab-label {
   display: inline-flex;
   justify-self: start;
   align-items: center;
   gap: 0.3rem;
   padding: 0.2rem 0.5rem;
-  border: 1px solid var(--na-border);
-  border-radius: 999px;
-  background: var(--na-surface-soft);
+  border: none;
+  background: transparent;
   color: var(--na-text-muted);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+
+  &:hover { color: var(--na-text); }
+  &:focus-visible { outline: none; }
 
   mat-icon { width: 16px; height: 16px; font-size: 16px; }
 }

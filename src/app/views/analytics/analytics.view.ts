@@ -13,11 +13,14 @@ import {PageTitleService} from '../../service/page-title.service';
 import {combineLatest, finalize, Subject, takeUntil} from "rxjs";
 import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
-import {InstanceNotFoundError, NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
+import {NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
+import {MatDialog} from "@angular/material/dialog";
+import {BrowserConfigModalComponent} from "../../shared/_component/session-info-modal/browser-config-modal.component";
 import {
-    buildCsv, changedParamKeys, displayRoute, findPauses, formatPrecise, formatSpan, NavigationHistory, NavigationPage,
+    buildCsv, changedParamKeys, displayRoute, findPauses, NavigationHistory, NavigationPage,
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
 } from "../../shared/navigation-history";
+import {formatDuration} from "../../shared/pipe/duration.pipe";
 
 type SearchFilter = 'hideBackground' | 'onlyParams';
 
@@ -48,6 +51,7 @@ export class AnalyticsView implements OnDestroy {
     private readonly _activatedRoute = inject(ActivatedRoute);
     private readonly _router = inject(EnvRouter);
     private readonly _pageTitleService = inject(PageTitleService);
+    private readonly _dialog = inject(MatDialog);
     private readonly _document = inject(DOCUMENT);
     private readonly $destroy = new Subject<void>();
     private readonly $cancelRequests = new Subject<void>();
@@ -58,12 +62,11 @@ export class AnalyticsView implements OnDestroy {
         })
     });
 
-    readonly formatSpan = formatSpan;
-    readonly formatPrecise = formatPrecise;
+    readonly formatMs = (ms: number): string => formatDuration(ms / 1000);
     readonly plural = plural;
     readonly displayRoute = displayRoute;
 
-    params: Partial<{namespace: string, instanceId: string, start: Date, end: Date}> = {};
+    params: Partial<{address: string, appName: string, namespace: string, instanceId: string, start: Date, end: Date}> = {};
     result: NavigationResult | null = null;
     loading = false;
     periodError = false;
@@ -82,6 +85,8 @@ export class AnalyticsView implements OnDestroy {
     stepCount = 0;
     /** Classement des routes les plus consultées, limité à l'onglet sélectionné le cas échéant. */
     topPages: RankedPage[] = [];
+    /** Route (sans paramètres) choisie dans le classement ; null si aucun filtre de route. */
+    routeFilter: string | null = null;
 
     private _highlightTimer: ReturnType<typeof setTimeout>;
     private _pauses = new Map<string, number>();
@@ -118,7 +123,7 @@ export class AnalyticsView implements OnDestroy {
     }
 
     get filtersActive(): boolean {
-        return !!this.query.trim() || this.hideBackground || this.onlyParams;
+        return !!this.query.trim() || this.hideBackground || this.onlyParams || this.routeFilter !== null;
     }
 
     applyFilters(): void {
@@ -128,6 +133,7 @@ export class AnalyticsView implements OnDestroy {
         this.stepCount = ofTab.length;
         this.topPages = rankPages(ofTab, TOP_PAGES_LIMIT);
         this.filteredPages = ofTab.filter(page =>
+            (this.routeFilter === null || page.route === this.routeFilter) &&
             (!query || page.name.toLowerCase().includes(query) || page.views.some(view => view.location.toLowerCase().includes(query))) &&
             (!this.hideBackground || !this.isMostlyBackground(page)) &&
             (!this.onlyParams || page.views.some(view => this.queryParams(view.location).length > 0)));
@@ -148,6 +154,7 @@ export class AnalyticsView implements OnDestroy {
         this.query = '';
         this.hideBackground = false;
         this.onlyParams = false;
+        this.routeFilter = null;
         this.applyFilters();
     }
 
@@ -210,17 +217,17 @@ export class AnalyticsView implements OnDestroy {
         this.scrollTo('page-' + page.id, 'center');
     }
 
-    /** Un clic sur une route du classement filtre l'historique sur cette route. */
+    /** Un clic sur une route du classement filtre l'historique sur cette route ; un second clic retire le filtre. */
     filterByRoute(ranked: RankedPage): void {
-        this.query = this.isRouteFiltered(ranked) ? '' : this.displayRoute(ranked.route);
+        this.routeFilter = this.isRouteFiltered(ranked) ? null : ranked.route;
         this.applyFilters();
-        if (this.query) {
+        if (this.routeFilter !== null) {
             this.scrollTo('history-card', 'start');
         }
     }
 
     isRouteFiltered(ranked: RankedPage): boolean {
-        return this.query === this.displayRoute(ranked.route);
+        return this.routeFilter !== null && this.routeFilter === ranked.route;
     }
 
     /** Export CSV des vues actuellement affichées. */
@@ -255,7 +262,7 @@ export class AnalyticsView implements OnDestroy {
         this.loadError = false;
         this.notFound = false;
 
-        this._navigationService.load(this.params.instanceId, this.params.namespace, this.params.start, this.params.end)
+        this._navigationService.load(this.params.address, this.params.appName, this.params.namespace, this.params.start, this.params.end, this.params.instanceId)
             .pipe(takeUntil(this.$cancelRequests), takeUntil(this.$destroy), finalize(() => {
                 this.loading = false;
             }))
@@ -269,9 +276,8 @@ export class AnalyticsView implements OnDestroy {
                     this.resetFilters();
                     this.axisTicks = this.buildAxisTicks();
                 },
-                error: (error: unknown) => {
-                    this.notFound = error instanceof InstanceNotFoundError;
-                    this.loadError = !this.notFound;
+                error: () => {
+                    this.loadError = true;
                     this.result = null;
                     this.applyFilters();
                 }
@@ -344,12 +350,18 @@ export class AnalyticsView implements OnDestroy {
 
     /** Onglet de l'instance qui a ouvert la page ; à défaut (aucune donnée pour cette instance), le premier. */
     private originTab(result: NavigationResult): number {
-        const origin = result.history.tabs.find(tab => tab.instanceIds.includes(result.browser.instanceId));
+        const origin = result.originInstanceId ? result.history.tabs.find(tab => tab.instanceIds.includes(result.originInstanceId)) : undefined;
         return origin?.index ?? 0;
     }
 
     isOriginTab(tab: NavigationTab): boolean {
-        return tab.instanceIds.includes(this.result.browser.instanceId);
+        const originInstanceId = this.result?.originInstanceId;
+        return !!originInstanceId && tab.instanceIds.includes(originInstanceId);
+    }
+
+    /** Plusieurs utilisateurs sur une même adresse : rare, signalé par un bandeau. */
+    get multipleUsers(): string[] {
+        return this.result?.users ?? [];
     }
 
     tabTooltip(tab: NavigationTab): string {
@@ -363,6 +375,22 @@ export class AnalyticsView implements OnDestroy {
         }
         this.selectedTab = tab.index;
         this.applyFilters();
+    }
+
+    /** Ouvre les détails du poste à partir de la dernière instance de l'onglet ; os et résolution sont ceux du navigateur. */
+    openTabDetails(tab: NavigationTab, event: Event) {
+        event.stopPropagation();
+        const browser = this.result?.browser;
+        const instanceId = tab.instanceIds[tab.instanceIds.length - 1];
+        if (!browser || !instanceId) {
+            return;
+        }
+        this._dialog.open(BrowserConfigModalComponent, {
+            width: '580px',
+            maxWidth: '94vw',
+            maxHeight: '90vh',
+            data: {instanceId, os: browser.os, re: browser.re}
+        });
     }
 
     isBackgroundView(tab: NavigationTab): boolean {
@@ -400,7 +428,9 @@ export class AnalyticsView implements OnDestroy {
         ]).pipe(
             takeUntil(this.$destroy)
         ).subscribe(([params, queryParams]) => {
-            this.params.instanceId = params.id;
+            this.params.address = params.address;
+            this.params.instanceId = queryParams.instance;
+            this.params.appName = queryParams.app;
             this._pageTitleService.set({
                 icon: 'tab_recent',
                 iconOutlined: true,
@@ -427,6 +457,15 @@ export class AnalyticsView implements OnDestroy {
                 });
                 return;
             }
+            if (!this.params.appName) {
+                this.$cancelRequests.next();
+                this.loading = false;
+                this.notFound = true;
+                this.result = null;
+                this.applyFilters();
+                return;
+            }
+            this.notFound = false;
             this.params.start = start;
             this.params.end = end;
             this.filterForm.patchValue({range: {start, end: toDisplayedPeriodEnd(end)}}, {emitEvent: false});

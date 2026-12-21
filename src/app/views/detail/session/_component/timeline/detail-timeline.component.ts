@@ -144,7 +144,6 @@ export class DetailTimelineComponent implements OnChanges {
                 selectable: false,
                 tooltip: {followMouse: true},
                 margin: {item: {horizontal: -1}},
-                order: (a: any, b: any) => b.start - a.start,
                 start: start - padding,
                 end: end + padding
             }

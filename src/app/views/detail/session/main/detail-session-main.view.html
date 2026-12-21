@@ -90,10 +90,10 @@
         <mat-icon class="material-symbols-outlined">lan</mat-icon>Arbre d'appels
     </a>
     <a mat-menu-item class="inspect-track-target" *ngIf="session?.type === 'VIEW'"
-       [routerLink]="['/analytics', 'instance', instance?.id]"
-       [queryParams]="{namespace: instance?.namespace, date: getDate(session?.start * 1000, false).toISOString()}"
-       [ngStyle]="{'pointer-events': !instance?.id ? 'none' : ''}"
-       [disabled]="!instance?.id"
+       [routerLink]="['/web', 'history', instance?.address]"
+       [queryParams]="{app: instance?.name, namespace: instance?.namespace, instance: instance?.id, date: getDate(session?.start * 1000, false).toISOString()}"
+       [ngStyle]="{'pointer-events': !instance?.address ? 'none' : ''}"
+       [disabled]="!instance?.address"
        data-inspect-track="Historique de navigation" data-inspect-scope="Menu contextuel">
         <mat-icon class="material-symbols-outlined">tab_recent</mat-icon>Historique de navigation
     </a>

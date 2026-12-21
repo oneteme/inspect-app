@@ -3,7 +3,6 @@ export const TAB_VISIBLE_EVENT = 'Tab-focus';
 export const TAB_HIDDEN_EVENT = 'Tab-blur';
 export const NAVIGATION_EVENT_TYPES = [TAB_VISIBLE_EVENT, TAB_HIDDEN_EVENT] as const;
 
-const STARTUP_VIEW_NAME = '<startup>';
 /** Écart toléré entre la fin d'un onglet et le début du suivant pour les considérer comme le même onglet (rechargement). */
 const SAME_TAB_TOLERANCE_MS = 2000;
 /** Au-delà de ce délai sans signe de vie, une instance sans fin n'est plus considérée en cours. */
@@ -15,6 +14,9 @@ export interface RawInstance {
     id: string;
     start: number;
     end?: number | null;
+    user?: string | null;
+    os?: string | null;
+    re?: string | null;
 }
 
 export interface RawView {
@@ -254,7 +256,6 @@ function buildPages(tabIndex: number, lane: InstanceTimeline[], viewsByInstance:
     const pages: NavigationPage[] = [];
     for (const timeline of lane) {
         const views = (viewsByInstance.get(timeline.instance.id) ?? [])
-            .filter(view => view.name !== STARTUP_VIEW_NAME)
             .sort((first, second) => first.start - second.start);
         const visibleSegments = timeline.segments.filter(segment => segment.visible);
 
@@ -480,43 +481,3 @@ export function plural(count: number, singular: string, pluralForm = singular + 
     return `${count} ${count > 1 ? pluralForm : singular}`;
 }
 
-/** Durée lisible : « 3 h 24 min », « 5 min 02 s », « 12 s », « 800 ms ». */
-export function formatSpan(durationMs: number): string {
-    const ms = Math.max(0, Math.round(durationMs));
-    if (ms < 1000) {
-        return `${ms} ms`;
-    }
-    const totalSeconds = Math.floor(ms / 1000);
-    if (totalSeconds < 60) {
-        return `${totalSeconds} s`;
-    }
-    const totalMinutes = Math.floor(totalSeconds / 60);
-    if (totalMinutes < 60) {
-        return `${totalMinutes} min ${(totalSeconds % 60).toString().padStart(2, '0')} s`;
-    }
-    return `${Math.floor(totalMinutes / 60)} h ${(totalMinutes % 60).toString().padStart(2, '0')} min`;
-}
-
-/** Durée exacte à la milliseconde : « 7 s 824 ms », « 2 min 03 s 120 ms », « 1 h 04 min 07 s 5 ms ». */
-export function formatPrecise(durationMs: number): string {
-    const ms = Math.max(0, Math.round(durationMs));
-    if (ms < 1000) {
-        return `${ms} ms`;
-    }
-    const hours = Math.floor(ms / 3_600_000);
-    const minutes = Math.floor(ms / 60_000) % 60;
-    const seconds = Math.floor(ms / 1000) % 60;
-    const millis = ms % 1000;
-    const parts: string[] = [];
-    if (hours > 0) {
-        parts.push(`${hours} h`);
-    }
-    if (hours > 0 || minutes > 0) {
-        parts.push(`${minutes.toString().padStart(hours > 0 ? 2 : 1, '0')} min`);
-    }
-    parts.push(`${(hours > 0 || minutes > 0) ? seconds.toString().padStart(2, '0') : seconds} s`);
-    if (millis > 0) {
-        parts.push(`${millis} ms`);
-    }
-    return parts.join(' ');
-}
