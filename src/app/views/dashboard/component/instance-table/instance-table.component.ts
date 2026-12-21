@@ -40,6 +40,7 @@ export class InstanceTableComponent {
     }
 
     @Output() onNavigateInstance = new EventEmitter<{event: MouseEvent, appName: string, instanceId: string}>();
+    @Output() restartClick = new EventEmitter<{ event: MouseEvent, minStart: number, appName: string }>();
 
     hoveredApp: string | null = null;
     pinnedApp: string | null = null;
