@@ -7,3 +7,60 @@ chart {
   display: block;
   width: 100%;
 }
+
+.qdd-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  div {
+    display: flex;
+    flex: 1 1 180px;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    background: white;
+    border-radius: 0.5rem;
+  }
+}
+
+.qdd-table-container {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.qdd-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+
+  caption {
+    padding: 0.5rem;
+    text-align: left;
+    font-weight: 600;
+  }
+
+  .qdd-pagination {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  .qdd-request-detail {
+    margin-top: 1.5rem;
+  }
+
+  pre {
+    max-width: 40rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  th, td {
+    padding: 0.5rem;
+    border-bottom: 1px solid #e0e0e0;
+  }
+}

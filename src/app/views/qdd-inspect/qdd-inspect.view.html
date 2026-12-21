@@ -16,7 +16,7 @@
   </div>
 </page-panel>
 
-<section class="kpi-page" aria-label="Qualité des données" [attr.aria-busy]="loading">
+<section class="kpi-page" aria-label="Qualité des données" [attr.aria-busy]="loading || applicationsLoading">
   <section class="kpi-chart-card" aria-labelledby="missing-session-title">
     <div class="kpi-chart-header">
       <div class="kpi-chart-title-group">
@@ -29,6 +29,88 @@
       <p *ngIf="error" role="alert">Impossible de charger les données. Vérifiez la connexion au serveur.</p>
       <p *ngIf="!loading && !error && !rows.length">Aucune requête sans session sur cette période.</p>
       <chart *ngIf="!error && (loading || rows.length)" type="bar" [config]="chartConfig" [data]="rows" [isLoading]="loading"></chart>
+    </div>
+  </section>
+  <p *ngIf="applicationsError" role="alert">Impossible de charger la répartition par application. Vérifiez la connexion au serveur.</p>
+  <section class="qdd-summary" *ngIf="!applicationsLoading && !applicationsError && summary as totals" aria-label="Synthèse des requêtes sans session">
+    <div><strong>Requêtes concernées</strong><span>{{ totals.count | number }}</span></div>
+    <div><strong>Première occurrence</strong><span>{{ totals.firstSeen != null ? (totals.firstSeen | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</span></div>
+    <div><strong>Dernière occurrence</strong><span>{{ totals.lastSeen != null ? (totals.lastSeen | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</span></div>
+  </section>
+  <section class="kpi-chart-card" *ngIf="!applicationsError && (applicationsLoading || applications.length)" aria-labelledby="missing-session-applications-title">
+    <div class="kpi-chart-header">
+      <div class="kpi-chart-title-group">
+        <span class="kpi-accent-bar blue-bar"></span>
+        <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">fact_check</mat-icon>
+        <h2 id="missing-session-applications-title" class="kpi-chart-title">Requêtes {{ typeControl.value }} sans session par application</h2>
+      </div>
+    </div>
+    <div class="kpi-chart-body">
+      <chart type="bar" [config]="appChartConfig" [data]="applications" [isLoading]="applicationsLoading"></chart>
+      <div class="qdd-table-container" *ngIf="!applicationsLoading && applications.length">
+        <table class="qdd-table">
+          <caption>Période des requêtes sans session par application</caption>
+          <thead><tr><th scope="col">Application</th><th scope="col">Nombre</th><th scope="col">Première occurrence</th><th scope="col">Dernière occurrence</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let application of applications">
+              <td>{{ application.label }}</td>
+              <td>{{ application.count | number }}</td>
+              <td>{{ application.firstSeen != null ? (application.firstSeen | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</td>
+              <td>{{ application.lastSeen != null ? (application.lastSeen | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <section class="kpi-chart-card" aria-labelledby="missing-session-requests-title">
+    <div class="kpi-chart-header"><h2 id="missing-session-requests-title" class="kpi-chart-title">Détail des requêtes sans session</h2></div>
+    <div class="kpi-chart-body" [attr.aria-busy]="requestsLoading">
+      <p *ngIf="requestsLoading">Chargement des requêtes…</p>
+      <p *ngIf="requestsError" role="alert">Impossible de charger les requêtes. Vérifiez la connexion au serveur.</p>
+      <p *ngIf="!requestsLoading && !requestsError && !requests.length">Aucune requête sans session sur cette période.</p>
+      <div class="qdd-table-container" *ngIf="!requestsLoading && requests.length">
+        <table class="qdd-table">
+          <caption>Requêtes concernées</caption>
+          <thead><tr><th scope="col">Date</th><th scope="col">Application d'origine</th><th scope="col">Destination / URL</th><th scope="col">Session parente</th><th scope="col">Détails</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let request of requests | slice:0:pageSize">
+              <td>{{ request.start | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>{{ request.appName || 'Non renseignée' }}</td>
+              <td>{{ request.method }} {{ requestDestination(request) }}</td>
+              <td>{{ request.parent ? 'Identifiant présent, session introuvable' : 'Identifiant absent' }}</td>
+              <td><button mat-button type="button" (click)="showRequest(request)">Voir les traces</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="qdd-pagination">
+          <button mat-button type="button" [disabled]="requestPage === 0" (click)="changeRequestPage(requestPage - 1)">Précédent</button>
+          <span>Page {{ requestPage + 1 }}</span>
+          <button mat-button type="button" [disabled]="requests.length <= pageSize" (click)="changeRequestPage(requestPage + 1)">Suivant</button>
+        </div>
+      </div>
+      <section *ngIf="selectedRequest as request" class="qdd-request-detail" aria-label="Traces de la requête sélectionnée">
+        <h3>Traces de la requête {{ request.id }}</h3>
+        <p>Session parente : {{ request.parent ? 'identifiant ' + request.parent + ', session introuvable' : 'identifiant absent' }}. La cause de cette absence ne peut pas être déterminée automatiquement.</p>
+        <a [routerLink]="['/request', selectedRouteType, request.id]" [queryParams]="{namespace: currentNamespace}">Ouvrir le détail Inspect</a>
+        <p *ngIf="stagesLoading">Chargement des traces…</p>
+        <p *ngIf="stagesError" role="alert">Impossible de charger les traces de cette requête.</p>
+        <p *ngIf="!stagesLoading && !stagesError && !stages.length">Aucun stage enregistré pour cette requête.</p>
+        <div class="qdd-table-container" *ngIf="!stagesLoading && stages.length">
+          <table class="qdd-table">
+            <caption>Stages et exceptions enregistrés</caption>
+            <thead><tr><th scope="col">Stage</th><th scope="col">Début</th><th scope="col">Exception</th><th scope="col">Cause et stacktrace enregistrées</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let stage of stages">
+                <td>{{ stage.name }}</td>
+                <td>{{ stage.start | date:'dd/MM/yyyy HH:mm:ss.SSS' }}</td>
+                <td>{{ stage.errType || '—' }}<br>{{ stage.errMsg }}</td>
+                <td><details *ngIf="stage.cause || stage.stacktrace"><summary>Afficher</summary><strong *ngIf="stage.cause">Cause</strong><pre *ngIf="stage.cause">{{ stage.cause | json }}</pre><strong *ngIf="stage.stacktrace">Stacktrace</strong><pre *ngIf="stage.stacktrace">{{ stage.stacktrace | json }}</pre></details><span *ngIf="!stage.cause && !stage.stacktrace">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   </section>
 </section>
