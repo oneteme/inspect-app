@@ -191,6 +191,13 @@ export const SCHEDULE_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   }).map(column => SCHEDULE_COLUMN_WIDTHS[column.key] ? { ...column, width: SCHEDULE_COLUMN_WIDTHS[column.key] } : column)
 };
 
+/** Parcours Client (`view`) : pas de traitement asynchrone, la colonne et son filtre sont retirés de MAIN_SESSION_TABLE_CONFIG. */
+export const VIEW_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
+  ...MAIN_SESSION_TABLE_CONFIG,
+  columns: MAIN_SESSION_TABLE_CONFIG.columns.filter(column => column.key !== 'asyncDuration'),
+  slices: MAIN_SESSION_TABLE_CONFIG.slices.filter(slice => slice.columnKey !== 'asyncDuration')
+};
+
 export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
