@@ -17,7 +17,7 @@ import {NavigationHistoryService, NavigationResult} from "../../service/navigati
 import {MatDialog} from "@angular/material/dialog";
 import {BrowserConfigModalComponent} from "../../shared/_component/session-info-modal/browser-config-modal.component";
 import {
-    buildCsv, changedParamKeys, displayRoute, findPauses, NavigationHistory, NavigationPage,
+    changedParamKeys, displayRoute, findPauses, NavigationHistory, NavigationPage,
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
 } from "../../shared/navigation-history";
 import {formatDuration} from "../../shared/pipe/duration.pipe";
@@ -246,16 +246,6 @@ export class AnalyticsView implements OnDestroy {
 
     isRouteFiltered(ranked: RankedPage): boolean {
         return this.routeFilter !== null && this.routeFilter === ranked.route;
-    }
-
-    /** Export CSV des vues actuellement affichées. */
-    exportCsv(): void {
-        const user = (this.history?.summary.user || 'utilisateur').replace(/[^\w.-]/g, '_');
-        const link = this._document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([buildCsv(this.filteredPages)], {type: 'text/csv;charset=utf-8'}));
-        link.download = `parcours-${user}-onglet-${this.selectedTab + 1}.csv`;
-        link.click();
-        URL.revokeObjectURL(link.href);
     }
 
     /** Défilement différé : le temps que l'étape visée soit rendue après la levée d'un filtre. */

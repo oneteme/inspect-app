@@ -177,9 +177,6 @@
                 <button *ngIf="hasGroups" type="button" class="toolbar-btn" (click)="toggleAll()">
                     <mat-icon>{{allExpanded ? 'unfold_less' : 'unfold_more'}}</mat-icon>{{allExpanded ? 'Tout replier' : 'Tout déplier'}}
                 </button>
-                <button type="button" class="toolbar-btn" (click)="exportCsv()" matTooltip="Exporte les vues affichées au format CSV">
-                    <mat-icon>download</mat-icon>Exporter
-                </button>
             </div>
 
             <div *ngIf="filteredPages.length === 0" class="no-results">
