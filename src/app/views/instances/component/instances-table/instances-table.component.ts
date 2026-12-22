@@ -76,6 +76,7 @@ export class InstancesTableComponent {
       ariaLabel: 'Environnement',
       data: {
         detailsInstance: {
+          'appName': row.appName,
           'app.env': row.env,
           'app.branch': row.branch,
           'app.commit': row.hash,
