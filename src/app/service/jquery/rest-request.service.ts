@@ -150,8 +150,9 @@ export class RestRequestService {
     getLatency(data: {serie: ChartItem, indicator: ChartItem, group: ChartItem, stack?: ChartItem },
                filters: {namespace: string, start: Date, end: Date, hosts?: string[], method?: string[], selections?: ChartFilterSelection[], instanceType?: string, groupedBy?: string }): Observable<any[]> {
         const ctx = groupedRequestContext(data, filters);
+        const latency = `${data.serie.jquery.value()}.minus(rest_session.${data.serie.jquery.value()})`;
         let args: any = {
-            'select': `${data.indicator.jquery.value()}(${data.serie.jquery.value()}.minus(rest_session.${data.serie.jquery.value()})):${data.indicator.jquery.buildAlias(data.serie.jquery.buildAlias())},${groupColumn(data.group, ctx.groupDateHour)}`,
+            'select': `${data.indicator.jquery.value(latency)}:${data.indicator.jquery.buildAlias(data.serie.jquery.buildAlias())},${groupColumn(data.group, ctx.groupDateHour)}`,
             'status.gt': 0,
             'instance.namespace': filters.namespace,
             'start.ge': filters.start.toISOString(),

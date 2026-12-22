@@ -6,18 +6,28 @@ import {PERFORMANCE_INDICATORS} from "../performance-indicators";
 import {VOLUMETRY_INDICATORS} from "../volumetry-indicators";
 import {ChartConfig, ChartItem, ChartSection} from "../types";
 
-const durationMeasure = (key: 'avg' | 'min' | 'max', label: string, selected: boolean): ChartItem => ({
-  key,
+// Mêmes statistiques que « Performance » (percentiles, médiane, moyenne, min, max) ; la valeur reçoit l'expression de latence.
+const LATENCY_STATS: {key: string, label: string, value: (e: string) => string}[] = [
+  {key: 'p99', label: 'p99', value: e => `percentileDisc(0.99).within(group.order(${e}))`},
+  {key: 'percentile', label: 'p95', value: e => `percentileDisc(0.95).within(group.order(${e}))`},
+  {key: 'median', label: 'Médiane (p50)', value: e => `percentileDisc(0.5).within(group.order(${e}))`},
+  {key: 'avg', label: 'Moyenne', value: e => `avg(${e})`},
+  {key: 'min', label: 'Minimum', value: e => `min(${e})`},
+  {key: 'max', label: 'Maximum', value: e => `max(${e})`}
+];
+
+const durationMeasure = (stat: typeof LATENCY_STATS[number], selected: boolean): ChartItem => ({
+  key: stat.key,
   selected,
   group: 'Durées',
   unit: DURATION_UNIT,
   menu: {
-    label
+    label: stat.label
   },
   jquery: {
-    value: (s: string) => key,
-    buildAlias: () => key,
-    buildName: (chartItem) => label,
+    value: (e: string) => stat.value(e),
+    buildAlias: () => stat.key,
+    buildName: () => stat.label,
     buildColor: () => '#0080ff'
   }
 });
@@ -109,11 +119,7 @@ export const AUDIENCE_CHART_CONFIG = (groups: ChartSection, filters?: ChartSecti
 export const REST_LATENCY_CHART_CONFIG = (groupedBy: string, filterGroupedBy: string = groupedBy): ChartConfig =>
   elapsedChart({
     optional: false,
-    items: [
-      durationMeasure('avg', 'Moyenne', true),
-      durationMeasure('min', 'Minimum', false),
-      durationMeasure('max', 'Maximum', false)
-    ]
+    items: LATENCY_STATS.map(stat => durationMeasure(stat, stat.key === 'avg'))
   }, REST_GROUPS_CONFIG(groupedBy), REST_FILTERS_CONFIG(filterGroupedBy));
 
 export const REST_GROUPS_CONFIG = (groupedBy: string): ChartSection => withMenuIcons(REQUEST_REST_ICONS, {
