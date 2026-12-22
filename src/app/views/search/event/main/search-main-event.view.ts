@@ -21,10 +21,10 @@ import {MY_DATE_FORMATS} from "../../../../shared/shared.module";
 import {MAT_DATE_RANGE_SELECTION_STRATEGY} from "@angular/material/datepicker";
 import {CustomDateRangeSelectionStrategy} from "../../../../shared/material/custom-date-range-selection-strategy";
 
-const USER_EVENT_COLUMN_OVERRIDES: Record<string, { header?: string, icon?: string, groupable?: boolean, sliceable?: boolean }> = {
+const USER_EVENT_COLUMN_OVERRIDES: Record<string, { header?: string, icon?: string, iconFontSet?: 'material-icons-outlined' | 'material-symbols-outlined', groupable?: boolean, sliceable?: boolean }> = {
     resource: {header: 'Element', icon: 'ink_selection', groupable: true, sliceable: true},
     type: {header: 'Action', icon: 'gesture_select'},
-    scope: {header: 'Section', icon: 'web'}
+    scope: {header: 'Section', icon: 'browse', iconFontSet: 'material-symbols-outlined'}
 };
 
 @Component({
