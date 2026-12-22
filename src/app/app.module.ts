@@ -184,7 +184,7 @@ const routes: Route[] = [
       {
         path: 'web/history/:address',
         component: UserFlowView,
-        title: 'Historique de navigation'
+        title: 'Parcours Utilisateur • Historique'
       },
       {
         path: 'home',

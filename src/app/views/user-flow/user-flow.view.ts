@@ -440,9 +440,10 @@ export class UserFlowView implements OnDestroy {
             this.params.instanceId = queryParams.instance;
             this.params.appName = queryParams.app;
             this._pageTitleService.set({
-                icon: 'tab_recent',
+                icon: 'web_stories',
                 iconOutlined: true,
-                title: 'Historique de navigation'
+                title: 'Parcours Utilisateur • Historique',
+                subtitle: 'Chronologie des visites'
             });
             this.params.namespace = queryParams.namespace || app.defaultNamespace;
             const period = this.resolvePeriod(queryParams);
