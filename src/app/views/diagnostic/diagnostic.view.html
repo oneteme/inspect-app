@@ -129,7 +129,7 @@
           </ng-template>
 
           <ng-template jqtCellDef="instanceEnv" let-row>
-            <span [matTooltip]="row.appName ? 'Diagnostic de l\'instance' : 'Application inconnue'">
+            <span [matTooltip]="row.appName ? 'Voir dans Instances' : 'Application inconnue'">
               <button mat-icon-button color="primary" [disabled]="!row.appName" (click)="openInstance($event, row)">
                 <mat-icon class="material-symbols-outlined">link</mat-icon>
               </button>
@@ -154,7 +154,7 @@
             <span [title]="row.message">{{ row.message }}</span>
           </ng-template>
           <ng-template jqtCellDef="instanceEnv" let-row>
-            <span [matTooltip]="row.appName ? 'Diagnostic de l\'instance' : 'Application inconnue'">
+            <span [matTooltip]="row.appName ? 'Voir dans Instances' : 'Application inconnue'">
               <button mat-icon-button color="primary" [disabled]="!row.appName" (click)="openInstance($event, row)">
                 <mat-icon class="material-symbols-outlined">link</mat-icon>
               </button>

@@ -5,7 +5,7 @@ import {ActivatedRoute} from '@angular/router';
 import {MatDialog} from '@angular/material/dialog';
 import {TableProvider} from '@oneteme/jquery-table';
 import {ChartComponent} from '@oneteme/jquery-echarts';
-import {catchError, EMPTY, finalize, merge, Observable, Subject, switchMap, takeUntil, tap} from 'rxjs';
+import {catchError, EMPTY, finalize, map, merge, Observable, of, Subject, switchMap, takeUntil, tap} from 'rxjs';
 import {LogEntry} from '../../model/trace.model';
 import {LogEntryService} from '../../service/jquery/log-entry.service';
 import {InstanceTraceService} from '../../service/jquery/instance-trace.service';
@@ -65,7 +65,7 @@ export class DiagnosticView implements OnDestroy {
     appName: new FormControl<string[]>([], {nonNullable: true})
   });
   appNames: string[] = [];
-  /** Période de vie de chaque instance du diagnostic, pour ouvrir la page superviseur sur toute sa durée. */
+  /** Période de vie de chaque instance du diagnostic, pour ouvrir la page Instances sur toute sa durée. */
   private readonly _instancePeriods = new Map<string, IPeriod>();
   isLoadingApps = false;
   params: Partial<QueryParams> = {};
@@ -203,8 +203,20 @@ export class DiagnosticView implements OnDestroy {
 
   openInstance(event: MouseEvent, row: LogEntry): void {
     const period = this._instancePeriods.get(row.instanceEnv) ?? this.params.period;
-    this._router.navigateOnClick(event, ['/supervision', row.appName], {
-      queryParams: {instance: row.instanceEnv, namespace: this.params.namespace, ...period.buildParams()}
+    // Ctrl+clic : l'onglet est ouvert tout de suite, un window.open après l'appel réseau serait bloqué.
+    const tab = event.ctrlKey ? this._router.open('', '_blank') : null;
+    this._instanceService.getInstanceDetail(row.instanceEnv).pipe(
+        map(instance => instance.type === 'CLIENT' ? 'CLIENT' : 'SERVER'),
+        catchError(() => of('SERVER')),
+        takeUntil(this._destroy$)
+    ).subscribe(type => {
+      const commands = ['/instances'];
+      const extras = {queryParams: {namespace: this.params.namespace, apps: row.appName, type, ...period.buildParams()}};
+      if (tab) {
+        tab.location.href = `#/${this._router.createUrlTree(commands, extras).toString()}`;
+      } else {
+        void this._router.navigate(commands, extras);
+      }
     });
   }
 
