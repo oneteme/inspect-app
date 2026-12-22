@@ -379,19 +379,13 @@ export class UserFlowView implements OnDestroy {
         return origin?.index ?? 0;
     }
 
-    isOriginTab(tab: NavigationTab): boolean {
-        const originInstanceId = this.result?.originInstanceId;
-        return !!originInstanceId && tab.instanceIds.includes(originInstanceId);
-    }
-
     /** Plusieurs utilisateurs sur une même adresse : rare, signalé par un bandeau. */
     get multipleUsers(): string[] {
         return this.result?.users ?? [];
     }
 
     tabTooltip(tab: NavigationTab): string {
-        const views = plural(tab.pageViews, 'page vue', 'pages vues');
-        return this.isOriginTab(tab) ? views + ' · onglet qui a ouvert cette page' : views;
+        return plural(tab.pageViews, 'navigation', 'navigations');
     }
 
     selectTab(tab: NavigationTab) {
