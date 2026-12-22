@@ -520,7 +520,7 @@ export const STAGE_TABLE_CONFIG: TableProvider<AbstractStage> = {
 export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'instant', header: 'Horodate', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '12%', minWidth: 170 },
+    { key: 'instant', header: 'Horodate', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '10%', minWidth: 120 },
     { key: 'appName', header: 'Application', icon: 'widgets', width: '13%', minWidth: 120 },
     { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '38%', minWidth: 250 },
     { key: 'thread', header: 'Thread', icon: 'call_split', width: '18%', minWidth: 120 },
@@ -545,7 +545,7 @@ export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
 export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'instant', header: 'Horodate', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '14%', minWidth: 170 },
+    { key: 'instant', header: 'Horodate', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '10%', minWidth: 120 },
     { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '44%', minWidth: 250 },
     { key: 'thread', header: 'Thread', icon: 'call_split', width: '20%', minWidth: 120 },
     { key: 'action', header: 'Tag', icon: 'tag', iconFontSet: 'material-symbols-outlined', width: '22%', minWidth: 120 },
