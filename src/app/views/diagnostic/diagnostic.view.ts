@@ -211,7 +211,7 @@ export class DiagnosticView implements OnDestroy {
         takeUntil(this._destroy$)
     ).subscribe(type => {
       const commands = ['/instances'];
-      const extras = {queryParams: {namespace: this.params.namespace, apps: row.appName, type, ...period.buildParams()}};
+      const extras = {queryParams: {namespace: this.params.namespace, apps: row.appName, type, instance: row.instanceEnv, ...period.buildParams()}};
       if (tab) {
         tab.location.href = `#/${this._router.createUrlTree(commands, extras).toString()}`;
       } else {

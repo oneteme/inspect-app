@@ -42,6 +42,9 @@ export class InstancesTableComponent {
 
   @Input() isLoading = false;
 
+  /** Identifiant de l'instance à mettre en évidence. */
+  @Input() highlightedId: string | null = null;
+
   /** Recharge les lignes avec les colonnes lazy demandées (cumul). */
   @Input() lazyLoader: (columns: string[]) => Observable<SupervisionInstancePeriod[]> = () => EMPTY;
 
@@ -49,7 +52,8 @@ export class InstancesTableComponent {
     ...INSTANCES_TABLE_CONFIG,
     initialLazyColumns: getInitialLazyColumns(INSTANCES_TABLE_CONFIG),
     lazyLoader: columns => this.lazyLoader(columns),
-    onRowSelected: (row, event) => this.instanceSelected.emit({row, event})
+    onRowSelected: (row, event) => this.instanceSelected.emit({row, event}),
+    rowClass: row => row.id === this.highlightedId ? 'row-highlight' : ''
   };
 
   versionColor: any;

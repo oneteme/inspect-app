@@ -489,6 +489,11 @@ tr.mat-mdc-row {
     background: linear-gradient(90deg, rgba(148, 163, 184, 0.08) 0%, transparent 100%) !important;
   }
 
+  &.row-highlight > td.mat-mdc-cell:first-of-type {
+    border-left: 3px solid #2196F3;
+    background: linear-gradient(90deg, rgba(33, 150, 243, 0.16) 0%, transparent 100%);
+  }
+
   &.row-progress > td.mat-mdc-cell:first-of-type {
     border-left: 3px solid #2196F3 !important;
     background: linear-gradient(90deg, rgba(33, 150, 243, 0.08) 0%, transparent 100%) !important;

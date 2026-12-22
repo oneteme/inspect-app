@@ -53,6 +53,8 @@ export class InstancesView implements OnInit, OnDestroy {
   period: Period = getDefaultRelativePeriod(DEFAULT_STEP_MINUTES);
   appNames: string[] = [];
   instances: SupervisionInstancePeriod[] = [];
+  /** Instance ciblée par le paramètre `instance` de l'URL (lien depuis le diagnostic), mise en évidence dans la table. */
+  highlightedInstanceId: string | null = null;
   /** Colonnes lazy déjà demandées ; la requête de base les inclut (au départ, celles des préférences enregistrées). */
   private _lazyColumns: string[] = getInitialLazyColumns(INSTANCES_TABLE_CONFIG);
   private _criteria: {namespace: string, start: Date, end: Date, appNames: string[], type: string};
@@ -77,6 +79,7 @@ export class InstancesView implements OnInit, OnDestroy {
     this.namespace = namespace;
     this.period = this.extractPeriod(params);
     const selectedApps = this.toArray(params['apps']);
+    this.highlightedInstanceId = params['instance'] || null;
     const type: InstanceType = params['type'] === 'CLIENT' ? 'CLIENT' : DEFAULT_TYPE;
     const typeChanged = type !== this.loadedType;
     this._pageTitleService.set({
