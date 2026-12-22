@@ -13,28 +13,38 @@ const TIME_STATS = [
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// Statut en série : le nom de l'indicateur suit la valeur quand plusieurs indicateurs sont tracés ensemble, sinon les légendes se répètent.
+const statusStacks = (name: string, multi?: boolean): ChartSection => {
+  const stacks = PERFORMANCE_STATUS_STACKS();
+  return {...stacks, items: stacks.items.map(item => ({...item, jquery: {...item.jquery, buildName: (_serie: ChartItem, value: string) => multi ? `${value} · ${name}` : value}}))};
+};
+
 /** Percentiles, moyenne, minimum et maximum d'une expression ; `prefix` distingue les clés et alias de plusieurs groupes sur un même graphique. */
-const timeGroup = (group: string, unit: UnitConfig, expression: (s?: string) => string, options: {prefix?: string, serverCriteria?: Record<string, string>, defaultSelected?: boolean} = {}): ChartItem<IndicatorExtra>[] => {
-  const {prefix, serverCriteria, defaultSelected = false} = options;
-  return TIME_STATS.map(stat => ({
-    key: prefix ? `${prefix}${capitalize(stat.alias)}` : stat.alias,
-    selected: defaultSelected && stat.alias === 'percentile',
-    group,
-    unit,
-    menu: {
-      label: stat.label
-    },
-    extra: {
-      stacks: PERFORMANCE_STATUS_STACKS()
-    },
-    jquery: {
-      value: (s?: string) => stat.value(expression(s)),
-      buildAlias: () => prefix ? `${prefix}_${stat.alias}` : stat.alias,
-      buildName: () => prefix ? `${group} · ${stat.label}` : stat.label,
-      buildColor: () => '#0080ff',
-      serverCriteria
-    }
-  }));
+const timeGroup = (group: string, unit: UnitConfig, expression: (s?: string) => string, options: {prefix?: string, serverCriteria?: Record<string, string>, defaultSelected?: boolean, multi?: boolean} = {}): ChartItem<IndicatorExtra>[] => {
+  const {prefix, serverCriteria, defaultSelected = false, multi} = options;
+  return TIME_STATS.map(stat => {
+    const name = prefix ? `${group} · ${stat.label}` : stat.label;
+    return {
+      key: prefix ? `${prefix}${capitalize(stat.alias)}` : stat.alias,
+      selected: defaultSelected && stat.alias === 'percentile',
+      ...(multi ? {multi: true} : {}),
+      group,
+      unit,
+      menu: {
+        label: stat.label
+      },
+      extra: {
+        stacks: statusStacks(name, multi)
+      },
+      jquery: {
+        value: (s?: string) => stat.value(expression(s)),
+        buildAlias: () => prefix ? `${prefix}_${stat.alias}` : stat.alias,
+        buildName: () => name,
+        buildColor: () => '#0080ff',
+        serverCriteria
+      }
+    };
+  });
 };
 
 export const PERFORMANCE_INDICATORS = (): ChartSection<IndicatorExtra> => ({
@@ -45,15 +55,15 @@ export const PERFORMANCE_INDICATORS = (): ChartSection<IndicatorExtra> => ({
 // -1 = pas de traitement asynchrone
 const ASYNC_SERVER_CRITERIA = {'async_duration.ge': '0'};
 
-// Temps total en ms : elapsed_time (s) converti en ms, plus async_duration (ms) ; async_duration_notnull vaut 0 sans traitement asynchrone.
+// Temps de réponse en ms : elapsed_time (s) converti en ms, plus async_duration (ms) ; async_duration_notnull vaut 0 sans traitement asynchrone.
 const TOTAL_DURATION_EXPRESSION = 'elapsed_time.multiply(1000).plus(async_duration_notnull)';
 
-/** Indicateurs de performance des pages session : « Temps différé » (async_duration) et « Temps total » (durée + async). */
-export const SESSION_PERFORMANCE_INDICATORS = (): ChartSection<IndicatorExtra> => ({
+/** Indicateurs de performance des pages session : « Temps différé » (async_duration) et « Temps de réponse » (durée + async), activables ensemble avec `multi`. */
+export const SESSION_PERFORMANCE_INDICATORS = (options: {multi?: boolean} = {}): ChartSection<IndicatorExtra> => ({
   optional: false,
   items: [
-    ...timeGroup('Temps total', ASYNC_DURATION_UNIT, () => TOTAL_DURATION_EXPRESSION, {prefix: 'total', defaultSelected: true}),
-    ...timeGroup('Temps différé', ASYNC_DURATION_UNIT, () => 'async_duration', {prefix: 'deferred', serverCriteria: ASYNC_SERVER_CRITERIA})
+    ...timeGroup('Temps de réponse', ASYNC_DURATION_UNIT, () => TOTAL_DURATION_EXPRESSION, {prefix: 'total', defaultSelected: true, multi: options.multi}),
+    ...timeGroup('Temps différé', ASYNC_DURATION_UNIT, () => 'async_duration', {prefix: 'deferred', serverCriteria: ASYNC_SERVER_CRITERIA, multi: options.multi})
   ]
 });
 

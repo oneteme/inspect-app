@@ -57,7 +57,7 @@ export const STARTUP_SESSION_PERFORMANCE_CHART_CONFIG = (groupedBy: string, filt
       }
     }]
   },
-  indicators: SESSION_PERFORMANCE_INDICATORS(),
+  indicators: SESSION_PERFORMANCE_INDICATORS({multi: true}),
   groups: STARTUP_SESSION_GROUPS_CONFIG(groupedBy),
   filters: STARTUP_SESSION_FILTERS_CONFIG(filterGroupedBy)
 });

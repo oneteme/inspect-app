@@ -20,7 +20,7 @@ export const REST_SESSION_PERFORMANCE_CHART_CONFIG = (groupedBy: string, filterG
       }
     }]
   },
-  indicators: SESSION_PERFORMANCE_INDICATORS(),
+  indicators: SESSION_PERFORMANCE_INDICATORS({multi: true}),
   groups: REST_SESSION_GROUPS_CONFIG(groupedBy),
   filters: REST_SESSION_FILTERS_CONFIG(filterGroupedBy)
 });
