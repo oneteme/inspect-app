@@ -126,13 +126,13 @@
                             [class.title-copy--done]="userCopied"
                             [matTooltip]="userCopied ? 'Copié' : 'Copier l\'utilisateur'"
                             (click)="copyUser(history.summary.user)">
-                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--user">person</mat-icon>
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--user">badge</mat-icon>
                         <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--hover">content_copy</mat-icon>
                         <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--done">check</mat-icon>
                         <strong>{{history.summary.user}}</strong>
                     </button>
                     <ng-template #unknownUser>
-                        <mat-icon class="material-symbols-outlined">person</mat-icon>
+                        <mat-icon class="material-symbols-outlined">badge</mat-icon>
                         <strong>Utilisateur inconnu</strong>
                     </ng-template>
                     <span>{{result.browser.appName}}</span>
