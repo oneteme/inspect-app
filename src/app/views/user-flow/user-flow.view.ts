@@ -32,8 +32,8 @@ const TAB_COLORS = ['#1464dc', '#d97706', '#7c3aed', '#0d9488', '#db2777', '#65a
 const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
 
 @Component({
-    templateUrl: './analytics.view.html',
-    styleUrls: ['./analytics.view.scss'],
+    templateUrl: './user-flow.view.html',
+    styleUrls: ['./user-flow.view.scss'],
     providers: [
         {
             provide: DateAdapter, useClass: CustomDateAdapter
@@ -46,7 +46,7 @@ const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {weekday: 'long', day: 'nume
         }
     ]
 })
-export class AnalyticsView implements OnDestroy {
+export class UserFlowView implements OnDestroy {
     private readonly _navigationService = inject(NavigationHistoryService);
     private readonly _activatedRoute = inject(ActivatedRoute);
     private readonly _router = inject(EnvRouter);
