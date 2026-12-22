@@ -74,6 +74,9 @@ export class VerticalTabsComponent {
   }
 
   onKeydown(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     const visibleIndexes = this.tabs
       .map((tab, index) => (this.isShown(tab) && !this.isGroup(tab) ? index : -1))
       .filter(index => index >= 0);
