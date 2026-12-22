@@ -85,7 +85,7 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
       searchValue: (row: RestSessionDto) => fmtMethod(row.method) + ' ' + (row.path || '')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', width: '15%', minWidth: 150, groupable: false, sliceable: false,
+      key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '15%', minWidth: 150, groupable: false, sliceable: false,
       searchValue: (row: RestSessionDto) => fmtStart(row.start)
     },
     {
@@ -139,7 +139,7 @@ export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   columns: [
     { key: 'appName', header: 'Application', icon: 'widgets', width: '15%', minWidth: 170 },
     { key: 'location', header: 'Ressource', icon: 'extension', width: '30%', minWidth: 200 },
-    { key: 'start', header: 'Début', icon: 'schedule', width: '15%', minWidth: 150, groupable: false, sliceable: false },
+    { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '15%', minWidth: 150, groupable: false, sliceable: false },
     {
       key: 'duration', header: 'Temps de Réponse', icon: 'timer', width: '20%', minWidth: 180, groupable: false, sliceable: false,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
@@ -210,7 +210,7 @@ export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
       searchValue: (row: RestRequestDto) => fmtMethod(row.method) + ' ' + (row.path || '')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: RestRequestDto) => fmtStart(row.start)
     },
     {
@@ -264,7 +264,7 @@ export const DATABASE_REQUEST_TABLE_CONFIG: TableProvider<DatabaseRequestDto> = 
       searchValue: (row: DatabaseRequestDto) => fmtMethod(row.command) + ' ' + (row.schema || row.name || 'N/A')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: DatabaseRequestDto) => fmtStart(row.start)
     },
     {
@@ -312,7 +312,7 @@ export const FTP_REQUEST_TABLE_CONFIG: TableProvider<FtpRequestDto> = {
       searchValue: (row: FtpRequestDto) => fmtMethod(row.command)
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: FtpRequestDto) => fmtStart(row.start)
     },
     {
@@ -359,7 +359,7 @@ export const LDAP_REQUEST_TABLE_CONFIG: TableProvider<DirectoryRequestDto> = {
       searchValue: (row: DirectoryRequestDto) => fmtMethod(row.command)
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: DirectoryRequestDto) => fmtStart(row.start)
     },
     {
@@ -405,7 +405,7 @@ export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
       searchValue: (row: LocalRequest) => fmtMethod((row as any).type) + ' ' + ((row as any).name || 'N/A')
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: LocalRequest) => fmtStart(row.start)
     },
     {
@@ -451,7 +451,7 @@ export const SMTP_REQUEST_TABLE_CONFIG: TableProvider<MailRequestDto> = {
       searchValue: (row: MailRequestDto) => fmtMethod((row as any).command)
     },
     {
-      key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '15%', minWidth: 150,
+      key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '15%', minWidth: 150,
       searchValue: (row: MailRequestDto) => fmtStart(row.start)
     },
     {
@@ -496,7 +496,7 @@ export const STAGE_TABLE_CONFIG: TableProvider<AbstractStage> = {
       key: 'resource', header: 'Ressource', icon: 'category', width: '30%', minWidth: 160,
       searchValue: (row: AbstractStage) => fmtMethod(row.command) + ' ' + ((row as any).args ?? row.arg ?? '')
     },
-    { key: 'start', header: 'Début', icon: 'schedule', sliceable: false, groupable: false, width: '20%', minWidth: 150 },
+    { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '20%', minWidth: 150 },
     {
       key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '30%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
@@ -520,7 +520,7 @@ export const STAGE_TABLE_CONFIG: TableProvider<AbstractStage> = {
 export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '12%', minWidth: 170 },
+    { key: 'instant', header: 'Horodate', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '12%', minWidth: 170 },
     { key: 'appName', header: 'Application', icon: 'widgets', width: '13%', minWidth: 120 },
     { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '38%', minWidth: 250 },
     { key: 'thread', header: 'Thread', icon: 'call_split', width: '18%', minWidth: 120 },
@@ -545,7 +545,7 @@ export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
 export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'instant', header: 'Horodate', icon: 'schedule', sliceable: false, groupable: false, width: '14%', minWidth: 170 },
+    { key: 'instant', header: 'Horodate', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '14%', minWidth: 170 },
     { key: 'message', header: 'Message', icon: 'chat', sliceable: false, groupable: false, width: '44%', minWidth: 250 },
     { key: 'thread', header: 'Thread', icon: 'call_split', width: '20%', minWidth: 120 },
     { key: 'action', header: 'Tag', icon: 'tag', iconFontSet: 'material-symbols-outlined', width: '22%', minWidth: 120 },
@@ -570,7 +570,7 @@ export const DEPLOIEMENT_TABLE_CONFIG: TableProvider<LastServerStart & { lastTra
   ...DEFAULT_TABLE_CONFIG,
   columns: [
     { key: 'appName', header: 'Application', icon: 'widgets', width: '25%', minWidth: 180 },
-    { key: 'duration', header: 'Depuis', icon: 'schedule', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
+    { key: 'duration', header: 'Depuis', icon: 'schedule', iconFontSet: 'material-symbols-outlined', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
     { key: 'version', header: 'Version', icon: 'label', width: '20%', minWidth: 130 },
     { key: 'branch', header: 'Branche', icon: 'fork_right', width: '25%', minWidth: 180 },
     { key: 'restart', header: 'Démarrage', icon: 'restart_alt', groupable: false, sliceable: false, width: '18%', minWidth: 170 },
@@ -602,7 +602,7 @@ export const INSTANCE_TABLE_CONFIG: TableProvider<{appName: string, version: str
   ...DEFAULT_TABLE_CONFIG,
   columns: [
     { key: 'appName', header: 'Application', icon: 'widgets', width: '20%', minWidth: 180 },
-    { key: 'duration', header: 'Depuis', icon: 'schedule', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
+    { key: 'duration', header: 'Depuis', icon: 'schedule', iconFontSet: 'material-symbols-outlined', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
     { key: 'version', header: 'Version', icon: 'label', width: '15%', minWidth: 130 },
     { key: 'branch', header: 'Branche', icon: 'fork_right', width: '20%', minWidth: 180 },
     { key: 'restart', header: 'Redémarrages', icon: 'restart_alt', width: '10%', minWidth: 150 },
@@ -635,7 +635,7 @@ export const SESSION_EVENT_TABLE_CONFIG: TableProvider<SessionEventDto> = {
   columns: [
     { key: 'appName', header: 'Application', width: '13%', minWidth: 120, icon:'widgets' },
     {
-      key: 'instant', header: 'Date', icon: 'schedule', width: '10%', minWidth: 140, groupable: false, sliceable: false,
+      key: 'instant', header: 'Date', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '10%', minWidth: 140, groupable: false, sliceable: false,
       searchValue: (row: SessionEventDto) => fmtStart(row.instant)
     },
     { key: 'resource', header: 'Action', groupable: false, sliceable: false, icon: 'action_key', iconFontSet: 'material-symbols-outlined', width: '52%', minWidth: 160,
