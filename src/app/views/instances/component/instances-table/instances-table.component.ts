@@ -85,7 +85,12 @@ export class InstancesTableComponent {
           'version': row.version
         },
         additionalProperties: row.additionalProperties,
-        resource$: this._instanceService.getInstanceResource(row.id)
+        resource$: this._instanceService.getInstanceResource(row.id),
+        detailsPoste: row.type === 'CLIENT' ? {
+          instanceId: row.id,
+          os: row.os,
+          re: row.re
+        } : null
       }
     });
   }
