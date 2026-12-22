@@ -29,6 +29,7 @@
                                 <ng-container *ngIf="getItemCategory(item) !== 'status'"> : </ng-container>
                                 « {{item.event?.value}} »
                             </span>
+                            <span *ngIf="item.event?.location" class="event-location"> {{item.event?.location}}</span>
                             <button *ngIf="hasLongMessage(item, false)"
                                     class="event-toggle"
                                     (click)="$event.stopPropagation(); toggleMessage(item, false)"
