@@ -197,7 +197,7 @@
                     </div>
                     <div class="page-row" [id]="'page-' + page.id" [style.--tab-color]="tabColor(page.tab)"
                          [class.is-background]="isMostlyBackground(page)" [class.is-highlighted]="highlightedId === page.id">
-                        <span class="page-time">{{page.start | date: 'HH:mm:ss'}}</span>
+                        <span class="page-time">{{latestView(page).start | date: 'HH:mm:ss'}}</span>
                         <div class="page-main">
                             <div class="page-title-row">
                                 <span class="page-name">{{page.name}}</span>
@@ -239,7 +239,7 @@
                             <span>Durée</span>
                             <span></span>
                         </div>
-                        <div *ngFor="let view of page.views" class="page-child">
+                        <div *ngFor="let view of newestViews(page)" class="page-child">
                             <span class="page-time">{{view.start | date: 'HH:mm:ss'}}</span>
                             <span class="page-params">
                                 <ng-container *ngIf="queryParams(view.location).length > 0; else noParams">

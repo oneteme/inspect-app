@@ -98,6 +98,7 @@ export class UserFlowView implements OnDestroy {
     private _pauses = new Map<string, number>();
     private readonly _expanded = new Set<string>();
     private readonly _changedParams = new Map<string, Set<string>>();
+    private readonly _newestViews = new Map<string, NavigationView[]>();
     private readonly _tabPages = new Map<number, NavigationPage[]>();
     /** Onglets dont la frise affiche le temps en arrière-plan à la place du temps actif. */
     private readonly _backgroundLanes = new Set<number>();
@@ -200,6 +201,21 @@ export class UserFlowView implements OnDestroy {
         }
     }
 
+    /** Vue la plus récente d'un groupe : son heure est celle affichée sur la ligne du groupe. */
+    latestView(page: NavigationPage): NavigationView {
+        return page.views[page.views.length - 1];
+    }
+
+    /** Vues d'un groupe, la plus récente en premier comme les étapes. Mémorisé par étape. */
+    newestViews(page: NavigationPage): NavigationView[] {
+        let views = this._newestViews.get(page.id);
+        if (!views) {
+            views = [...page.views].reverse();
+            this._newestViews.set(page.id, views);
+        }
+        return views;
+    }
+
     /** Paramètres dont la valeur change d'une vue à l'autre d'un même groupe. */
     changedParams(page: NavigationPage): Set<string> {
         let changed = this._changedParams.get(page.id);
@@ -279,6 +295,7 @@ export class UserFlowView implements OnDestroy {
                     this.result = result;
                     this.selectedTab = this.originTab(result);
                     this._changedParams.clear();
+                    this._newestViews.clear();
                     this._tabPages.clear();
                     this._backgroundLanes.clear();
                     this.resetFilters();
