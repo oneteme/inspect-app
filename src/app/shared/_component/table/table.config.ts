@@ -197,7 +197,9 @@ export const VIEW_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   columns: MAIN_SESSION_TABLE_CONFIG.columns
     .filter(column => column.key !== 'asyncDuration')
     .map(column => column.key === 'duration' ? { ...column, header: 'Durée' } : column),
-  slices: MAIN_SESSION_TABLE_CONFIG.slices.filter(slice => slice.columnKey !== 'asyncDuration')
+  slices: MAIN_SESSION_TABLE_CONFIG.slices
+    .filter(slice => slice.columnKey !== 'asyncDuration')
+    .map(slice => slice.columnKey === 'duration' ? { ...slice, title: 'Durée' } : slice)
 };
 
 export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
