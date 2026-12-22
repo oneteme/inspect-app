@@ -500,6 +500,11 @@ tr.mat-mdc-row {
   }
 }
 
+// Colonne "instance" (diagnostic) : pas d'icône dans l'en-tête, l'icône reste dans les menus Grouper/Filtrer par
+.cdk-column-instance .head-icon {
+  display: none;
+}
+
 button.nav-item-with-kpi {
   width: 100%;
 

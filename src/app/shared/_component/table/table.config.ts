@@ -526,7 +526,7 @@ export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
     { key: 'thread', header: 'Thread', icon: 'call_split', width: '18%', minWidth: 120 },
     { key: 'action', header: 'Tag', icon: 'tag', iconFontSet: 'material-symbols-outlined', width: '19%', minWidth: 120 },
     { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px', inFieldsMenu: false },
-    { key: 'instanceEnv', header: 'Instance', icon: 'deployed_code', iconFontSet: 'material-symbols-outlined', optional: true, minWidth: 150 },
+    { key: 'instance', value: (row: LogEntry) => row.instanceEnv, icon: 'deployed_code', iconFontSet: 'material-symbols-outlined', groupable: true, sliceable: true, sortable: false, inFieldsMenu: false, width: '80px' },
     { key: 'version', header: 'Version', icon: 'label', optional: true, minWidth: 180 },
     { key: 'branch', header: 'Branche', icon: 'fork_right', lazy: true, minWidth: 130 }
   ],
@@ -550,7 +550,7 @@ export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
     { key: 'thread', header: 'Thread', icon: 'call_split', width: '20%', minWidth: 120 },
     { key: 'action', header: 'Tag', icon: 'tag', iconFontSet: 'material-symbols-outlined', width: '22%', minWidth: 120 },
     { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px', inFieldsMenu: false },
-    { key: 'instanceEnv', header: 'Instance', icon: 'deployed_code', iconFontSet: 'material-symbols-outlined', optional: true, minWidth: 150 },
+    { key: 'instance', value: (row: LogEntry) => row.instanceEnv, icon: 'deployed_code', iconFontSet: 'material-symbols-outlined', groupable: true, sliceable: true, sortable: false, inFieldsMenu: false, width: '80px' },
     { key: 'version', header: 'Version', icon: 'label', optional: true, minWidth: 180 },
     { key: 'branch', header: 'Branche', icon: 'fork_right', lazy: true, minWidth: 130 }
   ],
