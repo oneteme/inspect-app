@@ -105,7 +105,8 @@ export class RequestTimelineComponent implements OnChanges {
         const dimensions = ORGANIZER_ATTRIBUTES.filter(a => this.dataArray.some(r => a.value(r)));
         // Même ordre pour Champs, Grouper par et Filtrer par.
         const attributes = [...dimensions, STAGE_ATTRIBUTE];
-        const hasParameters = this.dataArray.some(r => r.parameters);
+        // Une requête REST n'a jamais de payload : le champ reste le défaut, sans contenu sur les barres.
+        const hasParameters = this.requestType === 'rest' || this.dataArray.some(r => r.parameters);
         const fieldAttributes = hasParameters ? [PARAMETERS_ATTRIBUTE, ...attributes] : attributes;
         const defaultField = hasParameters ? PARAMETERS_ATTRIBUTE.key : dimensions.some(a => a.key === 'serverName') ? 'serverName' : STAGE_ATTRIBUTE.key;
         return {
