@@ -97,7 +97,14 @@ export class CompareView implements OnInit, AfterViewChecked, OnDestroy {
   ngOnInit(): void {
     this.id = this.route.snapshot.paramMap.get('id_request') ?? this.route.snapshot.paramMap.get('id_session');
     this.isLoading = true;
-    this._pageTitleService.set({ icon: 'compare_arrows', iconOutlined: true, title: 'Décryptage du Flux', subtitle: this.id });
+    this._pageTitleService
+        .set({
+          icon: 'compare_arrows',
+          iconOutlined: true,
+          title: 'Décryptage du flux',
+          subtitle: 'Cycle de vie de l\'échange HTTP inter-composants',
+          copyValue: this.id
+        });
 
     this.traceService.getCompare(this.id)
       .pipe(finalize(() => this.isLoading = false))
