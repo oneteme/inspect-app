@@ -42,7 +42,8 @@ export const environment = {
         analytics: { enabled: true },
         logger: { enabled: true },          // Capture console.warn and console.error
         reporter: { enabled: true },  // Send internal collector reports
-        storage: { enabled: false }
+        storage: { enabled: false },
+        unhandledRejection: { enabled: true }// default: false }
       },
       tracing: {
         remote: {
