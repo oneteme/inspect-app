@@ -15,7 +15,7 @@ export const INSTANCES_TABLE_CONFIG: TableProvider<SupervisionInstancePeriod> = 
     { key: 'appName', header: 'Application', icon: 'widgets', minWidth: 130 },
     { key: 'version', header: 'Version', icon: 'label', width: '15%', minWidth: 180 },
     { key: 'branch', header: 'Branche', icon: 'fork_right', width: '18%', minWidth: 170 },
-    { key: 'start', header: 'Début', icon: 'schedule', width: '10%', minWidth: 110, groupable: false, sliceable: false },
+    { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '10%', minWidth: 110, groupable: false, sliceable: false },
     { key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '10%', minWidth: 110,
       sortValue: row => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
@@ -42,6 +42,9 @@ export class InstancesTableComponent {
 
   @Input() isLoading = false;
 
+  /** Identifiant de l'instance à mettre en évidence. */
+  @Input() highlightedId: string | null = null;
+
   /** Recharge les lignes avec les colonnes lazy demandées (cumul). */
   @Input() lazyLoader: (columns: string[]) => Observable<SupervisionInstancePeriod[]> = () => EMPTY;
 
@@ -49,7 +52,8 @@ export class InstancesTableComponent {
     ...INSTANCES_TABLE_CONFIG,
     initialLazyColumns: getInitialLazyColumns(INSTANCES_TABLE_CONFIG),
     lazyLoader: columns => this.lazyLoader(columns),
-    onRowSelected: (row, event) => this.instanceSelected.emit({row, event})
+    onRowSelected: (row, event) => this.instanceSelected.emit({row, event}),
+    rowClass: row => row.id === this.highlightedId ? 'row-highlight' : ''
   };
 
   versionColor: any;

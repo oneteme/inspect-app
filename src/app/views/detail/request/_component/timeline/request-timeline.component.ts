@@ -1,5 +1,5 @@
 import {Component, Input, OnChanges} from "@angular/core";
-import {formatTimelineRange, formatTimelineTime, TimelineGroupDef, TimelineProvider} from "@oneteme/jquery-timeline";
+import {formatTimelineRange, formatTimelineTime, TimelineGroupByDef, TimelineGroupDef, TimelineProvider} from "@oneteme/jquery-timeline";
 import {AbstractRequest, AbstractStage, StagePayload} from "../../../../../model/trace.model";
 import {getErrorClassName} from "../../../../../shared/util";
 import {COMMAND_COLOR} from "../../../../../shared/palette";
@@ -33,9 +33,14 @@ interface OrganizerAttribute {
     value: (r: RequestTimelineRow) => string | undefined;
     group: (r: RequestTimelineRow) => string | undefined;
     groupLabel?: (v: unknown) => string;
+    sortGroups?: TimelineGroupByDef<RequestTimelineRow>['sortGroups'];
 }
 
-const STAGE_ATTRIBUTE: OrganizerAttribute = {key: 'stage', label: 'Étape', icon: 'linear_scale', value: r => r.stageName, group: r => r.stageName};
+/** Lanes d'étapes triées de la plus ancienne à la plus récente (début de la dernière occurrence). */
+const STAGE_ATTRIBUTE: OrganizerAttribute = {
+    key: 'stage', label: 'Étape', icon: 'linear_scale', value: r => r.stageName, group: r => r.stageName,
+    sortGroups: (a, b) => a.latestStart - b.latestStart
+};
 
 const PARAMETERS_ATTRIBUTE: OrganizerAttribute = {key: 'payload', label: 'Payload', icon: 'integration_instructions', value: r => r.parameters, group: r => r.parameters};
 
@@ -100,7 +105,8 @@ export class RequestTimelineComponent implements OnChanges {
         const dimensions = ORGANIZER_ATTRIBUTES.filter(a => this.dataArray.some(r => a.value(r)));
         // Même ordre pour Champs, Grouper par et Filtrer par.
         const attributes = [...dimensions, STAGE_ATTRIBUTE];
-        const hasParameters = this.dataArray.some(r => r.parameters);
+        // Une requête REST n'a jamais de payload : le champ reste le défaut, sans contenu sur les barres.
+        const hasParameters = this.requestType === 'rest' || this.dataArray.some(r => r.parameters);
         const fieldAttributes = hasParameters ? [PARAMETERS_ATTRIBUTE, ...attributes] : attributes;
         const defaultField = hasParameters ? PARAMETERS_ATTRIBUTE.key : dimensions.some(a => a.key === 'serverName') ? 'serverName' : STAGE_ATTRIBUTE.key;
         return {
@@ -120,8 +126,10 @@ export class RequestTimelineComponent implements OnChanges {
             organizer: {
                 enabled: true,
                 fields: fieldAttributes.map(a => ({key: a.key, label: a.label, icon: a.icon, target: 'label' as const, value: a.value, visible: a.key === defaultField})),
-                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
-                filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true}))
+                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel, sortGroups: a.sortGroups})),
+                filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
+                defaultGroupBy: STAGE_ATTRIBUTE.key,
+                allowUngroup: false
             },
             inProgress: {enabled: true},
             options: {

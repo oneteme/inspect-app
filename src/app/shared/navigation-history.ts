@@ -399,18 +399,6 @@ export function findPauses(pages: NavigationPage[], minGapMs: number): Map<strin
     return pauses;
 }
 
-export function buildCsv(pages: NavigationPage[]): string {
-    const quote = (value: string | number) => `"${String(value).split('"').join('""')}"`;
-    const rows: (string | number)[][] = [['Début', 'Onglet', 'Page', 'Route', 'Paramètres', 'Durée (ms)', 'Visible (ms)']];
-    for (const page of pages) {
-        for (const view of page.views) {
-            rows.push([new Date(view.start).toISOString(), page.tab + 1, view.name, displayRoute(view.location),
-                queryString(view.location), view.durationMs, view.activeMs]);
-        }
-    }
-    return '\ufeff' + rows.map(row => row.map(quote).join(';')).join('\r\n');
-}
-
 function overlap(intervals: Interval[], start: number, end: number): number {
     return intervals.reduce((total, interval) => total + Math.max(0, Math.min(interval.end, end) - Math.max(interval.start, start)), 0);
 }

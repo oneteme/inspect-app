@@ -5,7 +5,7 @@ import {ActivatedRoute} from '@angular/router';
 import {MatDialog} from '@angular/material/dialog';
 import {TableProvider} from '@oneteme/jquery-table';
 import {ChartComponent} from '@oneteme/jquery-echarts';
-import {catchError, EMPTY, finalize, merge, Subject, switchMap, takeUntil, tap} from 'rxjs';
+import {catchError, EMPTY, finalize, map, merge, Observable, of, Subject, switchMap, takeUntil, tap} from 'rxjs';
 import {LogEntry} from '../../model/trace.model';
 import {LogEntryService} from '../../service/jquery/log-entry.service';
 import {InstanceTraceService} from '../../service/jquery/instance-trace.service';
@@ -48,8 +48,11 @@ export class DiagnosticView implements OnDestroy {
   @ViewChild('activityChartRef') private readonly _activityChartRef: ChartComponent<any, any>;
   @ViewChild('sequenceLossChartRef') private readonly _sequenceLossChartRef: ChartComponent<any, any>;
 
-  readonly anomalyAppTabConfig: TableProvider<LogEntry> = LOG_TABLE_CONFIG;
-  readonly anomalySystemTabConfig: TableProvider<LogEntry> = LOG_SYSTEM_TABLE_CONFIG;
+  /** Colonnes lazy demandées par les tableaux de logs, conservées entre les rechargements. */
+  private _lazyAppColumns: string[] = [];
+  private _lazySystemColumns: string[] = [];
+  readonly anomalyAppTabConfig: TableProvider<LogEntry> = {...LOG_TABLE_CONFIG, lazyLoader: columns => this.loadLazyAppColumns(columns)};
+  readonly anomalySystemTabConfig: TableProvider<LogEntry> = {...LOG_SYSTEM_TABLE_CONFIG, lazyLoader: columns => this.loadLazySystemColumns(columns)};
   readonly anomalyTabs: TabData[] = [
     {label: 'Applicatives', icon: 'widgets', count: 0, visible: true, type: 'app', hasError: false, errorCount: 0},
     {label: 'INSPECT', icon: '', imgIcon: './assets/inspect-right.svg', count: 0, visible: true, type: 'system', hasError: false, errorCount: 0}
@@ -62,6 +65,8 @@ export class DiagnosticView implements OnDestroy {
     appName: new FormControl<string[]>([], {nonNullable: true})
   });
   appNames: string[] = [];
+  /** Période de vie de chaque instance du diagnostic, pour ouvrir la page Instances sur toute sa durée. */
+  private readonly _instancePeriods = new Map<string, IPeriod>();
   isLoadingApps = false;
   params: Partial<QueryParams> = {};
   logEntryByPeriod: LogEntry[] = [];
@@ -129,14 +134,14 @@ export class DiagnosticView implements OnDestroy {
           this.isLoadingLogs = true;
 
           const logs$ = merge(
-              this._logEntryService.getActivityByPeriod(this.args).pipe(
+              this._logEntryService.getActivityByPeriod(this.args, this._lazyAppColumns).pipe(
                   tap(logs => {
                     this.logEntryByPeriod = logs;
                     this.syncAnomalyTabCounts();
                   }),
                   catchError(() => EMPTY)
               ),
-              this._logEntryService.getSystemActivityLogs(this.args).pipe(
+              this._logEntryService.getSystemActivityLogs(this.args, this._lazySystemColumns).pipe(
                   tap(logs => {
                     this.logSystemByPeriod = logs;
                     this.syncAnomalyTabCounts();
@@ -150,6 +155,7 @@ export class DiagnosticView implements OnDestroy {
               this._instanceService.getInstancesByPeriod({namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end}).pipe(
                   tap(instances => {
                     this.appNames = [...new Set(instances.map(instance => instance.appName).filter(Boolean))];
+                    instances.forEach(instance => this._instancePeriods.set(instance.id, new IPeriod(new Date(instance.start), new Date(instance.end ?? Date.now()))));
                   }),
                   catchError(() => EMPTY),
                   finalize(() => this.isLoadingApps = false)
@@ -195,6 +201,35 @@ export class DiagnosticView implements OnDestroy {
     });
   }
 
+  openInstance(event: MouseEvent, row: LogEntry): void {
+    const period = this._instancePeriods.get(row.instanceEnv) ?? this.params.period;
+    // Ctrl+clic : l'onglet est ouvert tout de suite, un window.open après l'appel réseau serait bloqué.
+    const tab = event.ctrlKey ? this._router.open('', '_blank') : null;
+    this._instanceService.getInstanceDetail(row.instanceEnv).pipe(
+        map(instance => instance.type === 'CLIENT' ? 'CLIENT' : 'SERVER'),
+        catchError(() => of('SERVER')),
+        takeUntil(this._destroy$)
+    ).subscribe(type => {
+      const commands = ['/instances'];
+      const extras = {queryParams: {namespace: this.params.namespace, apps: row.appName, type, instance: row.instanceEnv, ...period.buildParams()}};
+      if (tab) {
+        tab.location.href = `#/${this._router.createUrlTree(commands, extras).toString()}`;
+      } else {
+        void this._router.navigate(commands, extras);
+      }
+    });
+  }
+
+  private loadLazyAppColumns(columns: string[]): Observable<LogEntry[]> {
+    this._lazyAppColumns = [...columns];
+    return this._logEntryService.getActivityByPeriod(this.args, this._lazyAppColumns);
+  }
+
+  private loadLazySystemColumns(columns: string[]): Observable<LogEntry[]> {
+    this._lazySystemColumns = [...columns];
+    return this._logEntryService.getSystemActivityLogs(this.args, this._lazySystemColumns);
+  }
+
   openDatabaseInfo(): void {
     this._dialog.open(DatabaseInfoDialogComponent, {
       width: '70vw',
@@ -204,6 +239,7 @@ export class DiagnosticView implements OnDestroy {
 
   private resetActivityData(): void {
     this.appNames = [];
+    this._instancePeriods.clear();
     this.logEntryByPeriod = [];
     this.logSystemByPeriod = [];
     this.syncAnomalyTabCounts();

@@ -22,5 +22,5 @@
   </div>
 </page-panel>
 
-<instances-table class="flex-table" [requests]="instances" [isLoading]="isLoading" [lazyLoader]="lazyLoader"
+<instances-table class="flex-table" [requests]="instances" [highlightedId]="highlightedInstanceId" [isLoading]="isLoading" [lazyLoader]="lazyLoader"
                  (instanceSelected)="onInstanceSelected($event)"></instances-table>

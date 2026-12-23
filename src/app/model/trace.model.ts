@@ -219,6 +219,8 @@ export interface LogEntry {
   startMs: number;
   hasStack: boolean;
   errType?: string;
+  version?: string;
+  branch?: string;
 }
 
 export interface StagePayload {

@@ -40,7 +40,7 @@ import { AuthService } from "./auth/auth.service";
 import { authGuard } from "./auth/auth.guard";
 import { OAuthModule } from "angular-oauth2-oidc";
 import { AuthInterceptor } from "./auth/auth.interceptor";
-import { AnalyticsView } from "./views/analytics/analytics.view";
+import { UserFlowView } from "./views/user-flow/user-flow.view";
 import { SearchMainEventView } from "./views/search/event/main/search-main-event.view";
 import { NgCollectorModule } from "@oneteme/inspect-ng-collector";
 import { environment } from "../environments/environment";
@@ -183,8 +183,8 @@ const routes: Route[] = [
       },
       {
         path: 'web/history/:address',
-        component: AnalyticsView,
-        title: 'Historique de navigation'
+        component: UserFlowView,
+        title: 'Parcours Utilisateur • Historique'
       },
       {
         path: 'home',

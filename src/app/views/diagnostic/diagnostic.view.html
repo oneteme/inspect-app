@@ -127,6 +127,14 @@
           <ng-template jqtCellDef="message" let-row>
             <span [title]="row.message">{{ row.message }}</span>
           </ng-template>
+
+          <ng-template jqtCellDef="instance" let-row>
+            <span [matTooltip]="row.appName ? 'Voir dans Instances' : 'Application inconnue'">
+              <button mat-icon-button color="primary" [disabled]="!row.appName" (click)="openInstance($event, row)">
+                <mat-icon class="material-symbols-outlined">deployed_code</mat-icon>
+              </button>
+            </span>
+          </ng-template>
             <ng-template jqtCellDef="stack" let-row>
                 <span [matTooltip]="row.hasStack ? 'Consulter la Stacktrace' : 'Aucune stack disponible'">
                     <button mat-icon-button color="primary" [disabled]="!row.hasStack"
@@ -144,6 +152,13 @@
           </ng-template>
           <ng-template jqtCellDef="message" let-row>
             <span [title]="row.message">{{ row.message }}</span>
+          </ng-template>
+          <ng-template jqtCellDef="instance" let-row>
+            <span [matTooltip]="row.appName ? 'Voir dans Instances' : 'Application inconnue'">
+              <button mat-icon-button color="primary" [disabled]="!row.appName" (click)="openInstance($event, row)">
+                <mat-icon class="material-symbols-outlined">deployed_code</mat-icon>
+              </button>
+            </span>
           </ng-template>
             <ng-template jqtCellDef="stack" let-row>
                   <span [matTooltip]="row.hasStack ? 'Consulter la Stacktrace' : 'Aucune stack disponible'">

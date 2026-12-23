@@ -1,5 +1,5 @@
 import {Component, inject, Input, OnChanges, SimpleChanges} from "@angular/core";
-import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
+import {formatTimelineRange, formatTimelineTime, TimelineCustomTime, TimelineGroupByDef, TimelineItemEvent, TimelineProvider} from "@oneteme/jquery-timeline";
 import {EVENT_LOG, EVENT_USER, getEventIcon} from "../../../../constants";
 import {MainSessionView, RestSessionView} from "../../../../../model/request.model";
 import {ExceptionInfo, InstanceEnvironment} from "../../../../../model/trace.model";
@@ -16,6 +16,7 @@ interface OrganizerAttribute {
     value: (r: any) => string | undefined;
     group: (r: any) => string | undefined;
     groupLabel?: (v: unknown) => string;
+    sortGroups?: TimelineGroupByDef['sortGroups'];
 }
 
 const SEARCH_FIELDS = [
@@ -129,7 +130,7 @@ export class DetailTimelineComponent implements OnChanges {
                     },
                     visible: i === 0
                 })),
-                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel})),
+                groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel, sortGroups: a.sortGroups})),
                 // La clé « type » remplace le filtre de la légende, à cette position.
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
                 defaultGroupBy: 'thread',
@@ -155,7 +156,8 @@ export class DetailTimelineComponent implements OnChanges {
     private buildAttributes(): OrganizerAttribute[] {
         const attributes: OrganizerAttribute[] = [
             {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r), group: (r: any) => this.getServerGroup(r)},
-            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r)},
+            // Lanes de threads de la plus ancienne à la plus récente, comme les étapes de la requête.
+            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r), sortGroups: (a, b) => a.latestStart - b.latestStart},
             {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r), group: (r: any) => this.getTypeGroup(r), groupLabel: (v: unknown) => String(v).toUpperCase()}
         ];
         return attributes.filter(a => a.key === 'thread' || this.dataArray.some(r => a.value(r)));

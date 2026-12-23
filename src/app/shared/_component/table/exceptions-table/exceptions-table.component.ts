@@ -15,7 +15,7 @@ export class ExceptionsTableComponent {
   tableConfig: TableProvider<{ stringDate: string, date: number, year: number, errorType: string, count: number, countok: number }> = {
     ...DEFAULT_TABLE_CONFIG,
     columns: [
-      { key: 'stringDate', header: 'Instant', icon: 'schedule', groupable: false, sliceable: false },
+      { key: 'stringDate', header: 'Instant', icon: 'schedule', iconFontSet: 'material-symbols-outlined', groupable: false, sliceable: false },
       { key: 'errorType', header: 'Exception', icon: 'error_outline', groupable: false, sliceable: false, value: (row) => this.removePackage(row.errorType) },
       { key: 'percent', header: 'Taux', icon: 'percent', groupable: false, sliceable: false,
         sortValue: (row) => parseFloat(this._decimalPipe.transform((row['count'] * 100) / row['countok'] , '1.0-2', 'en_US') || '0')

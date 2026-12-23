@@ -1,7 +1,7 @@
 import {Component, inject, Input, ViewChild} from "@angular/core";
 import {QueryParams} from "../../../../model/conf.model";
 import {finalize, Observable, of} from "rxjs";
-import {buildFilterSelections, toFilterValues,AUDIENCE_CHART_CONFIG, SCHEDULE_SESSION_FILTERS_CONFIG, SCHEDULE_SESSION_GROUPS_CONFIG, SCHEDULE_SESSION_PERFORMANCE_CHART_CONFIG, SCHEDULE_SESSION_STATUS_CHART_CONFIG, ChartConfig, buildSeries, lineTypeOptions, pivotByStack} from "../../kpi.config";
+import {buildFilterSelections, toFilterValues,AUDIENCE_CHART_CONFIG, SCHEDULE_SESSION_FILTERS_CONFIG, SCHEDULE_SESSION_GROUPS_CONFIG, SCHEDULE_SESSION_PERFORMANCE_CHART_CONFIG, SCHEDULE_SESSION_STATUS_CHART_CONFIG, ChartConfig, buildSeries, lineTypeOptions, pivotByStack, volumetryChart, volumetryParts, volumetryYAliases, volumetrySubheaderLabel, VolumetryRowCache} from "../../kpi.config";
 import {STATUS_CHART_PROVIDER_BASE, AUDIENCE_CHART_PROVIDER_BASE} from "../../kpi.constants";
 import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
 import {formatChartDates, periodManagement, PeriodGranularities, resolveViewGranularity, resolvePeriodSliceDisplay} from "../../../../shared/util";
@@ -36,6 +36,8 @@ export class ScheduleComponent {
   $performanceSlice: OrganizerSliceState | null = null;
   $performanceFilterValues: Record<string, string[]> = {};
   $performanceDisplayUnit = '';
+  performanceSubheader = volumetrySubheaderLabel;
+  private readonly $performanceRows = new VolumetryRowCache();
   $audienceRepartition: Partial<{data: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true };
   $audienceOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
   $audienceSlice: OrganizerSliceState | null = null;
@@ -231,27 +233,26 @@ export class ScheduleComponent {
 
   private _fetchPerformance(): void {
     const cfg = this.$performanceRepartition.chartConfig;
-    const ind = cfg.indicators.items.find(i => i.selected);
+    const parts = volumetryParts(cfg);
     const grp = cfg.groups.items.find(g => g.selected);
-    const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
+    const filters = { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$performanceGranularity.axis, selections: buildFilterSelections(cfg, this.$performanceFilterValues), type: 'SCHEDULE' };
+
     this.$performanceRepartition.loading = true;
     this.$performanceRepartition.data = [];
-    this._mainSessionService.getCustom(
-      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, groupedBy: this.$performanceGranularity.axis, selections: buildFilterSelections(cfg, this.$performanceFilterValues), type: 'SCHEDULE' }
-    ).pipe(finalize(() => this.$performanceRepartition.loading = false))
-    .subscribe(data => {
-      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$performanceGranularity.axis, this.datePipe, this.params.period.start) : data;
-            const series = buildSeries(cfg.series.items, ind, grp, stk, formattedData, cfg.stacked);
-      const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
-      this.$performanceRepartition.data = pivoted;
-      const yAlias = ind?.jquery.buildAlias(cfg.series.items.find(s => s.selected)?.jquery.buildAlias() ?? '') ?? '';
-      this.$performanceDisplayUnit = this._resolveDisplayUnit(ind?.unit, formattedData, yAlias);
+    this.$performanceRows.load(parts, JSON.stringify({filters, group: grp?.key}), ({indicator, series, stack}) => this._mainSessionService.getCustom({ series, indicator, group: grp, stack }, filters))
+    .pipe(finalize(() => this.$performanceRepartition.loading = false))
+    .subscribe(results => {
+      const rowSets = results.map(data => grp?.key === 'date' ? formatChartDates(data, this.$performanceGranularity.axis, this.datePipe, this.params.period.start) : data);
+      const chart = volumetryChart(parts, rowSets, grp, cfg.stacked);
+      const unit = parts[0]?.indicator.unit;
+      this.$performanceRepartition.data = chart.data;
+      const yAliases = volumetryYAliases(parts);
+      this.$performanceDisplayUnit = this._resolveDisplayUnit(unit, rowSets.flat(), yAliases);
       this.$performanceRepartition.chartProvider = {
         ...this.STATUS_CHART_PROVIDER_BASE,
-        series,
-        yUnit: ind?.unit,
-        optionsByType: lineTypeOptions(series)
+        series: chart.series,
+        yUnit: unit,
+        optionsByType: lineTypeOptions(chart.series)
       } as ChartProvider<string, number>;
     });
   }

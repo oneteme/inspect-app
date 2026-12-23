@@ -17,7 +17,7 @@ import {NavigationHistoryService, NavigationResult} from "../../service/navigati
 import {MatDialog} from "@angular/material/dialog";
 import {BrowserConfigModalComponent} from "../../shared/_component/session-info-modal/browser-config-modal.component";
 import {
-    buildCsv, changedParamKeys, displayRoute, findPauses, NavigationHistory, NavigationPage,
+    changedParamKeys, displayRoute, findPauses, NavigationHistory, NavigationPage,
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
 } from "../../shared/navigation-history";
 import {formatDuration} from "../../shared/pipe/duration.pipe";
@@ -32,8 +32,8 @@ const TAB_COLORS = ['#1464dc', '#d97706', '#7c3aed', '#0d9488', '#db2777', '#65a
 const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
 
 @Component({
-    templateUrl: './analytics.view.html',
-    styleUrls: ['./analytics.view.scss'],
+    templateUrl: './user-flow.view.html',
+    styleUrls: ['./user-flow.view.scss'],
     providers: [
         {
             provide: DateAdapter, useClass: CustomDateAdapter
@@ -46,7 +46,7 @@ const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {weekday: 'long', day: 'nume
         }
     ]
 })
-export class AnalyticsView implements OnDestroy {
+export class UserFlowView implements OnDestroy {
     private readonly _navigationService = inject(NavigationHistoryService);
     private readonly _activatedRoute = inject(ActivatedRoute);
     private readonly _router = inject(EnvRouter);
@@ -98,6 +98,7 @@ export class AnalyticsView implements OnDestroy {
     private _pauses = new Map<string, number>();
     private readonly _expanded = new Set<string>();
     private readonly _changedParams = new Map<string, Set<string>>();
+    private readonly _newestViews = new Map<string, NavigationView[]>();
     private readonly _tabPages = new Map<number, NavigationPage[]>();
     /** Onglets dont la frise affiche le temps en arrière-plan à la place du temps actif. */
     private readonly _backgroundLanes = new Set<number>();
@@ -200,6 +201,21 @@ export class AnalyticsView implements OnDestroy {
         }
     }
 
+    /** Vue la plus récente d'un groupe : son heure est celle affichée sur la ligne du groupe. */
+    latestView(page: NavigationPage): NavigationView {
+        return page.views[page.views.length - 1];
+    }
+
+    /** Vues d'un groupe, la plus récente en premier comme les étapes. Mémorisé par étape. */
+    newestViews(page: NavigationPage): NavigationView[] {
+        let views = this._newestViews.get(page.id);
+        if (!views) {
+            views = [...page.views].reverse();
+            this._newestViews.set(page.id, views);
+        }
+        return views;
+    }
+
     /** Paramètres dont la valeur change d'une vue à l'autre d'un même groupe. */
     changedParams(page: NavigationPage): Set<string> {
         let changed = this._changedParams.get(page.id);
@@ -248,16 +264,6 @@ export class AnalyticsView implements OnDestroy {
         return this.routeFilter !== null && this.routeFilter === ranked.route;
     }
 
-    /** Export CSV des vues actuellement affichées. */
-    exportCsv(): void {
-        const user = (this.history?.summary.user || 'utilisateur').replace(/[^\w.-]/g, '_');
-        const link = this._document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([buildCsv(this.filteredPages)], {type: 'text/csv;charset=utf-8'}));
-        link.download = `parcours-${user}-onglet-${this.selectedTab + 1}.csv`;
-        link.click();
-        URL.revokeObjectURL(link.href);
-    }
-
     /** Défilement différé : le temps que l'étape visée soit rendue après la levée d'un filtre. */
     private scrollTo(elementId: string, block: ScrollLogicalPosition): void {
         setTimeout(() => this._document.getElementById(elementId)?.scrollIntoView({behavior: 'smooth', block}));
@@ -289,6 +295,7 @@ export class AnalyticsView implements OnDestroy {
                     this.result = result;
                     this.selectedTab = this.originTab(result);
                     this._changedParams.clear();
+                    this._newestViews.clear();
                     this._tabPages.clear();
                     this._backgroundLanes.clear();
                     this.resetFilters();
@@ -372,19 +379,13 @@ export class AnalyticsView implements OnDestroy {
         return origin?.index ?? 0;
     }
 
-    isOriginTab(tab: NavigationTab): boolean {
-        const originInstanceId = this.result?.originInstanceId;
-        return !!originInstanceId && tab.instanceIds.includes(originInstanceId);
-    }
-
     /** Plusieurs utilisateurs sur une même adresse : rare, signalé par un bandeau. */
     get multipleUsers(): string[] {
         return this.result?.users ?? [];
     }
 
     tabTooltip(tab: NavigationTab): string {
-        const views = plural(tab.pageViews, 'page vue', 'pages vues');
-        return this.isOriginTab(tab) ? views + ' · onglet qui a ouvert cette page' : views;
+        return plural(tab.pageViews, 'navigation', 'navigations');
     }
 
     selectTab(tab: NavigationTab) {
@@ -450,9 +451,10 @@ export class AnalyticsView implements OnDestroy {
             this.params.instanceId = queryParams.instance;
             this.params.appName = queryParams.app;
             this._pageTitleService.set({
-                icon: 'tab_recent',
+                icon: 'web_stories',
                 iconOutlined: true,
-                title: 'Historique de navigation'
+                title: 'Parcours Utilisateur • Historique',
+                subtitle: 'Chronologie des visites'
             });
             this.params.namespace = queryParams.namespace || app.defaultNamespace;
             const period = this.resolvePeriod(queryParams);

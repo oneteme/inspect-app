@@ -62,7 +62,7 @@ import {MediaTypeChartComponent} from "./kpi/_component/media-type-chart/media-t
 import {DependentChartComponent} from "./kpi/_component/dependent-chart/dependent-chart.component";
 import {StartupComponent} from "./kpi/session/startup/startup.component";
 import {CompareView} from "./compare/compare.view";
-import {AnalyticsView} from "./analytics/analytics.view";
+import {UserFlowView} from "./user-flow/user-flow.view";
 import {SearchMainEventView} from "./search/event/main/search-main-event.view";
 import {BrowserConfigModalComponent} from "../shared/_component/session-info-modal/browser-config-modal.component";
 
@@ -138,7 +138,7 @@ import {BrowserConfigModalComponent} from "../shared/_component/session-info-mod
     DependentChartComponent,
     MediaTypeChartComponent,
     CompareView,
-    AnalyticsView
+    UserFlowView
   ]
 })
 export class ViewsModule { }
