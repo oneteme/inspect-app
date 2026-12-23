@@ -80,6 +80,7 @@ export class InstancesTableComponent {
       ariaLabel: 'Environnement',
       data: {
         detailsInstance: {
+          'appName': row.appName,
           'app.env': row.env,
           'app.branch': row.branch,
           'app.commit': row.hash,
@@ -89,7 +90,12 @@ export class InstancesTableComponent {
           'version': row.version
         },
         additionalProperties: row.additionalProperties,
-        resource$: this._instanceService.getInstanceResource(row.id)
+        resource$: this._instanceService.getInstanceResource(row.id),
+        detailsPoste: row.type === 'CLIENT' ? {
+          instanceId: row.id,
+          os: row.os,
+          re: row.re
+        } : null
       }
     });
   }

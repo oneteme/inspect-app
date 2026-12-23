@@ -1,7 +1,8 @@
-import {Component, Inject} from "@angular/core";
+import {Component, inject, Inject} from "@angular/core";
 import {MAT_DIALOG_DATA} from "@angular/material/dialog";
-import {map, Observable, shareReplay, startWith} from "rxjs";
+import {catchError, map, Observable, of, shareReplay, startWith} from "rxjs";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
+import {JQueryService} from "../../../../service/jquery/jquery.service";
 
 type ParameterRow = { key: string; value: any };
 
@@ -33,11 +34,13 @@ function toRows(values: Record<string, unknown> | null | undefined): ParameterRo
     .dialog-tabs .tab-panel { grid-area: 1 / 1; min-height: 0; overflow: hidden; animation: none; }
     .dialog-tabs .tab-panel.hidden { display: block; visibility: hidden; pointer-events: none; }
     .dialog-loading { display: flex; justify-content: center; align-items: center; height: 100%; }
+    .dialog-tabs app-browser-config-modal { grid-area: 1 / 1; min-height: 0; }
   `]
 })
 export class AdditionalPropertiesDialogComponent {
   readonly tabs: TabData[];
   readonly environmentRows: ParameterRow[];
+  readonly jqueryService = inject(JQueryService);
   /** Présent uniquement lorsque la configuration est proposée dans les onglets. */
   readonly configuration$: Observable<ConfigurationState> | null;
   selectedIndex = 0;
@@ -45,13 +48,14 @@ export class AdditionalPropertiesDialogComponent {
   constructor(@Inject(MAT_DIALOG_DATA) public data: {
     additionalProperties: Record<string, unknown>,
     detailsInstance: Record<string, unknown>,
-    resource$?: Observable<Record<string, unknown> | null>
+    resource$?: Observable<Record<string, unknown> | null>,
+    detailsPoste?: { instanceId?: string; os?: string; re?: string } | null,
   }) {
     this.environmentRows = toRows({
       ...data.additionalProperties,
       ...data.detailsInstance
     });
-    this.tabs = [sectionTab('environment', 'Environnement', 'computer')];
+    this.tabs = [sectionTab('environment', 'Environnement', 'cloud')];
     this.configuration$ = null;
     if (data.resource$) {
       this.tabs.push(sectionTab('configuration', 'Configuration', 'settings'));
@@ -60,6 +64,13 @@ export class AdditionalPropertiesDialogComponent {
         startWith({loading: true, rows: []}),
         shareReplay(1)
       );
+    }
+    if (data.detailsPoste?.instanceId) {
+      const posteTab = {...sectionTab('poste', 'Aperçu', 'computer'), visible: false};
+      this.tabs.push(posteTab);
+      this.jqueryService.getBrowserConfig({instanceId: [data.detailsPoste.instanceId]})
+          .pipe(catchError(() => of(null)))
+          .subscribe(configs => posteTab.visible = !!configs?.length);
     }
   }
 
