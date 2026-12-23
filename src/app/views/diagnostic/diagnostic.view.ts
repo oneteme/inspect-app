@@ -44,6 +44,8 @@ export class DiagnosticView implements OnDestroy {
   private readonly _decimalPipe = inject(DecimalPipe);
   private readonly _dialog = inject(MatDialog);
   private readonly _destroy$ = new Subject<void>();
+  private readonly _stacktraceCache = new Map<string, {stacktrace: string; errType: string}>();
+  private readonly _pendingStacktraceKeys = new Set<string>();
 
   @ViewChild('activityChartRef') private readonly _activityChartRef: ChartComponent<any, any>;
   @ViewChild('sequenceLossChartRef') private readonly _sequenceLossChartRef: ChartComponent<any, any>;
@@ -192,12 +194,37 @@ export class DiagnosticView implements OnDestroy {
   }
 
   openLogStacktrace(row: LogEntry): void {
-    this._logEntryService.getStacktrace(row.instanceEnv, row.startMs).subscribe(({stacktrace, errType}) => {
-      this._dialog.open(StacktraceDialogComponent, {
-        width: '80vw',
-        height: '60vh',
-        data: {message: row.message, stack: stacktrace, errType}
-      });
+    const key = JSON.stringify([row.instanceEnv, row.startMs]);
+    const cached = this._stacktraceCache.get(key);
+
+    if (cached) {
+      this.openStacktraceDialog(row, cached);
+      return;
+    }
+
+    if (this._pendingStacktraceKeys.has(key)) {
+      return;
+    }
+
+    this._pendingStacktraceKeys.add(key);
+    this._logEntryService.getStacktrace(row.instanceEnv, row.startMs).pipe(
+        takeUntil(this._destroy$),
+        finalize(() => this._pendingStacktraceKeys.delete(key))
+    ).subscribe(result => {
+      this._stacktraceCache.set(key, result);
+      this.openStacktraceDialog(row, result);
+    });
+  }
+
+  private openStacktraceDialog(row: LogEntry, result: {stacktrace: string; errType: string}): void {
+    this._dialog.open(StacktraceDialogComponent, {
+      width: '80vw',
+      height: '60vh',
+      data: {
+        message: row.message,
+        stack: result.stacktrace,
+        errType: result.errType
+      }
     });
   }
 
