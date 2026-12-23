@@ -25,11 +25,13 @@ function toRows(values: Record<string, unknown> | null | undefined): ParameterRo
 @Component({
   templateUrl: './additional-properties-dialog.component.html',
   styles: [`
-    .dialog-table { display: flex; flex-direction: column; height: 60vh; min-width: min(640px, 80vw); }
+    /* Taille fixée sur le viewport : identique quel que soit l'onglet, et réduite avec la fenêtre.
+       80vw = largeur max du dialogue Material, moins le padding horizontal de .modal-body. */
+    .dialog-table { display: flex; flex-direction: column; width: calc(80vw - 32px); height: 60vh; }
     .dialog-table ::ng-deep jquery-table { --jqt-header-height: 40px; --jqt-footer-height: 40px; }
-    .dialog-tabs { height: 60vh; min-width: min(640px, 80vw); }
-    .dialog-tabs .dialog-table { height: 100%; min-width: 0; }
-    .dialog-tabs .tab-content { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+    .dialog-tabs { width: calc(80vw - 32px); height: 60vh; box-sizing: border-box; overflow: hidden; }
+    .dialog-tabs .dialog-table { width: 100%; height: 100%; }
+    .dialog-tabs .tab-content { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
     /* Les panneaux restent superposés et mesurés : on les masque sans display:none ni animation d'entrée pour éviter tout flash. */
     .dialog-tabs .tab-panel { grid-area: 1 / 1; min-height: 0; overflow: hidden; animation: none; }
     .dialog-tabs .tab-panel.hidden { display: block; visibility: hidden; pointer-events: none; }
