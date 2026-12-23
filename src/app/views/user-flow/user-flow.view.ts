@@ -15,12 +15,13 @@ import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
 import {NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
 import {MatDialog} from "@angular/material/dialog";
-import {BrowserConfigModalComponent} from "../../shared/_component/session-info-modal/browser-config-modal.component";
 import {
     changedParamKeys, displayRoute, findPauses, NavigationHistory, NavigationPage,
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
 } from "../../shared/navigation-history";
 import {formatDuration} from "../../shared/pipe/duration.pipe";
+import {AdditionalPropertiesDialogComponent} from "../instances/component/additional-properties-dialog/additional-properties-dialog.component";
+import {InstanceService} from "../../service/jquery/instance.service";
 
 type SearchFilter = 'hideBackground' | 'onlyParams';
 
@@ -55,6 +56,7 @@ export class UserFlowView implements OnDestroy {
     private readonly _document = inject(DOCUMENT);
     private readonly $destroy = new Subject<void>();
     private readonly $cancelRequests = new Subject<void>();
+    private readonly _instanceService = inject(InstanceService);
     readonly filterForm = new FormGroup({
         range: new FormGroup({
             start: new FormControl<Date | null>(null, [Validators.required]),
@@ -397,21 +399,41 @@ export class UserFlowView implements OnDestroy {
     }
 
     /** Ouvre les détails du poste à partir de la dernière instance de l'onglet ; os et résolution sont ceux du navigateur. */
-    openTabDetails(tab: NavigationTab, event: Event) {
+    openTabDetails(tab: NavigationTab, event: Event): void {
         event.stopPropagation();
-        const browser = this.result?.browser;
         const instanceId = tab.instanceIds[tab.instanceIds.length - 1];
-        if (!browser || !instanceId) {
+        if (!instanceId)
             return;
-        }
-        this._dialog.open(BrowserConfigModalComponent, {
-            width: '580px',
-            maxWidth: '94vw',
-            maxHeight: '90vh',
-            data: {instanceId, os: browser.os, re: browser.re}
+
+        this._instanceService.getInstanceDetail(instanceId).pipe(
+            takeUntil(this.$cancelRequests),
+            takeUntil(this.$destroy)
+        ).subscribe(instance => {
+            this._dialog.open(AdditionalPropertiesDialogComponent, {
+                ariaLabel: 'Environnement',
+                data: {
+                    instanceType: instance.type,
+                    subtitleAppName: instance.name,
+                    detailsInstance: {
+                        'app.version': instance.version,
+                        'app.env': instance.env,
+                        'app.branch': instance.branch,
+                        'app.commit': instance.hash,
+                        'runtime.version': instance.re,
+                        'server.os': instance.os,
+                        'server.user': instance.user
+                    },
+                    additionalProperties: instance.additionalProperties,
+                    resource$: this._instanceService.getInstanceResource(instance.id),
+                    detailsPoste: {
+                        instanceId: instance.id,
+                        os: instance.os,
+                        re: instance.re
+                    }
+                }
+            });
         });
     }
-
     isBackgroundView(tab: NavigationTab): boolean {
         return this._backgroundLanes.has(tab.index);
     }
