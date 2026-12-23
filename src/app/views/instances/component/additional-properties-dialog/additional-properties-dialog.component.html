@@ -6,7 +6,7 @@
             </div>
             <div class="modal-info">
                 <div class="modal-title">{{ tabs[selectedIndex].label }}</div>
-                <div class="modal-subtitle">{{ data.detailsInstance.appName + ' ' + (data.detailsInstance.version || data.detailsInstance['app.version'] || '') }}</div>
+                <div class="modal-subtitle">{{ getSubtitle() }}</div>
             </div>
         </div>
         <button aria-label="Fermer" class="modal-close" mat-dialog-close type="button">

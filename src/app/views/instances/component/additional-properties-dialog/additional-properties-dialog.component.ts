@@ -49,6 +49,8 @@ export class AdditionalPropertiesDialogComponent {
     additionalProperties: Record<string, unknown>,
     detailsInstance: Record<string, unknown>,
     resource$?: Observable<Record<string, unknown> | null>,
+    instanceType?: string;
+    subtitleAppName?: string;
     detailsPoste?: { instanceId?: string; os?: string; re?: string } | null,
   }) {
     this.environmentRows = toRows({
@@ -77,4 +79,17 @@ export class AdditionalPropertiesDialogComponent {
   selectTab(index: number) {
     this.selectedIndex = index;
   }
-}
+
+  getSubtitle(): string {
+    if (this.data.instanceType === 'CLIENT') {
+      return this.data.subtitleAppName ?? '';
+    }
+
+    if (this.data.instanceType === 'SERVER') {
+      return [this.data.subtitleAppName, this.data.detailsInstance['app.version']]
+          .filter(value => !!value)
+          .join(' - ');
+    }
+
+    return '';
+  }}

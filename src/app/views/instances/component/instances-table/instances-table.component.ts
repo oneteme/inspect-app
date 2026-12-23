@@ -6,7 +6,9 @@ import {InstanceService, SupervisionInstancePeriod} from '../../../../service/jq
 import {InspectCollectorConfiguration} from '../../../../model/trace.model';
 import {groupByColor} from '../../../../shared/util';
 import {DEFAULT_SORT_CONFIG, DEFAULT_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
-import {AdditionalPropertiesDialogComponent} from '../additional-properties-dialog/additional-properties-dialog.component';
+import {
+  AdditionalPropertiesDialogComponent
+} from '../additional-properties-dialog/additional-properties-dialog.component';
 
 export const INSTANCES_TABLE_CONFIG: TableProvider<SupervisionInstancePeriod> = {
   ...DEFAULT_TABLE_CONFIG,
@@ -79,8 +81,9 @@ export class InstancesTableComponent {
     this._dialog.open(AdditionalPropertiesDialogComponent, {
       ariaLabel: 'Environnement',
       data: {
+        instanceType: row.type,
+        subtitleAppName: row.appName,
         detailsInstance: {
-          'appName': row.appName,
           'app.env': row.env,
           'app.branch': row.branch,
           'app.commit': row.hash,

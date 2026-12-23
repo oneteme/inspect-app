@@ -69,6 +69,8 @@ export class ServerCardComponent {
     this._dialog.open(AdditionalPropertiesDialogComponent, {
       ariaLabel: 'Environnement',
       data: {
+        instanceType: type,
+        subtitleAppName: this._instance.name,
         detailsInstance: {
           'app.version': this._instance.version,
           'app.env': this._instance.env,
