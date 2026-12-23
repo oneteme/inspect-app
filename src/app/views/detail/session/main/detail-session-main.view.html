@@ -37,10 +37,10 @@
               </div>
               <div class="session-url-row" *ngIf="session.location">
                 <span class="method-badge">{{ SESSION_TYPE_LABEL[session.type] || session.type }}</span>
-                <a class="session-url ellipsis" [href]="session.location" target="_blank"
-                   [matTooltip]="session.location">
+                <button type="button" class="session-url ellipsis" (click)="openSessionLocation(session.location)"
+                        [matTooltip]="session.location">
                   {{ session.location }}
-                </a>
+                </button>
               </div>
             </div>
           </div>

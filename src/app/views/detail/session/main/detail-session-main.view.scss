@@ -15,6 +15,10 @@ detail-session {
   flex: 1 1 0;
 }
 
-
-
-
+.session-url {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}

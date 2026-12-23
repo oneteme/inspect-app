@@ -102,6 +102,18 @@ export class DetailSessionMainView implements OnInit, OnDestroy {
         storeLazyColumns(this._lazyColumns, event);
     }
 
+    openSessionLocation(location: string): void {
+        const INSPECT_SERVER_SOURCE = `/-/blob/${this.instance.branch}/src/main/java`;
+        const value = location.trim();
+        let d = location.replace(/\./g, "/");
+        // remove last part after last slash
+        d = d.substring(0, d.lastIndexOf("/")); // add .java at the end
+        d = d + ".java";
+        const url = `${INSPECT_SERVER_SOURCE}/${d}`;
+        console.log('Opening session location URL', url);
+        //  window.open(url, '_blank');
+    }
+
     private loadSessionEvents(session: MainSessionView) {
         return defer(() => {
             session.sessionEvents = [];
