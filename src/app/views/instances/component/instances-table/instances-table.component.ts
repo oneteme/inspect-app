@@ -79,6 +79,8 @@ export class InstancesTableComponent {
   openAdditionalProperties(event: Event, row: SupervisionInstancePeriod) {
     event.stopPropagation();
     this._dialog.open(AdditionalPropertiesDialogComponent, {
+      maxWidth: '800px',
+      maxHeight: '900px',
       ariaLabel: 'Environnement',
       data: {
         instanceType: row.type,

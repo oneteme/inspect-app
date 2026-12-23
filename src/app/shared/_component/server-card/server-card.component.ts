@@ -67,6 +67,8 @@ export class ServerCardComponent {
 
   openModal(type: string): void {
     this._dialog.open(AdditionalPropertiesDialogComponent, {
+      maxWidth: '800px',
+      maxHeight: '900px',
       ariaLabel: 'Environnement',
       data: {
         instanceType: type,

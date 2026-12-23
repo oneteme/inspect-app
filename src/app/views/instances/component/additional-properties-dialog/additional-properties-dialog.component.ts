@@ -3,6 +3,7 @@ import {MAT_DIALOG_DATA} from "@angular/material/dialog";
 import {catchError, map, Observable, of, shareReplay, startWith} from "rxjs";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {JQueryService} from "../../../../service/jquery/jquery.service";
+import {BrowserConfigDto} from "../../../../model/trace.model";
 
 type ParameterRow = { key: string; value: any };
 
@@ -25,18 +26,15 @@ function toRows(values: Record<string, unknown> | null | undefined): ParameterRo
 @Component({
   templateUrl: './additional-properties-dialog.component.html',
   styles: [`
-    /* Taille fixée sur le viewport : identique quel que soit l'onglet, et réduite avec la fenêtre.
-       80vw = largeur max du dialogue Material, moins le padding horizontal de .modal-body. */
-    .dialog-table { display: flex; flex-direction: column; width: calc(80vw - 32px); height: 60vh; }
-    .dialog-table ::ng-deep jquery-table { --jqt-header-height: 40px; --jqt-footer-height: 40px; }
-    .dialog-tabs { width: calc(80vw - 32px); height: 60vh; box-sizing: border-box; overflow: hidden; }
-    .dialog-tabs .dialog-table { width: 100%; height: 100%; }
-    .dialog-tabs .tab-content { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
-    /* Les panneaux restent superposés et mesurés : on les masque sans display:none ni animation d'entrée pour éviter tout flash. */
-    .dialog-tabs .tab-panel { grid-area: 1 / 1; min-height: 0; overflow: hidden; animation: none; }
-    .dialog-tabs .tab-panel.hidden { display: block; visibility: hidden; pointer-events: none; }
-    .dialog-loading { display: flex; justify-content: center; align-items: center; height: 100%; }
-    .dialog-tabs app-browser-config-modal { grid-area: 1 / 1; min-height: 0; }
+      .dialog-table { display: flex; flex-direction: column; height: 60vh; min-width: min(640px, 80vw); }
+      .dialog-table ::ng-deep jquery-table { --jqt-header-height: 40px; --jqt-footer-height: 40px; }
+      .dialog-tabs { height: 60vh; min-width: min(640px, 80vw); }
+      .dialog-tabs .dialog-table { height: 100%; min-width: 0; }
+      .dialog-tabs .tab-content { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+      /* Les panneaux restent superposés et mesurés : on les masque sans display:none ni animation d'entrée pour éviter tout flash. */
+      .dialog-tabs .tab-panel { grid-area: 1 / 1; min-height: 0; overflow: hidden; animation: none; }
+      .dialog-tabs .tab-panel.hidden { display: block; visibility: hidden; pointer-events: none; }
+      .dialog-loading { display: flex; justify-content: center; align-items: center; height: 100%; }
   `]
 })
 export class AdditionalPropertiesDialogComponent {
@@ -45,6 +43,8 @@ export class AdditionalPropertiesDialogComponent {
   readonly jqueryService = inject(JQueryService);
   /** Présent uniquement lorsque la configuration est proposée dans les onglets. */
   readonly configuration$: Observable<ConfigurationState> | null;
+  /** Présent uniquement lorsque l'aperçu du poste est proposé dans les onglets. */
+  readonly browserConfigs$: Observable<BrowserConfigDto[]> | null;
   selectedIndex = 0;
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: {
@@ -69,12 +69,16 @@ export class AdditionalPropertiesDialogComponent {
         shareReplay(1)
       );
     }
+    this.browserConfigs$ = null;
     if (data.detailsPoste?.instanceId) {
       const posteTab = {...sectionTab('poste', 'Aperçu', 'computer'), visible: false};
       this.tabs.push(posteTab);
-      this.jqueryService.getBrowserConfig({instanceId: [data.detailsPoste.instanceId]})
-          .pipe(catchError(() => of(null)))
-          .subscribe(configs => posteTab.visible = !!configs?.length);
+      // Chargé une seule fois : sert à afficher l'onglet et est partagé avec l'aperçu.
+      this.browserConfigs$ = this.jqueryService.getBrowserConfig({instanceId: [data.detailsPoste.instanceId]}).pipe(
+          catchError(() => of([] as BrowserConfigDto[])),
+          shareReplay(1)
+      );
+      this.browserConfigs$.subscribe(configs => posteTab.visible = configs.length > 0);
     }
   }
 

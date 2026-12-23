@@ -410,6 +410,8 @@ export class UserFlowView implements OnDestroy {
             takeUntil(this.$destroy)
         ).subscribe(instance => {
             this._dialog.open(AdditionalPropertiesDialogComponent, {
+                maxWidth: '800px',
+                maxHeight: '900px',
                 ariaLabel: 'Environnement',
                 data: {
                     instanceType: instance.type,

@@ -37,10 +37,12 @@
                             </ng-container>
                         </div>
                     </ng-container>
-                    <app-browser-config-modal
-                            *ngIf="tabs[selectedIndex].type === 'poste' "
-                            [data]="data.detailsPoste">
-                    </app-browser-config-modal>
+                    <div *ngIf="browserConfigs$" [class.hidden]="tabs[selectedIndex].type !== 'poste'" class="tab-panel">
+                        <app-browser-config-modal
+                                [configs$]="browserConfigs$"
+                                [data]="data.detailsPoste">
+                        </app-browser-config-modal>
+                    </div>
                 </div>
             </div>
         </ng-container>

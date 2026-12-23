@@ -1,6 +1,6 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
-import {map, Observable} from "rxjs";
+import {map, Observable, shareReplay} from "rxjs";
 import {InspectCollectorConfiguration, InstanceEnvironment} from "../../model/trace.model";
 import {firstOrThrow, msToSeconds, parseJsonField} from "./request-detail";
 
@@ -41,6 +41,8 @@ export class InstanceService {
 
   }
 
+  private readonly _resourceCache = new Map<string, Observable<Record<string, unknown> | null>>();
+
   getInstance<T>(params: any): Observable<T> {
     let url = `${localStorage.getItem('server')}/jquery/instance`;
     return this.http.get<T>(url, {params: params});
@@ -76,9 +78,15 @@ export class InstanceService {
   }
 
   getInstanceResource(id: string): Observable<Record<string, unknown> | null> {
-    return this.getInstance<any[]>({'id.eq': id, select: 'resource'}).pipe(
-        map(rows => parseJsonField<Record<string, unknown>>(rows?.[0]?.resource) ?? null)
-    );
+    let resource$ = this._resourceCache.get(id);
+    if (!resource$) {
+      resource$ = this.getInstance<any[]>({'id.eq': id, select: 'resource'}).pipe(
+          map(rows => parseJsonField<Record<string, unknown>>(rows?.[0]?.resource) ?? null),
+          shareReplay(1)
+      );
+      this._resourceCache.set(id, resource$);
+    }
+    return resource$;
   }
 
   getNamespaces(): Observable<{ namespace: string }[]> {

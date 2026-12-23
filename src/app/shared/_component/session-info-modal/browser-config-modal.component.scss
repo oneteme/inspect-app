@@ -1,9 +1,3 @@
-:host {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  max-width: 100%;
-}
 
 .content {
   display: flex;
@@ -13,8 +7,6 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  overflow-y: auto;
-  container-type: size;
 }
 
 .state-message {
