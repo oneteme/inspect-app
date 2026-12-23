@@ -397,7 +397,8 @@ export class SupervisionView implements OnInit, OnDestroy {
       icon: 'deployed_code',
       iconOutlined: true,
       title: this.params.app,
-      subtitle: 'Supervision de l\'instance sur la période'
+      copyValue: this.params.instance,
+      subtitle: 'Supervision des performances applicatives'
     });
   }
 

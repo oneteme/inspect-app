@@ -16,6 +16,7 @@
   --na-timeline-visible: #3bb36b;
   --na-radius: 16px;
   --na-radius-sm: 10px;
+  --primary: #2563eb;
 }
 
 /* ---------- Layout ---------- */
@@ -696,7 +697,7 @@
   padding: 0.1rem 0.5rem 0.1rem 0.35rem;
   border-radius: 999px;
   background: #eff6ff;
-  color: #2563eb;
+  color: var(--primary);
   font-weight: 700;
 
   mat-icon { width: 14px; height: 14px; font-size: 14px; }
@@ -799,7 +800,7 @@
 }
 
 .open-session-button {
-  color: var(--na-text-muted);
+  color: var(--primary);
 }
 
 .page-children {

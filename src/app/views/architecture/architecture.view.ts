@@ -114,7 +114,9 @@ export class ArchitectureView implements OnInit, AfterViewInit, OnDestroy {
     ngOnInit() {
         this._pageTitleService.set({
             icon: Constants.MAPPING_TYPE['architecture'].icon,
-            title: Constants.MAPPING_TYPE['architecture'].title
+            title: Constants.MAPPING_TYPE['architecture'].title,
+            subtitle: Constants.MAPPING_TYPE['architecture'].subtitle,
+            iconOutlined: true,
         });
 
         this._activatedRoute.queryParams.pipe(takeUntil(this.$destroy)).subscribe(queryParams => {

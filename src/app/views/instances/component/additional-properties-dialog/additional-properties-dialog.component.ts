@@ -3,6 +3,7 @@ import {MAT_DIALOG_DATA} from "@angular/material/dialog";
 import {catchError, map, Observable, of, shareReplay, startWith} from "rxjs";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {JQueryService} from "../../../../service/jquery/jquery.service";
+import {BrowserConfigDto} from "../../../../model/trace.model";
 
 type ParameterRow = { key: string; value: any };
 
@@ -25,16 +26,15 @@ function toRows(values: Record<string, unknown> | null | undefined): ParameterRo
 @Component({
   templateUrl: './additional-properties-dialog.component.html',
   styles: [`
-    .dialog-table { display: flex; flex-direction: column; height: 60vh; min-width: min(640px, 80vw); }
-    .dialog-table ::ng-deep jquery-table { --jqt-header-height: 40px; --jqt-footer-height: 40px; }
-    .dialog-tabs { height: 60vh; min-width: min(640px, 80vw); }
-    .dialog-tabs .dialog-table { height: 100%; min-width: 0; }
-    .dialog-tabs .tab-content { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
-    /* Les panneaux restent superposés et mesurés : on les masque sans display:none ni animation d'entrée pour éviter tout flash. */
-    .dialog-tabs .tab-panel { grid-area: 1 / 1; min-height: 0; overflow: hidden; animation: none; }
-    .dialog-tabs .tab-panel.hidden { display: block; visibility: hidden; pointer-events: none; }
-    .dialog-loading { display: flex; justify-content: center; align-items: center; height: 100%; }
-    .dialog-tabs app-browser-config-modal { grid-area: 1 / 1; min-height: 0; }
+      .dialog-table { display: flex; flex-direction: column; height: 60vh; min-width: min(640px, 80vw); }
+      .dialog-table ::ng-deep jquery-table { --jqt-header-height: 40px; --jqt-footer-height: 40px; }
+      .dialog-tabs { height: 60vh; min-width: min(640px, 80vw); }
+      .dialog-tabs .dialog-table { height: 100%; min-width: 0; }
+      .dialog-tabs .tab-content { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+      /* Les panneaux restent superposés et mesurés : on les masque sans display:none ni animation d'entrée pour éviter tout flash. */
+      .dialog-tabs .tab-panel { grid-area: 1 / 1; min-height: 0; overflow: hidden; animation: none; }
+      .dialog-tabs .tab-panel.hidden { display: block; visibility: hidden; pointer-events: none; }
+      .dialog-loading { display: flex; justify-content: center; align-items: center; height: 100%; }
   `]
 })
 export class AdditionalPropertiesDialogComponent {
@@ -43,12 +43,16 @@ export class AdditionalPropertiesDialogComponent {
   readonly jqueryService = inject(JQueryService);
   /** Présent uniquement lorsque la configuration est proposée dans les onglets. */
   readonly configuration$: Observable<ConfigurationState> | null;
+  /** Présent uniquement lorsque l'aperçu du poste est proposé dans les onglets. */
+  readonly browserConfigs$: Observable<BrowserConfigDto[]> | null;
   selectedIndex = 0;
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: {
     additionalProperties: Record<string, unknown>,
     detailsInstance: Record<string, unknown>,
     resource$?: Observable<Record<string, unknown> | null>,
+    instanceType?: string;
+    subtitleAppName?: string;
     detailsPoste?: { instanceId?: string; os?: string; re?: string } | null,
   }) {
     this.environmentRows = toRows({
@@ -65,16 +69,33 @@ export class AdditionalPropertiesDialogComponent {
         shareReplay(1)
       );
     }
+    this.browserConfigs$ = null;
     if (data.detailsPoste?.instanceId) {
       const posteTab = {...sectionTab('poste', 'Aperçu', 'computer'), visible: false};
       this.tabs.push(posteTab);
-      this.jqueryService.getBrowserConfig({instanceId: [data.detailsPoste.instanceId]})
-          .pipe(catchError(() => of(null)))
-          .subscribe(configs => posteTab.visible = !!configs?.length);
+      // Chargé une seule fois : sert à afficher l'onglet et est partagé avec l'aperçu.
+      this.browserConfigs$ = this.jqueryService.getBrowserConfig({instanceId: [data.detailsPoste.instanceId]}).pipe(
+          catchError(() => of([] as BrowserConfigDto[])),
+          shareReplay(1)
+      );
+      this.browserConfigs$.subscribe(configs => posteTab.visible = configs.length > 0);
     }
   }
 
   selectTab(index: number) {
     this.selectedIndex = index;
   }
-}
+
+  getSubtitle(): string {
+    if (this.data.instanceType === 'CLIENT') {
+      return this.data.subtitleAppName ?? '';
+    }
+
+    if (this.data.instanceType === 'SERVER') {
+      return [this.data.subtitleAppName, this.data.detailsInstance['app.version']]
+          .filter(value => !!value)
+          .join(' - ');
+    }
+
+    return '';
+  }}

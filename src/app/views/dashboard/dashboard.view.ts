@@ -197,7 +197,8 @@ export class DashboardView implements OnInit, OnDestroy {
     this._pageTitleService.set({
       icon: Constants.MAPPING_TYPE['dashboard']?.icon,
       title: Constants.MAPPING_TYPE['dashboard']?.title,
-      iconOutlined: true
+      iconOutlined: true,
+      subtitle: Constants.MAPPING_TYPE['dashboard']?.subtitle
     });
   }
 

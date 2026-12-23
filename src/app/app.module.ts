@@ -82,7 +82,7 @@ const routes: Route[] = [
                     path: 'compare',
                     component: CompareView,
                     title: (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
-                      return Constants.REQUEST_MAPPING_TYPE[route.paramMap.get('type')].title + ' • Décryptage du Flux';
+                      return Constants.REQUEST_MAPPING_TYPE[route.paramMap.get('type')].title + ' • Décryptage du flux';
                     }
                   }
                 ]
@@ -119,7 +119,7 @@ const routes: Route[] = [
                   {
                     path: 'compare',
                     component: CompareView,
-                    title: Constants.MAPPING_TYPE['rest'].title + ' • Décryptage du Flux'
+                    title: Constants.MAPPING_TYPE['rest'].title + ' • Décryptage du flux'
                   },
                   { path: '**', pathMatch: 'full', redirectTo: `/session/rest/:id_session` }
                 ]
