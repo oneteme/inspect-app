@@ -18,8 +18,7 @@
       </div>
       <div class="dov-stats-sidebar">
         <button type="button" class="dov-stat-sb sb-total"
-                [attr.data-inspect-location]="MAPPING_TYPE['deploiment'].title + ' • ' + MAPPING_TYPE['dashboard'].title"
-                data-inspect-scope="Menu latéral"
+                data-inspect-location="Menu latéral"
                 data-inspect-track="Total des instances actives"
                 (click)="onClickInstance('all')"
                 [class.dov-stat-sb-active]="selectedSummary.category == 'instance' && selectedSummary.type === 'all'">
@@ -27,8 +26,7 @@
           <span class="dov-stat-sb-lbl">Total</span>
         </button>
         <button type="button" class="dov-stat-sb sb-pending"
-                [attr.data-inspect-location]="MAPPING_TYPE['deploiment'].title + ' • ' + MAPPING_TYPE['dashboard'].title"
-                data-inspect-scope="Menu latéral"
+                data-inspect-location="Menu latéral"
                 data-inspect-track="Instances actives en attente"
                 (click)="onClickInstance('pending')"
                 [class.dov-stat-sb-active]="selectedSummary.category == 'instance' && selectedSummary.type === 'pending'">
@@ -36,8 +34,7 @@
           <span class="dov-stat-sb-lbl">En attente</span>
         </button>
         <button type="button" class="dov-stat-sb sb-offline"
-                [attr.data-inspect-location]="MAPPING_TYPE['deploiment'].title + ' • ' + MAPPING_TYPE['dashboard'].title"
-                data-inspect-scope="Menu latéral"
+                data-inspect-location="Menu latéral"
                 data-inspect-track="Instances actives hors ligne"
                 (click)="onClickInstance('offline')"
                 [class.dov-stat-sb-active]="selectedSummary.category == 'instance' && selectedSummary.type === 'offline'">
@@ -73,8 +70,7 @@
                  (click)="onClickSummary(s.category, sub)"
                  (keydown.enter)="onClickSummary(s.category, sub)">
               <div class="sbd-main"
-                   [attr.data-inspect-location]="s.label + ' • ' + MAPPING_TYPE['dashboard'].title"
-                   data-inspect-scope="Menu latéral"
+                   data-inspect-location="Menu latéral"
                    [attr.data-inspect-track]="'Taux ' + sub.label">
                 <div class="sbd-top">
                   <span class="sbd-label">{{ sub.label }}</span>
@@ -87,8 +83,7 @@
                 </div>
               </div>
               <span class="sbd-rate" [class.c-ok]="sub.countTotal > 0 && (sub.countError * 100) / sub.countTotal === 0" [class.c-err]="(sub.countError * 100) / sub.countTotal > 0"
-                    [attr.data-inspect-location]="s.label + ' • ' + MAPPING_TYPE['dashboard'].title"
-                    data-inspect-scope="Menu latéral"
+                    data-inspect-location="Menu latéral"
                     [attr.data-inspect-track]="'Taux ' + sub.label">{{ (sub.countError * 100) / sub.countTotal === 0 ? '100%' : ((sub.countError * 100) / sub.countTotal | number:'1.2-2') + '%' }}</span>
             </div>
           </ng-template>

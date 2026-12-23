@@ -89,10 +89,10 @@
 
 <mat-menu #menuHost="matMenu" class="card-menu">
     <a mat-menu-item class="inspect-track-target" (click)="navigate($event,'parent')" [disabled]="sessionParent === null"
-       data-inspect-track="Contexte de l'Appel" data-inspect-scope="Menu contextuel">
+       data-inspect-track="Contexte de l'Appel" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">move_up</mat-icon>Contexte de l'Appel
     </a>
-    <a mat-menu-item class="inspect-track-target" (click)="navigateOnKpi($event)" data-inspect-track="KPI" data-inspect-scope="Menu contextuel">
+    <a mat-menu-item class="inspect-track-target" (click)="navigateOnKpi($event)" data-inspect-track="KPI" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">finance_mode</mat-icon>KPI
     </a>
 </mat-menu>

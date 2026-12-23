@@ -28,8 +28,7 @@
             <div class="dov-menu-item" *ngFor="let p of podsOf(row.appName)">
               <i class="dov-dot dov-{{ p.status }}"></i>
               <span class="dov-menu-id dov-menu-id-link" matTooltip="Ouvrir la supervision de l'instance" matTooltipPosition="right"
-                    [attr.data-inspect-location]="trackLocation"
-                    data-inspect-scope="Tableau des instances"
+                    data-inspect-location="Tableau des instances"
                     data-inspect-track="Supervision de l'instance"
                     (click)="onNavigateInstance.emit({event: $event, appName: row.appName, instanceId: p.id})">{{ p.id }}</span>
             </div>

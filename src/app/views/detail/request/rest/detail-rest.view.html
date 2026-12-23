@@ -137,7 +137,7 @@
          [ngStyle]="{'pointer-events': request && !(request.linked || request.status == 10 || request.status == 504) ? 'none' : ''}"
          [disabled]="request && !(request.linked || request.status == 10 || request.status == 504)"
          (click)="navigate($event, 'remote')"
-         data-inspect-track="Service Distant" data-inspect-scope="Menu contextuel">
+         data-inspect-track="Service Distant" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">link</mat-icon>Service Distant
     </div>
     <div mat-menu-item
@@ -145,7 +145,7 @@
          [ngStyle]="{'pointer-events': sessionParent === null ? 'none' : ''}"
          [disabled]="sessionParent === null"
          (click)="navigate($event,'parent')"
-         data-inspect-track="Contexte de l'Appel" data-inspect-scope="Menu contextuel">
+         data-inspect-track="Contexte de l'Appel" data-inspect-location="Menu contextuel">
         <div style="display: flex;">
             <mat-progress-spinner *ngIf="parentLoading" style="margin-right: 16px" diameter="24" mode="indeterminate"
                                   matTooltip="Chargement de l'appel parent">
@@ -154,10 +154,10 @@
             Contexte de l'Appel
         </div>
     </div>
-    <a mat-menu-item class="inspect-track-target" (click)="navigateOnKpi($event)" data-inspect-track="KPI" data-inspect-scope="Menu contextuel">
+    <a mat-menu-item class="inspect-track-target" (click)="navigateOnKpi($event)" data-inspect-track="KPI" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">finance_mode</mat-icon>KPI
     </a>
-    <a mat-menu-item class="inspect-track-target" (click)="navigateOnCompare($event)" data-inspect-track="Décryptage du flux" data-inspect-scope="Menu contextuel">
+    <a mat-menu-item class="inspect-track-target" (click)="navigateOnCompare($event)" data-inspect-track="Décryptage du flux" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">compare_arrows</mat-icon>Décryptage du flux
     </a>
 </mat-menu>

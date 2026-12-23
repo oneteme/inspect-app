@@ -72,7 +72,7 @@ export class Constants {
         request: {title: 'Flux', subtitle: 'Communications externes',icon: 'call_made'},
         treatment: {title: 'Traitements', subtitle: '', icon: 'settings_suggest'},
         rest: {title: 'Services Exposés', subtitle: 'Appels API et distribution de ressources statiques', icon: 'call_received'},
-        schedule: {title: 'Tâches Planifiées', subtitle: 'Historique des jobs asynchrones et tâches de fond', icon: 'manufacturing'},
+        schedule: {title: 'Tâches Planifiées', subtitle: 'Historique des jobs asynchrones et tâches de fond', icon: 'update'},
         test: {title: 'Validation & Tests', subtitle: 'Lancements de tests automatisés et résultats', icon: 'rule'},
         startup: {title: 'Initialisation', subtitle: 'Chronologie et durée des démarrages d\'application', icon: 'restart_alt'},
         view: {title: 'Parcours Utilisateur', subtitle: 'Navigation utilisateurs et accès aux pages', icon: 'web'},

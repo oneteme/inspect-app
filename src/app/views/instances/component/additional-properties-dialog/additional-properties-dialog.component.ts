@@ -62,7 +62,7 @@ export class AdditionalPropertiesDialogComponent {
     this.tabs = [sectionTab('environment', 'Environnement', 'cloud')];
     this.configuration$ = null;
     if (data.resource$) {
-      this.tabs.push(sectionTab('configuration', 'Configuration', 'settings'));
+      this.tabs.push(sectionTab('configuration', 'Paramètres', 'tune')); 
       this.configuration$ = data.resource$.pipe(
         map(resource => ({loading: false, rows: toRows(resource)})),
         startWith({loading: true, rows: []}),

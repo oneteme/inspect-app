@@ -86,7 +86,7 @@
 
 <mat-menu #menuEndPoint="matMenu" xPosition="after" class="card-menu">
     <a mat-menu-item class="inspect-track-target" [routerLink]="['/session', session?.type?.toLowerCase(), session?.id, 'tree']" [queryParams]="{namespace: instance?.namespace}"
-       data-inspect-track="Arbre d'appels" data-inspect-scope="Menu contextuel">
+       data-inspect-track="Arbre d'appels" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">lan</mat-icon>Arbre d'appels
     </a>
     <a mat-menu-item class="inspect-track-target" *ngIf="session?.type === 'VIEW'"
@@ -94,11 +94,11 @@
        [queryParams]="{app: instance?.name, namespace: instance?.namespace, instance: instance?.id, date: getDate(session?.start * 1000, false).toISOString()}"
        [ngStyle]="{'pointer-events': !instance?.address ? 'none' : ''}"
        [disabled]="!instance?.address"
-       data-inspect-track="Parcours Utilisateur • Historique" data-inspect-scope="Menu contextuel">
+       data-inspect-track="Parcours Utilisateur • Historique" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">tab_recent</mat-icon>Historique
     </a>
     <a mat-menu-item class="inspect-track-target" *ngIf="session?.type === 'SCHEDULE' || session?.type === 'STARTUP'" (click)="navigate($event)"
-       data-inspect-track="KPI" data-inspect-scope="Menu contextuel">
+       data-inspect-track="KPI" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">finance_mode</mat-icon>KPI
     </a>
 </mat-menu>

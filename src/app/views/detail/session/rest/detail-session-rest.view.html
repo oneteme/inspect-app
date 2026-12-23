@@ -130,7 +130,7 @@
 
 <mat-menu #menuEndPoint="matMenu" xPosition="after" class="card-menu">
     <a mat-menu-item class="inspect-track-target" [disabled]="sessionParent === null" [ngStyle]="{'pointer-events': sessionParent === null ? 'none' : ''}" [routerLink]="sessionParent?.type === 'rest' ? ['/session', 'rest', sessionParent?.id] : ['/session', sessionParent?.type.toLowerCase(), sessionParent?.id]" [queryParams]="{namespace: instance?.namespace}"
-       data-inspect-track="Contexte de l'Appel" data-inspect-scope="Menu contextuel">
+       data-inspect-track="Contexte de l'Appel" data-inspect-location="Menu contextuel">
         <div style="display: flex;">
             <mat-progress-spinner *ngIf="parentLoading"  style="margin-right: 16px" diameter="24" mode="indeterminate"
                                   matTooltip="Chargement de l'appel parent">
@@ -140,14 +140,14 @@
         </div>
     </a>
     <a mat-menu-item class="inspect-track-target" [routerLink]="['/session', 'rest', session?.id, 'tree']" [queryParams]="{namespace: instance?.namespace}"
-       data-inspect-track="Arbre d'appels" data-inspect-scope="Menu contextuel">
+       data-inspect-track="Arbre d'appels" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">lan</mat-icon>
         Arbre d'appels
     </a>
-    <a mat-menu-item class="inspect-track-target" (click)="navigate($event)" data-inspect-track="KPI" data-inspect-scope="Menu contextuel">
+    <a mat-menu-item class="inspect-track-target" (click)="navigate($event)" data-inspect-track="KPI" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">finance_mode</mat-icon>KPI
     </a>
-    <a mat-menu-item class="inspect-track-target" (click)="navigateOnCompare($event)" data-inspect-track="Décryptage du flux" data-inspect-scope="Menu contextuel">
+    <a mat-menu-item class="inspect-track-target" (click)="navigateOnCompare($event)" data-inspect-track="Décryptage du flux" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">compare_arrows</mat-icon>Décryptage du flux
     </a>
 </mat-menu>
