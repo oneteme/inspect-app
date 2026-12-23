@@ -81,7 +81,7 @@ export class Constants {
         event: {title: 'Événements', icon: 'flash_on'},
         log: {title: 'Logs Applicatifs', subtitle: 'Traces d\'exécution et journaux applicatifs', icon: 'bolt_boost'},
         user: {title: 'Actions Utilisateurs', subtitle: 'Interactions d\'interface et actions fonctionnelles', icon: 'recent_patient'},
-        instances: {title: 'Instances', subtitle: 'Historique des instances', icon: 'deployed_code_history'},
+        instances: {title: 'Instances', subtitle: 'Journal des déploiements et démarrages', icon: 'deployed_code_history'},
         architecture: {title: 'Architecture', icon: 'lan'},
         diagnostic: {title: 'Diagnostic', subtitle: 'Cohérence et synchronisation des applications', icon: 'troubleshoot'},
         tree: {title: 'Arborescence des ressources', subtitle: 'Diagramme de bout en bout des flux d\'exécution', icon: 'account_tree'},
