@@ -9,7 +9,9 @@ import {DatePipe} from "@angular/common";
 import {resolveInstanceStatus} from "../status-indicator/status-indicator.component";
 import {BrowserConfigModalComponent} from "../session-info-modal/browser-config-modal.component";
 import {MatDialog} from "@angular/material/dialog";
-import {AdditionalPropertiesDialogComponent} from "../../../views/instances/component/additional-properties-dialog/additional-properties-dialog.component";
+import {
+  AdditionalPropertiesDialogComponent
+} from "../../../views/instances/component/additional-properties-dialog/additional-properties-dialog.component";
 import {InstanceService} from "../../../service/jquery/instance.service";
 
 @Component({
@@ -29,23 +31,28 @@ export class ServerCardComponent {
   _instance: InstanceEnvironment;
   _lastTrace: number;
   _isLoadingLastTrace: boolean = false;
-  _status: {class: string, tooltip: string} | null = null;
+  _status: { class: string, tooltip: string } | null = null;
 
   @Input() set instance(value: InstanceEnvironment) {
-    if(value) {
+    if (value) {
       this._instance = value;
       this._isLoadingLastTrace = true;
       this._status = null;
       this._instanceTraceService.getLastInstanceTrace({instance: [value.id]})
-      .pipe(finalize(() => {
-        this._isLoadingLastTrace = false;
-        this._status = resolveInstanceStatus({end: (value.end * 1000), configuration: value.configuration, lastTrace: this._lastTrace, date: this.date.getTime()}, this._datePipe);
-      }))
-      .subscribe({
-        next: trace => {
-          this._lastTrace = trace[0]?.date;
-        }
-      })
+          .pipe(finalize(() => {
+            this._isLoadingLastTrace = false;
+            this._status = resolveInstanceStatus({
+              end: (value.end * 1000),
+              configuration: value.configuration,
+              lastTrace: this._lastTrace,
+              date: this.date.getTime()
+            }, this._datePipe);
+          }))
+          .subscribe({
+            next: trace => {
+              this._lastTrace = trace[0]?.date;
+            }
+          })
     }
   };
 
@@ -60,39 +67,28 @@ export class ServerCardComponent {
   }
 
   openModal(type: string): void {
-    if(this.isInstanceServer(type)) {
-      this._dialog.open(AdditionalPropertiesDialogComponent, {
-        ariaLabel: 'Environnement',
-        data: {
-          detailsInstance: {
-            'app.version': this._instance.version,
-            'app.env': this._instance.env,
-            'app.branch': this._instance.branch,
-            'app.commit': this._instance.hash,
-            'runtime.version': this._instance.re,
-            'server.os': this._instance.os,
-            'server.user': this._instance.user,
-          },
-          additionalProperties: {
-            ...this._instance.additionalProperties,
-          },
-          resource$: this._instanceService.getInstanceResource(this._instance.id)
-        }
-      });
-    }
-    else {
-      this._dialog.open(BrowserConfigModalComponent, {
-        width: '580px',
-        maxWidth: '94vw',
-        maxHeight: '90vh',
-        data: {
+    this._dialog.open(AdditionalPropertiesDialogComponent, {
+      ariaLabel: 'Environnement',
+      data: {
+        detailsInstance: {
+          'app.version': this._instance.version,
+          'app.env': this._instance.env,
+          'app.branch': this._instance.branch,
+          'app.commit': this._instance.hash,
+          'runtime.version': this._instance.re,
+          'server.os': this._instance.os,
+          'server.user': this._instance.user,
+        },
+        additionalProperties: {...this._instance.additionalProperties},
+        resource$: this._instanceService.getInstanceResource(this._instance.id),
+        detailsPoste: type === 'CLIENT' ? {
           instanceId: this._instance.id,
-          os: this._instance.os || null,
-          re: this._instance.re || null
-        }
-      });    }
+          os: this._instance.os,
+          re: this._instance.re
+        } : null
+      }
+    });
   }
-
   private buildSupervisionQueryParams(): Params {
     if (this.supervisionQueryParams) {
       return {
@@ -102,7 +98,7 @@ export class ServerCardComponent {
     }
 
     const currentQueryParams = this._activatedRoute.snapshot.queryParams;
-    const queryParams: Params = { namespace: this._instance.namespace };
+    const queryParams: Params = {namespace: this._instance.namespace};
 
     if (currentQueryParams.step && currentQueryParams.from) {
       queryParams.step = currentQueryParams.step;

@@ -1,4 +1,4 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, inject, Input, OnDestroy, OnInit} from '@angular/core';
 import {catchError, finalize, of, Subject, takeUntil} from "rxjs";
 import {BrowserConfigDto} from "../../../model/trace.model";
 import {JQueryService} from "../../../service/jquery/jquery.service";
@@ -25,6 +25,7 @@ interface BrowserConfigView extends BrowserConfigDto {
 }
 
 @Component({
+    selector: 'app-browser-config-modal',
     templateUrl: './browser-config-modal.component.html',
     styleUrls: ['./browser-config-modal.component.scss']
 })
@@ -36,7 +37,13 @@ export class BrowserConfigModalComponent implements OnInit, OnDestroy {
     configs: BrowserConfigView[] = [];
     osTooltip: string = "Résolution de l'écran";
     reTooltip: string = "Résolution de la page";
-    _data = inject<{ instanceId: string, os?: string, re?: string }>(MAT_DIALOG_DATA);
+
+    @Input()
+    set data(value: { instanceId?: string, os?: string, re?: string }) {
+        this._data = value;
+    }
+
+    _data = inject<{ instanceId?: string, os?: string, re?: string }>(MAT_DIALOG_DATA);
 
     ngOnInit(): void {
         this._jqueryService.getBrowserConfig({instanceId: [this._data.instanceId]})
