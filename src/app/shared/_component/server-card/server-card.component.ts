@@ -7,7 +7,6 @@ import {MatMenu} from "@angular/material/menu";
 import {EnvRouter} from "../../../service/router.service";
 import {DatePipe} from "@angular/common";
 import {resolveInstanceStatus} from "../status-indicator/status-indicator.component";
-import {BrowserConfigModalComponent} from "../session-info-modal/browser-config-modal.component";
 import {MatDialog} from "@angular/material/dialog";
 import {
   AdditionalPropertiesDialogComponent
