@@ -76,7 +76,7 @@ export class Constants {
         test: {title: 'Validation & Tests', subtitle: 'Lancements de tests automatisés et résultats', icon: 'rule'},
         startup: {title: 'Initialisation', subtitle: 'Chronologie et durée des démarrages d\'application', icon: 'restart_alt'},
         view: {title: 'Parcours Utilisateur', subtitle: 'Navigation utilisateurs et accès aux pages', icon: 'web'},
-        dashboard: {title:'Tableau de bord', icon: 'home'},
+        dashboard: {title:'Tableau de bord', subtitle: 'Vue d\'ensemble', icon: 'home'},
         deploiment: {title:'Instances Actives', subtitle: 'Suivi des applications en cours d\'exécution', icon:'deployed_code'},
         event: {title: 'Événements', icon: 'flash_on'},
         log: {title: 'Logs Applicatifs', subtitle: 'Traces d\'exécution et journaux applicatifs', icon: 'bolt_boost'},
