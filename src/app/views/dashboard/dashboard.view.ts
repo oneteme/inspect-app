@@ -373,7 +373,13 @@ export class DashboardView implements OnInit, OnDestroy {
     if (c && c.rows === this.instanceRows && c.pods === this.podsByApp && c.type === type) {
       return c.result;
     }
-    const result = this.instanceRows.filter(r => this.podsByApp[r.appName]?.some(p => p.status === type));
+    const result = this.instanceRows.filter(r => {
+      let hasPod = true;
+      if(type == 'offline') {
+        hasPod = this.podsByApp[r.appName] != undefined;
+      }
+      return !hasPod || this.podsByApp[r.appName]?.some(p => p.status === type);
+    });
     this.filterCache = {rows: this.instanceRows, pods: this.podsByApp, type, result};
     return result;
   }
@@ -485,15 +491,15 @@ export class DashboardView implements OnInit, OnDestroy {
   }
 
   get pendingAppCount() {
-    return this.appCountWith('pending');
+    return Object.values(this.podsByApp).filter(pods => !pods.some(p => p.status === 'active') && pods.some(p => p.status === 'pending')).length;
   }
 
   get offlineAppCount() {
-    return this.appCountWith('offline');
+    return this.instanceRows.length - this.activeAppCount - this.pendingAppCount; // Stopped instance and offline instance
   }
 
-  private appCountWith(status: PodStatus) {
-    return Object.values(this.podsByApp).filter(pods => pods.some(p => p.status === status)).length;
+  get activeAppCount() {
+    return Object.values(this.podsByApp).filter(pods => pods.some(p => p.status === 'active')).length;
   }
 
   navigateOnRestartClick(event: MouseEvent, minStart: number, server: string) {
