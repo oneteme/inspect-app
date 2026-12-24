@@ -106,21 +106,21 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "browserTarget": "inspect-app:build"
+            "buildTarget": "inspect-app:build"
           },
           "configurations": {
             "local": {
-              "browserTarget": "inspect-app:build:local"
+              "buildTarget": "inspect-app:build:local"
             },
             "production": {
-              "browserTarget": "inspect-app:build:production"
+              "buildTarget": "inspect-app:build:production"
             }
           }
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "inspect-app:build"
+            "buildTarget": "inspect-app:build"
           }
         },
         "test": {

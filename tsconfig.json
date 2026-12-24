@@ -15,9 +15,7 @@
     "strictPropertyInitialization": false,
     "typeRoots": [
       "node_modules/@types",
-      "node_modules/@typed-mxgraph",
-      "node_modules/mxgraph-type-definitions"
-
+      "node_modules/@typed-mxgraph"
     ],
     "lib": [
       "es2019",
