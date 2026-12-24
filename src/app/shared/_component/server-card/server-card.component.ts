@@ -73,8 +73,8 @@ export class ServerCardComponent {
       data: {
         instanceType: type,
         subtitleAppName: this._instance.name,
+        appVersion: this._instance.version,
         detailsInstance: {
-          'app.version': this._instance.version,
           'app.env': this._instance.env,
           'app.branch': this._instance.branch,
           'app.commit': this._instance.hash,

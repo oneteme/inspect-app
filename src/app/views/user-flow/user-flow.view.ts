@@ -416,8 +416,8 @@ export class UserFlowView implements OnDestroy {
                 data: {
                     instanceType: instance.type,
                     subtitleAppName: instance.name,
+                    appVersion: instance.version,
                     detailsInstance: {
-                        'app.version': instance.version,
                         'app.env': instance.env,
                         'app.branch': instance.branch,
                         'app.commit': instance.hash,

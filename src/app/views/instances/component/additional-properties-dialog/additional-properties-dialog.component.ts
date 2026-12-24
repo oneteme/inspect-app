@@ -53,6 +53,7 @@ export class AdditionalPropertiesDialogComponent {
     resource$?: Observable<Record<string, unknown> | null>,
     instanceType?: string;
     subtitleAppName?: string;
+    appVersion?: string;
     detailsPoste?: { instanceId?: string; os?: string; re?: string } | null,
   }) {
     this.environmentRows = toRows({
@@ -92,7 +93,7 @@ export class AdditionalPropertiesDialogComponent {
     }
 
     if (this.data.instanceType === 'SERVER') {
-      return [this.data.subtitleAppName, this.data.detailsInstance['app.version']]
+      return [this.data.subtitleAppName, this.data.appVersion]
           .filter(value => !!value)
           .join(' - ');
     }

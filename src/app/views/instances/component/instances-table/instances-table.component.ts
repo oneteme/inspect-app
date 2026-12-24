@@ -85,6 +85,7 @@ export class InstancesTableComponent {
       data: {
         instanceType: row.type,
         subtitleAppName: row.appName,
+        appVersion: row.version,
         detailsInstance: {
           'app.env': row.env,
           'app.branch': row.branch,
@@ -92,7 +93,6 @@ export class InstancesTableComponent {
           'runtime.version': row.re,
           'server.os': row.os,
           'server.user': row.user,
-          'version': row.version
         },
         additionalProperties: row.additionalProperties,
         resource$: this._instanceService.getInstanceResource(row.id),
