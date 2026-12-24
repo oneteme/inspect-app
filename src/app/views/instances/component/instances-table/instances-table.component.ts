@@ -85,11 +85,11 @@ export class InstancesTableComponent {
       data: {
         instanceType: row.type,
         subtitleAppName: row.appName,
+        appVersion: row.version,
         detailsInstance: {
           'app.env': row.env,
           'app.branch': row.branch,
           'app.commit': row.hash,
-          'app.version': row.version,
           'runtime.version': row.re,
           'server.os': row.os,
           'server.user': row.user,
