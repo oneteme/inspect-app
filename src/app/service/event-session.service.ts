@@ -8,6 +8,9 @@ import {RawEvent} from "../shared/navigation-history";
 /** Colonnes de base de la liste ; l'alias (`colonne:alias`) donne la clé de la réponse. sessionId reste en base : il sert au lien de détail. */
 const SESSION_EVENT_LIST_COLUMNS = 'start:instant,type,value,sessionId,scope,instance.app_name:appName';
 
+// Columns for UserEvents list => "Section" header is the value in location (and not scope)
+const USER_EVENT_LIST_COLUMNS = 'start:instant,type,value,sessionId,location:scope,instance.app_name:appName';
+
 /** Colonnes lazy : clé de table vers expression jquery. */
 const LAZY_SESSION_EVENT_COLUMNS: Record<string, string> = {
     namespace: 'instance.namespace:namespace'
@@ -25,8 +28,8 @@ export class EventSessionService {
     }
 
     /** Liste jquery : colonnes de base + colonnes lazy demandées. jquery renvoie start en ms, la page attend instant en secondes. */
-    getSessionEvents(criteria: Record<string, any>, lazyColumns: readonly string[] = []): Observable<SessionEventDto[]> {
-        const select = [SESSION_EVENT_LIST_COLUMNS, ...lazyColumns.map(c => LAZY_SESSION_EVENT_COLUMNS[c])].join(',');
+    getSessionEvents(criteria: Record<string, any>, lazyColumns: readonly string[] = [], isLog: boolean): Observable<SessionEventDto[]> {
+        const select = [(isLog ? SESSION_EVENT_LIST_COLUMNS : USER_EVENT_LIST_COLUMNS), ...lazyColumns.map(c => LAZY_SESSION_EVENT_COLUMNS[c])].join(',');
         const params = { ...criteria, join: 'instance', select };
         return this.http.get<any[]>(`${localStorage.getItem('server')}/jquery/session/event`, {params}).pipe(
             map(rows => rows.map(row => ({ ...row, instant: row.instant / 1000 })))

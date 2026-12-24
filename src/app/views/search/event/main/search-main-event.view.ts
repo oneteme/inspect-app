@@ -71,7 +71,8 @@ export class SearchMainEventView {
     private buildTableConfig(initialQuery?: string): TableProvider<SessionEventDto> {
         const tableColumns = this._activatedRoute.snapshot.data['isLogRoute']
             ? SESSION_EVENT_TABLE_CONFIG.columns
-            : SESSION_EVENT_TABLE_CONFIG.columns.map(c => USER_EVENT_COLUMN_OVERRIDES[c.key] ? {...c, ...USER_EVENT_COLUMN_OVERRIDES[c.key]} : c);
+            : SESSION_EVENT_TABLE_CONFIG.columns.map(c => USER_EVENT_COLUMN_OVERRIDES[c.key] ?
+                {...c, ...USER_EVENT_COLUMN_OVERRIDES[c.key]} : c);
         return {
             ...SESSION_EVENT_TABLE_CONFIG,
             columns: tableColumns,
@@ -156,7 +157,7 @@ export class SearchMainEventView {
             params['start.lt'] = this.queryParams.period.end.toISOString();
         }
         this._criteria = params;
-        this._sessionEventService.getSessionEvents(params, this._lazyColumns)
+        this._sessionEventService.getSessionEvents(params, this._lazyColumns, isLogRoute)
             .pipe(finalize(() => this.isLoading = false))
             .subscribe({
                 next: d => {
@@ -185,7 +186,7 @@ export class SearchMainEventView {
     private loadLazyColumns(columns: string[]): Observable<SessionEventDto[]> {
         this._lazyColumns = [...columns];
         const isLogRoute = this._activatedRoute.snapshot.data['isLogRoute'];
-        return this._sessionEventService.getSessionEvents(this._criteria, this._lazyColumns)
+        return this._sessionEventService.getSessionEvents(this._criteria, this._lazyColumns, isLogRoute)
             .pipe(map(rows => this.filterByRoute(rows ?? [], isLogRoute)));
     }
 
