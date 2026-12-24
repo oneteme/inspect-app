@@ -53,7 +53,7 @@ function durationRangeCategories(seconds: (row: any) => number | null | undefine
   ];
 }
 
-export const DEFAULT_DURATION_SLICE_CONFIG: SliceConfig = {
+export const SESSION_DURATION_SLICE_CONFIG: SliceConfig = {
   title: 'Temps de Réponse',
   columnKey: 'duration',
   hidden: true,
@@ -62,6 +62,17 @@ export const DEFAULT_DURATION_SLICE_CONFIG: SliceConfig = {
     { key: 'in-progress', label: 'En cours...', filter: (row) => row.end == null }
   ]
 };
+
+export const DEFAULT_DURATION_SLICE_CONFIG: SliceConfig = {
+  title: 'Durée',
+  columnKey: 'duration',
+  hidden: true,
+  categories: [
+    ...durationRangeCategories((row) => row.end == null ? null : row.end - row.start),
+    { key: 'in-progress', label: 'En cours...', filter: (row) => row.end == null }
+  ]
+};
+
 
 /** asyncDuration est en millisecondes : null = pas de traitement asynchrone, -1 = traitement en cours, sinon durée réelle. */
 export const ASYNC_DURATION_SLICE_CONFIG: SliceConfig = {
@@ -118,7 +129,7 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
     { key: 'appVersion', header: 'Version', icon: 'label', lazy: true, minWidth: 170 }
   ],
   slices: [
-    DEFAULT_DURATION_SLICE_CONFIG,
+    SESSION_DURATION_SLICE_CONFIG,
     ASYNC_DURATION_SLICE_CONFIG,
     { title: 'Méthode', columnKey: 'method', hidden: true },
     { title: 'Status', columnKey: 'status', hidden: true }
@@ -141,7 +152,7 @@ export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
     { key: 'location', header: 'Ressource', icon: 'extension', width: '30%', minWidth: 200 },
     { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '15%', minWidth: 150, groupable: false, sliceable: false },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', width: '20%', minWidth: 180, groupable: false, sliceable: false,
+      key: 'duration', header: 'Temps de réponse', icon: 'timer', width: '20%', minWidth: 180, groupable: false, sliceable: false,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
     { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
@@ -164,7 +175,7 @@ export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
     { key: 'appVersion', header: 'Version', icon: 'label', lazy: true, minWidth: 180 }
   ],
   slices: [
-    DEFAULT_DURATION_SLICE_CONFIG,
+    SESSION_DURATION_SLICE_CONFIG,
     ASYNC_DURATION_SLICE_CONFIG,
     { title: 'Status', columnKey: 'status', hidden: true }
   ],
@@ -216,7 +227,7 @@ export const REST_REQUEST_TABLE_CONFIG: TableProvider<RestRequestDto> = {
       searchValue: (row: RestRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '18%', minWidth: 180,
+      key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '18%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: RestRequestDto) => fmtDuration(row.start, row.end)
     },
@@ -270,7 +281,7 @@ export const DATABASE_REQUEST_TABLE_CONFIG: TableProvider<DatabaseRequestDto> = 
       searchValue: (row: DatabaseRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
+      key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: DatabaseRequestDto) => fmtDuration(row.start, row.end)
     },
@@ -318,7 +329,7 @@ export const FTP_REQUEST_TABLE_CONFIG: TableProvider<FtpRequestDto> = {
       searchValue: (row: FtpRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
+      key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: FtpRequestDto) => fmtDuration(row.start, row.end)
     },
@@ -365,7 +376,7 @@ export const LDAP_REQUEST_TABLE_CONFIG: TableProvider<DirectoryRequestDto> = {
       searchValue: (row: DirectoryRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
+      key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: DirectoryRequestDto) => fmtDuration(row.start, row.end)
     },
@@ -411,7 +422,7 @@ export const LOCAL_REQUEST_TABLE_CONFIG: TableProvider<LocalRequest> = {
       searchValue: (row: LocalRequest) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
+      key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: LocalRequest) => fmtDuration(row.start, row.end)
     },
@@ -457,7 +468,7 @@ export const SMTP_REQUEST_TABLE_CONFIG: TableProvider<MailRequestDto> = {
       searchValue: (row: MailRequestDto) => fmtStart(row.start)
     },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
+      key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '20%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE,
       searchValue: (row: MailRequestDto) => fmtDuration(row.start, row.end)
     },
@@ -500,7 +511,7 @@ export const STAGE_TABLE_CONFIG: TableProvider<AbstractStage> = {
     },
     { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '20%', minWidth: 150 },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '30%', minWidth: 180,
+      key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '30%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 156 },
