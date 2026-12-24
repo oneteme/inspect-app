@@ -70,11 +70,11 @@ export class Constants {
 
     static readonly MAPPING_TYPE: {[key: string]: Partial<{title: string, subtitle: string, icon: string}>} = {
         request: {title: 'Flux', subtitle: 'Communications externes',icon: 'call_made'},
-        treatment: {title: 'Traitements', subtitle: '', icon: 'settings_suggest'},
+        treatment: {title: 'Traitements', subtitle: '', icon: 'account_tree'},
         rest: {title: 'Services Exposés', subtitle: 'Appels API et distribution de ressources statiques', icon: 'call_received'},
         schedule: {title: 'Tâches Planifiées', subtitle: 'Historique des jobs asynchrones et tâches de fond', icon: 'update'},
         test: {title: 'Validation & Tests', subtitle: 'Lancements de tests automatisés et résultats', icon: 'rule'},
-        startup: {title: 'Initialisation', subtitle: 'Chronologie et durée des démarrages d\'application', icon: 'restart_alt'},
+        startup: {title: 'Initialisation', subtitle: 'Chronologie et durée des démarrages d\'application', icon: 'autoplay'},
         view: {title: 'Parcours Utilisateur', subtitle: 'Navigation utilisateurs et accès aux pages', icon: 'web'},
         dashboard: {title:'Tableau de bord', subtitle: 'Vue d\'ensemble', icon: 'home'},
         deploiment: {title:'Instances Actives', subtitle: 'Suivi des applications en cours d\'exécution', icon:'deployed_code'},
@@ -89,9 +89,9 @@ export class Constants {
     static readonly REQUEST_MAPPING_TYPE: {[key: string]: Partial<{title: string, subtitle: string, icon: string}>} = {
         rest: {title: 'HTTP', subtitle: 'Communications externes', icon: 'public'},
         jdbc: {title: 'JDBC', subtitle: 'Communications externes', icon: 'database'},
-        ftp: {title: 'FTP', subtitle: 'Communications externes', icon: 'smb_share'},
+        ftp: {title: 'FTP', subtitle: 'Communications externes', icon: 'drive_folder_upload'},
         smtp: {title: 'SMTP', subtitle: 'Communications externes', icon: 'outgoing_mail'},
-        ldap: {title: 'LDAP', subtitle: 'Communications externes', icon: 'user_attributes'},
+        ldap: {title: 'LDAP', subtitle: 'Communications externes', icon: 'id_card'},
     }
     
     static readonly REST_REQUEST_EXCEPTION_BY_PERIOD_LINE: ChartProvider<string, number> = {
