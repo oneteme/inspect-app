@@ -6,8 +6,7 @@ import {SessionEvent} from "../model/trace.model";
 import {RawEvent} from "../shared/navigation-history";
 
 /** Colonnes de base de la liste ; l'alias (`colonne:alias`) donne la clé de la réponse. sessionId reste en base : il sert au lien de détail. */
-//TODO switch 'thread' for LOG and 'location' for user events 
-const SESSION_EVENT_LIST_COLUMNS = 'start:instant,type,value,sessionId,location:scope,instance.app_name:appName';
+const SESSION_EVENT_LIST_COLUMNS = 'start:instant,type,value,sessionId,scope,instance.app_name:appName';
 
 /** Colonnes lazy : clé de table vers expression jquery. */
 const LAZY_SESSION_EVENT_COLUMNS: Record<string, string> = {
