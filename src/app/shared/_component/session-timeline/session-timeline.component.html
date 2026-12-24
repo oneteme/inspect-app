@@ -27,7 +27,7 @@
                                   class="event-message"
                                   [class.collapsed]="isMessageCollapsed(item, false)">
                                 <ng-container *ngIf="getItemCategory(item) !== 'status'"> : </ng-container>
-                                « {{item.event?.value}} »
+                                «{{item.event?.value}}»
                             </span>
                             <span *ngIf="item.event?.location" class="event-location"> {{item.event?.location}}</span>
                             <button *ngIf="hasLongMessage(item, false)"
