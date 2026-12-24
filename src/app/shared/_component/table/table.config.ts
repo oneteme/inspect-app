@@ -53,7 +53,7 @@ function durationRangeCategories(seconds: (row: any) => number | null | undefine
   ];
 }
 
-export const DEFAULT_DURATION_SLICE_CONFIG: SliceConfig = {
+export const SESSION_DURATION_SLICE_CONFIG: SliceConfig = {
   title: 'Temps de Réponse',
   columnKey: 'duration',
   hidden: true,
@@ -62,6 +62,17 @@ export const DEFAULT_DURATION_SLICE_CONFIG: SliceConfig = {
     { key: 'in-progress', label: 'En cours...', filter: (row) => row.end == null }
   ]
 };
+
+export const DEFAULT_DURATION_SLICE_CONFIG: SliceConfig = {
+  title: 'Durée',
+  columnKey: 'duration',
+  hidden: true,
+  categories: [
+    ...durationRangeCategories((row) => row.end == null ? null : row.end - row.start),
+    { key: 'in-progress', label: 'En cours...', filter: (row) => row.end == null }
+  ]
+};
+
 
 /** asyncDuration est en millisecondes : null = pas de traitement asynchrone, -1 = traitement en cours, sinon durée réelle. */
 export const ASYNC_DURATION_SLICE_CONFIG: SliceConfig = {
@@ -118,7 +129,7 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
     { key: 'appVersion', header: 'Version', icon: 'label', lazy: true, minWidth: 170 }
   ],
   slices: [
-    DEFAULT_DURATION_SLICE_CONFIG,
+    SESSION_DURATION_SLICE_CONFIG,
     ASYNC_DURATION_SLICE_CONFIG,
     { title: 'Méthode', columnKey: 'method', hidden: true },
     { title: 'Status', columnKey: 'status', hidden: true }
@@ -164,7 +175,7 @@ export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
     { key: 'appVersion', header: 'Version', icon: 'label', lazy: true, minWidth: 180 }
   ],
   slices: [
-    DEFAULT_DURATION_SLICE_CONFIG,
+    SESSION_DURATION_SLICE_CONFIG,
     ASYNC_DURATION_SLICE_CONFIG,
     { title: 'Status', columnKey: 'status', hidden: true }
   ],
@@ -500,7 +511,7 @@ export const STAGE_TABLE_CONFIG: TableProvider<AbstractStage> = {
     },
     { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '20%', minWidth: 150 },
     {
-      key: 'duration', header: 'Temps de Réponse', icon: 'timer', groupable: false, sliceable: false, width: '30%', minWidth: 180,
+      key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '30%', minWidth: 180,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
     { key: 'command', header: 'Commande', icon: 'keyboard_command_key', optional: true, minWidth: 156 },
