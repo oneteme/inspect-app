@@ -8,6 +8,22 @@ chart {
   width: 100%;
 }
 
+.qdd-question {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  font-size: 1.35rem;
+  font-weight: 600;
+
+  .qdd-type-select {
+    max-width: 100%;
+    margin-bottom: -1.25em;
+    font-size: 1rem;
+  }
+}
+
 .qdd-summary {
   display: flex;
   flex-wrap: wrap;
@@ -30,6 +46,40 @@ chart {
   margin-top: 1rem;
 }
 
+.kpi-chart-card .qdd-chart-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+
+  chart,
+  .qdd-table-container {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .kpi-chart-card .qdd-chart-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kpi-chart-card .qdd-detail-body {
+  display: block;
+  min-width: 0;
+  padding: 1rem;
+
+  > .qdd-table-container {
+    width: 100%;
+  }
+}
+
+.qdd-pagination {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
 .qdd-table {
   width: 100%;
   border-collapse: collapse;
@@ -41,26 +91,74 @@ chart {
     font-weight: 600;
   }
 
-  .qdd-pagination {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-top: 0.5rem;
-  }
+  .qdd-application-select {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
 
-  .qdd-request-detail {
-    margin-top: 1.5rem;
-  }
-
-  pre {
-    max-width: 40rem;
-    overflow: auto;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    &:hover,
+    &:focus-visible,
+    &[aria-pressed='true'] {
+      text-decoration-color: currentColor;
+    }
   }
 
   th, td {
     padding: 0.5rem;
     border-bottom: 1px solid #e0e0e0;
+  }
+}
+
+.qdd-table.qdd-detail-table {
+  min-width: 800px;
+  border: 1px solid #dfe3e8;
+
+  th, td {
+    padding: 0.75rem 1rem;
+    border: 1px solid #dfe3e8;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  th {
+    background: #f1f1f1;
+    color: #334155;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+  }
+
+  th mat-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 0.25rem;
+    color: #94a3b8;
+    font-size: 16px;
+    vertical-align: middle;
+  }
+}
+
+.qdd-event-table {
+  min-width: 1000px;
+  table-layout: fixed;
+
+  .qdd-date { width: 145px; }
+  .qdd-application { width: 150px; }
+  .qdd-event-type { width: 75px; }
+  .qdd-event-message { width: 30%; }
+  .qdd-event-scope { width: 15%; }
+  .qdd-event-location { width: 20%; }
+  .qdd-session { width: 150px; }
+
+  .qdd-event-content {
+    white-space: pre-wrap;
   }
 }

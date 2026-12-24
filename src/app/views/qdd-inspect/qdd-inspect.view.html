@@ -1,12 +1,6 @@
 <page-panel panelTitle="Paramètres">
   <div class="pp-filters">
     <app-period-date-range [formGroup]="range"></app-period-date-range>
-    <mat-form-field class="no-subscript" appearance="outline">
-      <mat-label>Type de requête</mat-label>
-      <mat-select [formControl]="typeControl">
-        <mat-option *ngFor="let type of types" [value]="type">{{ type }}</mat-option>
-      </mat-select>
-    </mat-form-field>
     <div class="pp-actions">
       <button mat-mini-fab color="primary" (click)="search($event)" [disabled]="range.invalid"
               matTooltip="Appliquer la période" aria-label="Appliquer la période">
@@ -16,24 +10,18 @@
   </div>
 </page-panel>
 
-<section class="kpi-page" aria-label="Qualité des données" [attr.aria-busy]="loading || applicationsLoading">
-  <section class="kpi-chart-card" aria-labelledby="missing-session-title">
-    <div class="kpi-chart-header">
-      <div class="kpi-chart-title-group">
-        <span class="kpi-accent-bar blue-bar"></span>
-        <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">fact_check</mat-icon>
-        <h2 id="missing-session-title" class="kpi-chart-title">Requêtes {{ typeControl.value }} sans session par jour</h2>
-      </div>
-    </div>
-    <div class="kpi-chart-body">
-      <p *ngIf="error" role="alert">Impossible de charger les données. Vérifiez la connexion au serveur.</p>
-      <p *ngIf="!loading && !error && !rows.length">Aucune requête sans session sur cette période.</p>
-      <chart *ngIf="!error && (loading || rows.length)" type="bar" [config]="chartConfig" [data]="rows" [isLoading]="loading"></chart>
-    </div>
-  </section>
+<section class="kpi-page" aria-label="Qualité des données" [attr.aria-busy]="applicationsLoading">
+  <h2 class="qdd-question">
+    <mat-form-field class="qdd-type-select no-subscript" appearance="outline" [style.width.ch]="selectedQuestionWidth">
+      <mat-label>Question QDD</mat-label>
+      <mat-select [formControl]="typeControl" [panelWidth]="null">
+        <mat-option *ngFor="let type of types" [value]="type.value">{{ type.question }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </h2>
   <p *ngIf="applicationsError" role="alert">Impossible de charger la répartition par application. Vérifiez la connexion au serveur.</p>
-  <section class="qdd-summary" *ngIf="!applicationsLoading && !applicationsError && summary as totals" aria-label="Synthèse des requêtes sans session">
-    <div><strong>Requêtes concernées</strong><span>{{ totals.count | number }}</span></div>
+  <section class="qdd-summary" *ngIf="!applicationsLoading && !applicationsError && summary as totals" [attr.aria-label]="'Synthèse des ' + issueLabel">
+    <div><strong>{{ typeControl.value === 'REST_SESSION_LINKED' || typeControl.value === 'ASYNC_PENDING' ? 'Sessions concernées' : 'Requêtes concernées' }}</strong><span>{{ totals.count | number }}</span></div>
     <div><strong>Première occurrence</strong><span>{{ totals.firstSeen != null ? (totals.firstSeen | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</span></div>
     <div><strong>Dernière occurrence</strong><span>{{ totals.lastSeen != null ? (totals.lastSeen | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</span></div>
   </section>
@@ -42,18 +30,24 @@
       <div class="kpi-chart-title-group">
         <span class="kpi-accent-bar blue-bar"></span>
         <mat-icon class="kpi-chart-icon material-symbols-outlined" aria-hidden="true">fact_check</mat-icon>
-        <h2 id="missing-session-applications-title" class="kpi-chart-title">Requêtes {{ typeControl.value }} sans session par application</h2>
+        <h2 id="missing-session-applications-title" class="kpi-chart-title">Répartition des {{ issueLabel }} par application</h2>
       </div>
     </div>
-    <div class="kpi-chart-body">
+    <div class="kpi-chart-body qdd-chart-body">
       <chart type="bar" [config]="appChartConfig" [data]="applications" [isLoading]="applicationsLoading"></chart>
       <div class="qdd-table-container" *ngIf="!applicationsLoading && applications.length">
         <table class="qdd-table">
-          <caption>Période des requêtes sans session par application</caption>
+          <caption>Période des {{ issueLabel }} par application</caption>
           <thead><tr><th scope="col">Application</th><th scope="col">Nombre</th><th scope="col">Première occurrence</th><th scope="col">Dernière occurrence</th></tr></thead>
           <tbody>
             <tr *ngFor="let application of applications">
-              <td>{{ application.label }}</td>
+              <td>
+                <button class="qdd-application-select" type="button"
+                        (click)="selectApplication(application)"
+                        [attr.aria-pressed]="selectedApplication !== null && selectedApplication.appName === application.appName">
+                  {{ application.label }}
+                </button>
+              </td>
               <td>{{ application.count | number }}</td>
               <td>{{ application.firstSeen != null ? (application.firstSeen | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</td>
               <td>{{ application.lastSeen != null ? (application.lastSeen | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</td>
@@ -63,54 +57,90 @@
       </div>
     </div>
   </section>
-  <section class="kpi-chart-card" aria-labelledby="missing-session-requests-title">
-    <div class="kpi-chart-header"><h2 id="missing-session-requests-title" class="kpi-chart-title">Détail des requêtes sans session</h2></div>
-    <div class="kpi-chart-body" [attr.aria-busy]="requestsLoading">
-      <p *ngIf="requestsLoading">Chargement des requêtes…</p>
-      <p *ngIf="requestsError" role="alert">Impossible de charger les requêtes. Vérifiez la connexion au serveur.</p>
-      <p *ngIf="!requestsLoading && !requestsError && !requests.length">Aucune requête sans session sur cette période.</p>
+  <section class="kpi-chart-card" *ngIf="selectedApplication as application" aria-labelledby="missing-session-requests-title">
+    <div class="kpi-chart-header">
+      <h2 id="missing-session-requests-title" class="kpi-chart-title">Détail des {{ issueLabel }} — {{ application.label }}</h2>
+    </div>
+    <div class="kpi-chart-body qdd-detail-body" [attr.aria-busy]="requestsLoading">
+      <p *ngIf="requestsLoading">Chargement des détails…</p>
+      <p *ngIf="requestsError" role="alert">Impossible de charger les détails. Vérifiez la connexion au serveur.</p>
+      <p *ngIf="!requestsLoading && !requestsError && !requests.length">Aucun élément pour cette application sur cette période.</p>
       <div class="qdd-table-container" *ngIf="!requestsLoading && requests.length">
-        <table class="qdd-table">
-          <caption>Requêtes concernées</caption>
-          <thead><tr><th scope="col">Date</th><th scope="col">Application d'origine</th><th scope="col">Destination / URL</th><th scope="col">Session parente</th><th scope="col">Détails</th></tr></thead>
+        <table *ngIf="typeControl.value !== 'ASYNC_PENDING'; else asyncSessionTable" class="qdd-table qdd-detail-table" [class.qdd-event-table]="typeControl.value === 'EVENT'">
+          <caption>{{ typeControl.value === 'EVENT' ? 'Événements concernés' : typeControl.value === 'REST_SESSION_LINKED' ? 'Sessions concernées' : 'Requêtes concernées' }}</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="qdd-date"><mat-icon aria-hidden="true">schedule</mat-icon> Date</th>
+              <th scope="col" class="qdd-application"><mat-icon aria-hidden="true">widgets</mat-icon> {{ typeControl.value === 'REST_SESSION_LINKED' ? 'Application de la session' : "Application d'origine" }}</th>
+              <ng-container *ngIf="typeControl.value === 'EVENT'; else requestHeaders">
+                <th scope="col" class="qdd-event-type"><mat-icon aria-hidden="true">label</mat-icon> Type</th>
+                <th scope="col" class="qdd-event-message"><mat-icon aria-hidden="true">notes</mat-icon> Message</th>
+                <th scope="col" class="qdd-event-scope"><mat-icon aria-hidden="true">call_split</mat-icon> Thread</th>
+                <th scope="col" class="qdd-event-location"><mat-icon aria-hidden="true">location_on</mat-icon> Localisation</th>
+              </ng-container>
+              <ng-template #requestHeaders>
+                <th scope="col">{{ typeControl.value === 'LOCAL' ? 'Requête locale' : typeControl.value === 'REST_SESSION_LINKED' ? 'URL de la session' : 'Destination / URL' }}</th>
+                <th scope="col"><mat-icon aria-hidden="true">call_split</mat-icon> Thread</th>
+              </ng-template>
+              <th scope="col" class="qdd-session">{{ typeControl.value === 'HTTP_LINKED' || typeControl.value === 'REST_SESSION_LINKED' ? 'État de la trace liée' : 'Session parente' }}</th>
+              <th *ngIf="supportsRequestDetails || typeControl.value === 'REST_SESSION_LINKED'" scope="col">Détails</th>
+            </tr>
+          </thead>
           <tbody>
             <tr *ngFor="let request of requests | slice:0:pageSize">
               <td>{{ request.start | date:'dd/MM/yyyy HH:mm:ss' }}</td>
               <td>{{ request.appName || 'Non renseignée' }}</td>
-              <td>{{ request.method }} {{ requestDestination(request) }}</td>
-              <td>{{ request.parent ? 'Identifiant présent, session introuvable' : 'Identifiant absent' }}</td>
-              <td><button mat-button type="button" (click)="showRequest(request)">Voir les traces</button></td>
+              <ng-container *ngIf="typeControl.value === 'EVENT'; else requestCell">
+                <td>{{ request.eventType || '—' }}</td>
+                <td class="qdd-event-content">{{ request.value || '—' }}</td>
+                <td>{{ request.scope || '—' }}</td>
+                <td>{{ request.location || '—' }}</td>
+              </ng-container>
+              <ng-template #requestCell>
+                <td>{{ typeControl.value === 'HTTP' || typeControl.value === 'HTTP_LINKED' || typeControl.value === 'REST_SESSION_LINKED' ? (request.method || '') + ' ' : '' }}{{ requestDestination(request) }}</td>
+                <td>{{ request.threadName || '—' }}</td>
+              </ng-template>
+              <td>{{ typeControl.value === 'REST_SESSION_LINKED' ? 'linked=true, requête REST introuvable' : typeControl.value === 'HTTP_LINKED' ? 'linked=true, session REST cible introuvable' : request.parent ? 'Identifiant présent, session introuvable' : 'Identifiant absent' }}</td>
+              <td *ngIf="supportsRequestDetails"><a *ngIf="request.id" [routerLink]="['/request', requestRouteType, request.id]" [queryParams]="{namespace: currentNamespace}">Ouvrir le détail Inspect</a></td>
+              <td *ngIf="typeControl.value === 'REST_SESSION_LINKED'"><a *ngIf="request.id" [routerLink]="['/session', 'rest', request.id]" [queryParams]="{namespace: currentNamespace}">Voir la session</a></td>
             </tr>
           </tbody>
         </table>
+        <ng-template #asyncSessionTable>
+          <table class="qdd-table qdd-detail-table">
+            <caption>Sessions concernées</caption>
+            <thead>
+              <tr>
+                <th scope="col">Début</th>
+                <th scope="col">Fin de session</th>
+                <th scope="col">Application</th>
+                <th scope="col">Type de session</th>
+                <th scope="col">Nom / URL</th>
+                <th scope="col">Thread</th>
+                <th scope="col">Traitement asynchrone</th>
+                <th scope="col">Détails</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let request of requests | slice:0:pageSize">
+                <td>{{ request.start | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+                <td>{{ request.end != null ? (request.end | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</td>
+                <td>{{ request.appName || 'Non renseignée' }}</td>
+                <td>{{ request.sessionKind === 'rest' ? 'REST' : (request.type || 'Principale') }}</td>
+                <td>{{ request.sessionKind === 'rest' ? requestDestination(request) : (request.name || request.location || 'Non renseigné') }}</td>
+                <td>{{ request.threadName || '—' }}</td>
+                <td>En cours (async_duration = -1)</td>
+                <td><a *ngIf="request.id && sessionRouteType(request) as routeType" [routerLink]="['/session', routeType, request.id]" [queryParams]="{namespace: currentNamespace}">Ouvrir le détail Inspect</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </ng-template>
         <div class="qdd-pagination">
           <button mat-button type="button" [disabled]="requestPage === 0" (click)="changeRequestPage(requestPage - 1)">Précédent</button>
           <span>Page {{ requestPage + 1 }}</span>
           <button mat-button type="button" [disabled]="requests.length <= pageSize" (click)="changeRequestPage(requestPage + 1)">Suivant</button>
         </div>
       </div>
-      <section *ngIf="selectedRequest as request" class="qdd-request-detail" aria-label="Traces de la requête sélectionnée">
-        <h3>Traces de la requête {{ request.id }}</h3>
-        <p>Session parente : {{ request.parent ? 'identifiant ' + request.parent + ', session introuvable' : 'identifiant absent' }}. La cause de cette absence ne peut pas être déterminée automatiquement.</p>
-        <a [routerLink]="['/request', selectedRouteType, request.id]" [queryParams]="{namespace: currentNamespace}">Ouvrir le détail Inspect</a>
-        <p *ngIf="stagesLoading">Chargement des traces…</p>
-        <p *ngIf="stagesError" role="alert">Impossible de charger les traces de cette requête.</p>
-        <p *ngIf="!stagesLoading && !stagesError && !stages.length">Aucun stage enregistré pour cette requête.</p>
-        <div class="qdd-table-container" *ngIf="!stagesLoading && stages.length">
-          <table class="qdd-table">
-            <caption>Stages et exceptions enregistrés</caption>
-            <thead><tr><th scope="col">Stage</th><th scope="col">Début</th><th scope="col">Exception</th><th scope="col">Cause et stacktrace enregistrées</th></tr></thead>
-            <tbody>
-              <tr *ngFor="let stage of stages">
-                <td>{{ stage.name }}</td>
-                <td>{{ stage.start | date:'dd/MM/yyyy HH:mm:ss.SSS' }}</td>
-                <td>{{ stage.errType || '—' }}<br>{{ stage.errMsg }}</td>
-                <td><details *ngIf="stage.cause || stage.stacktrace"><summary>Afficher</summary><strong *ngIf="stage.cause">Cause</strong><pre *ngIf="stage.cause">{{ stage.cause | json }}</pre><strong *ngIf="stage.stacktrace">Stacktrace</strong><pre *ngIf="stage.stacktrace">{{ stage.stacktrace | json }}</pre></details><span *ngIf="!stage.cause && !stage.stacktrace">—</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
   </section>
 </section>
