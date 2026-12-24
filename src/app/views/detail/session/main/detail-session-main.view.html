@@ -95,7 +95,7 @@
        [ngStyle]="{'pointer-events': !instance?.address ? 'none' : ''}"
        [disabled]="!instance?.address"
        data-inspect-track="Parcours Utilisateur • Historique" data-inspect-location="Menu contextuel">
-        <mat-icon class="material-symbols-outlined">tab_recent</mat-icon>Historique
+        <mat-icon class="material-symbols-outlined">web_stories</mat-icon>Historique
     </a>
     <a mat-menu-item class="inspect-track-target" *ngIf="session?.type === 'SCHEDULE' || session?.type === 'STARTUP'" (click)="navigate($event)"
        data-inspect-track="KPI" data-inspect-location="Menu contextuel">
