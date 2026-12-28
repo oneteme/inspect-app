@@ -394,7 +394,7 @@ export class SupervisionView implements OnInit, OnDestroy {
 
   private updatePageTitle() {
     this._pageTitleService.set({
-      icon: 'deployed_code',
+      icon: 'browse_activity',
       iconOutlined: true,
       title: this.params.app,
       copyValue: this.params.instance,
