@@ -88,15 +88,10 @@ export class AdditionalPropertiesDialogComponent {
   }
 
   getSubtitle(): string {
-    if (this.data.instanceType === 'CLIENT') {
-      return this.data.subtitleAppName ?? '';
-    }
-
-    if (this.data.instanceType === 'SERVER') {
+    if (this.data.appVersion) {
       return [this.data.subtitleAppName, this.data.appVersion]
           .filter(value => !!value)
           .join(' - ');
     }
-
-    return '';
+    return this.data.subtitleAppName ?? '';
   }}
