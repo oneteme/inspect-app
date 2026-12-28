@@ -15,7 +15,7 @@ import {
   StacktraceDialogComponent
 } from '../../shared/_component/exception-display/stacktrace-dialog/stacktrace-dialog.component';
 import {DatabaseInfoDialogComponent} from './component/database-info-dialog/database-info-dialog.component';
-import {LOG_TABLE_CONFIG, LOG_SYSTEM_TABLE_CONFIG} from '../../shared/_component/table/table.config';
+import {DIAGNOSTIC_LOG_TABLE_CONFIG, DIAGNOSTIC_LOG_SYSTEM_TABLE_CONFIG} from '../../shared/_component/table/table.config';
 import {app} from '../../../environments/environment';
 import {getDefaultRelativePeriod} from '../../shared/period-filter';
 import {IPeriod, IStep, IStepFrom, QueryParams} from '../../model/conf.model';
@@ -53,8 +53,8 @@ export class DiagnosticView implements OnDestroy {
   /** Colonnes lazy demandées par les tableaux de logs, conservées entre les rechargements. */
   private _lazyAppColumns: string[] = [];
   private _lazySystemColumns: string[] = [];
-  readonly anomalyAppTabConfig: TableProvider<LogEntry> = {...LOG_TABLE_CONFIG, lazyLoader: columns => this.loadLazyAppColumns(columns)};
-  readonly anomalySystemTabConfig: TableProvider<LogEntry> = {...LOG_SYSTEM_TABLE_CONFIG, lazyLoader: columns => this.loadLazySystemColumns(columns)};
+  readonly anomalyAppTabConfig: TableProvider<LogEntry> = {...DIAGNOSTIC_LOG_TABLE_CONFIG, lazyLoader: columns => this.loadLazyAppColumns(columns)};
+  readonly anomalySystemTabConfig: TableProvider<LogEntry> = {...DIAGNOSTIC_LOG_SYSTEM_TABLE_CONFIG, lazyLoader: columns => this.loadLazySystemColumns(columns)};
   readonly anomalyTabs: TabData[] = [
     {label: 'Applicatives', icon: 'widgets', count: 0, visible: true, type: 'app', hasError: false, errorCount: 0},
     {label: 'INSPECT', icon: '', imgIcon: './assets/inspect-right.svg', count: 0, visible: true, type: 'system', hasError: false, errorCount: 0}

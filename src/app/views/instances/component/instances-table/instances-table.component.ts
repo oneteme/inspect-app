@@ -5,30 +5,9 @@ import {EMPTY, Observable} from 'rxjs';
 import {InstanceService, SupervisionInstancePeriod} from '../../../../service/jquery/instance.service';
 import {InspectCollectorConfiguration} from '../../../../model/trace.model';
 import {groupByColor} from '../../../../shared/util';
-import {DEFAULT_SORT_CONFIG, DEFAULT_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
-import {
-  AdditionalPropertiesDialogComponent
-} from '../additional-properties-dialog/additional-properties-dialog.component';
+import {INSTANCES_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
+import {AdditionalPropertiesDialogComponent} from '../additional-properties-dialog/additional-properties-dialog.component';
 
-export const INSTANCES_TABLE_CONFIG: TableProvider<SupervisionInstancePeriod> = {
-  ...DEFAULT_TABLE_CONFIG,
-  columnMinWidth: 120,
-  columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', minWidth: 130 },
-    { key: 'version', header: 'Version', icon: 'label', width: '15%', minWidth: 180 },
-    { key: 'branch', header: 'Branche', icon: 'fork_right', width: '18%', minWidth: 170 },
-    { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '10%', minWidth: 110, groupable: false, sliceable: false },
-    { key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '10%', minWidth: 110,
-      sortValue: row => row.end != null ? row.end - row.start : Number.MAX_VALUE
-    },
-    { key: 'additionalProperties', groupable: false, sliceable: false, inFieldsMenu: false, width: '80px' },
-    { key: 'address', header: 'Adresse', icon: 'fingerprint', lazy: true, width: '15%', minWidth: 150 },
-    { key: 'os', header: 'OS', icon: 'computer', lazy: true, width: '130px' },
-    { key: 're', header: 'RE', icon: 'sdk', lazy: true, width: '120px' },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', lazy: true, width: '150px' }
-  ],
-  defaultSort: DEFAULT_SORT_CONFIG
-};
 
 @Component({
   selector: 'instances-table',
