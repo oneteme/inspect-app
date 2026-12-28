@@ -135,7 +135,7 @@ export class SearchMainView implements OnDestroy {
 
     this.isLoading = true;
     this.sessions = [];
-    this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleBaseColumns(this._lazyColumns))
+    this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleOrViewBaseColumns(this._lazyColumns))
     .pipe(takeUntil(this.$destroy), finalize(() => this.isLoading = false))
     .subscribe({
       next: d => {
@@ -165,15 +165,20 @@ export class SearchMainView implements OnDestroy {
 
   private _lazyColumns: string[] = [];
 
-  private withScheduleBaseColumns(columns: string[]): string[] {
-    return this.type === 'schedule' ? ['name', ...columns] : columns;
+  /**
+   * Add column "name" for SCHEDULE and VIEW
+   * @param columns
+   * @private
+   */
+  private withScheduleOrViewBaseColumns(columns: string[]): string[] {
+    return this.type === 'schedule' || this.type === 'view' ? ['name', ...columns] : columns;
   }
 
   /** Relance la requête complète avec les colonnes lazy demandées, pour que la base les contienne aussi au retour sur la page. */
   onLazyColumnsRequested(columns: string[]) {
     this._lazyColumns = [...columns];
     this.lazyError = false;
-    this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleBaseColumns(this._lazyColumns))
+    this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleOrViewBaseColumns(this._lazyColumns))
       .pipe(takeUntil(this.$destroy))
       .subscribe({
         next: d => this.sessions = d,

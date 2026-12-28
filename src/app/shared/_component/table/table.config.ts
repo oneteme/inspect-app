@@ -148,14 +148,14 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
 export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', width: '15%', minWidth: 170 },
+    { key: 'appName', header: 'Application', icon: 'widgets', width: '15%', minWidth: 150 },
     { key: 'location', header: 'Ressource', icon: 'extension', width: '30%', minWidth: 200 },
     { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '15%', minWidth: 150, groupable: false, sliceable: false },
     {
-      key: 'duration', header: 'Temps de réponse', icon: 'timer', width: '20%', minWidth: 180, groupable: false, sliceable: false,
+      key: 'duration', header: 'Temps de réponse', icon: 'timer', width: '15%', minWidth: 180, groupable: false, sliceable: false,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '10%', minWidth: 100 },
     {
       key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, lazy: true, minWidth: 100
     },
@@ -206,6 +206,11 @@ export const SCHEDULE_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
 export const VIEW_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   ...MAIN_SESSION_TABLE_CONFIG,
   columns: MAIN_SESSION_TABLE_CONFIG.columns
+    .flatMap(column => {
+      if (column.key === 'location')
+        return [{ key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, width: '25%', minWidth: 200 }, column];
+        return [column];
+      })
     .filter(column => column.key !== 'asyncDuration')
     .map(column => column.key === 'duration' ? { ...column, header: 'Durée' } : column),
   slices: MAIN_SESSION_TABLE_CONFIG.slices
