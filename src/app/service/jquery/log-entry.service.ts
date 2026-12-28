@@ -25,7 +25,7 @@ export class LogEntryService {
   }
 
   /** Logs applicatifs : colonnes de base + colonnes lazy demandées. */
-  getActivityByPeriod(filters: {namespace: string, start: Date, end: Date, app_name?: string[]}, lazyColumns: readonly string[] = []): Observable<LogEntry[]> {
+  getActivityByPeriod(filters: {namespace: string, start: Date, end: Date, application?: string[]}, lazyColumns: readonly string[] = []): Observable<LogEntry[]> {
     const args: any = {
       'select': [LOG_ENTRY_BASE_COLUMNS, ...lazyColumns.map(c => LAZY_LOG_ENTRY_COLUMNS[c])].join(','),
       'join': 'left_instance',
@@ -34,8 +34,8 @@ export class LogEntryService {
       'start.lt': filters.end.toISOString(),
       'order': 'instant.asc'
     };
-    if (filters.app_name?.length) {
-      args['instance.app_name.in'] = filters.app_name.join(',');
+    if (filters.application?.length) {
+      args['instance.app_name.in'] = filters.application.join(',');
     }
     return this.getLogEntry<any[]>(args).pipe(map(rows => rows.map(row => ({
       instant: row.instant / 1000,
@@ -53,7 +53,7 @@ export class LogEntryService {
   }
 
   getSystemActivityLogs(filters: {
-    namespace: string, start: Date, end: Date, app_name?: string[],
+    namespace: string, start: Date, end: Date, application?: string[],
   }, lazyColumns: readonly string[] = []): Observable<LogEntry[]> {
     const args: any = {
       'select': ['instance_env,start:instant,log_message,thread,action,has_stack:hasStack,instance.version:version',
@@ -64,7 +64,7 @@ export class LogEntryService {
       'start.lt': filters.end.toISOString(),
       'order': 'instant.asc',
     };
-    if (!filters.app_name?.length) {
+    if (!filters.application?.length) {
       return this.getLogEntry<any[]>(args).pipe(map(rows => rows.map(row => ({
         instant: row.instant / 1000,
         appName: 'inspect-server',

@@ -1,6 +1,7 @@
 export interface Application {
     host: string;
     defaultNamespace: string;
+    defaultStep: number;
     gridViewPeriod: string;
     kpiViewPeriod: string;
 }
@@ -126,6 +127,31 @@ export class IPeriod implements Period {
     }
 }
 
+export class IPeriodNew implements Period {
+    constructor(public _step: number, public _until: Date) {
+    }
+
+    set start(start: Date) {
+        console.warn("not implemented");
+    }
+
+    get start(): Date {
+        return new Date(this.end.getFullYear(), this.end.getMonth(), this.end.getDate(), this.end.getHours(), this.end.getMinutes() - this._step);
+    }
+
+    set end(end: Date) {
+        this._until = new Date(end);
+    }
+
+    get end(): Date {
+        return new Date(this._until);
+    }
+
+    buildParams(): { step: number, until: string } {
+        return { step: this._step, until: this.end.toISOString() };
+    }
+}
+
 export class IStep implements Period {
 
     constructor(public _step: number) {
@@ -137,7 +163,7 @@ export class IStep implements Period {
 
     get start(): Date {
         let now = new Date();
-        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() - this._step);
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() + 1 - this._step, 0, 0);
     }
 
     set end(end: Date) {
@@ -146,41 +172,11 @@ export class IStep implements Period {
 
     get end(): Date {
         let now = new Date();
-        now.setSeconds(0, 0);
-        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() + 1);
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() + 1, 0, 0);
     }
 
     buildParams(): { step: number } {
         return { step: this._step };
-    }
-}
-
-export class IStepFrom implements Period {
-
-    constructor(public _step: number, public _from: number) {
-
-    }
-
-    set start(start: Date) {
-        console.warn("not implemented");
-    }
-
-    get start(): Date {
-        let now = this.end;
-        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() - this._step);
-    }
-
-    set end(end: Date) {
-        console.warn("not implemented");
-    }
-
-    get end(): Date {
-        let now = new Date();
-        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() - this._from, 0, 0);
-    }
-
-    buildParams(): { step: number, from: number } {
-        return { step: this._step, from: this._from };
     }
 }
 

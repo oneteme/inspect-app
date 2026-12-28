@@ -1,26 +1,25 @@
 import {Component, inject, OnDestroy, OnInit} from "@angular/core";
-import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
+import {toDisplayedPeriodEnd} from "../../shared/period-filter";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {IPeriod, IStep, IStepFrom} from "../../model/conf.model";
-import {formatters, periodManagement} from "../../shared/util";
-import {ActivatedRoute, Params} from "@angular/router";
+import {IPeriodNew, IStep, Period} from "../../model/conf.model";
+import {formatters, periodManagement, sameQueryParams, shallowEqual} from "../../shared/util";
+import {ActivatedRoute, NavigationEnd, Params} from "@angular/router";
 import {EnvRouter} from "../../service/router.service";
 import {
   catchError,
   defer,
-  EMPTY,
+  EMPTY, filter,
   finalize,
   map,
   merge,
   Observable,
-  shareReplay,
+  shareReplay, startWith,
   Subject,
   Subscription,
   switchMap,
   takeUntil,
   tap
 } from "rxjs";
-import {app} from "../../../environments/environment";
 import {RestSessionService} from "../../service/jquery/rest-session.service";
 import {MainSessionService} from "../../service/jquery/main-session.service";
 import {DatePipe} from "@angular/common";
@@ -119,17 +118,20 @@ export class DashboardView implements OnInit, OnDestroy {
   private readonly _smtpRequestService = inject(SmtpRequestService);
   private readonly _ldapRequestService = inject(LdapRequestService);
   private readonly _eventSessionService = inject(EventSessionService);
-  private readonly $destroy = new Subject<void>();
+
+  private readonly destroy$ = new Subject<void>();
+  private readonly refresh$ = new Subject<void>();
   private readonly summaryCache = new Map<string, Observable<SummaryOverview['data']>>();
   private summarySubscription?: Subscription;
 
   MAPPING_TYPE = Constants.MAPPING_TYPE;
 
-  params: Partial<{ namespace: string, period: IPeriod }> = {};
+  params: Partial<{ namespace: string, period: Period, fromNow: boolean }> = {};
 
   periodFilterForm = new FormGroup({
     start: new FormControl<Date | null>(null, [Validators.required]),
-    end: new FormControl<Date | null>(null, [Validators.required])
+    end: new FormControl<Date | null>(null, [Validators.required]),
+    fromNow: new FormControl<boolean>(null)
   });
 
   appRows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string, minStart: string}[] = [];
@@ -146,10 +148,13 @@ export class DashboardView implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.initTitlePage();
-    this._activatedRoute.queryParams.pipe(
+    merge(
+        this._activatedRoute.queryParams,
+        this.refresh$.pipe(map(() => this._activatedRoute.snapshot.queryParams))
+    ).pipe(
         tap(queryParams => {
           this.params = this.buildParams(queryParams);
-          this.patchDateValue(this.params.period.start, toDisplayedPeriodEnd(this.params.period.end));
+          this.patchDateValue(this.params.period.start, toDisplayedPeriodEnd(this.params.period.end), this.params.fromNow);
           this.resetSidebar();
           this.resetSelectedSummary();
         }),
@@ -165,31 +170,35 @@ export class DashboardView implements OnInit, OnDestroy {
             this.smtpRequestCount$(),
             this.eventCount$()
         )),
-        takeUntil(this.$destroy)
+        takeUntil(this.destroy$)
     ).subscribe();
   }
 
   ngOnDestroy(): void {
-    this.$destroy.next();
-    this.$destroy.complete();
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  patchDateValue(start: Date, end: Date) {
+  patchDateValue(start: Date, end: Date, fromNow: boolean) {
     this.periodFilterForm.patchValue({
       start: start,
-      end: end
+      end: end,
+      fromNow: fromNow
     }, {emitEvent: false});
   }
 
   search(event: MouseEvent) {
     if (this.periodFilterForm.valid) {
-      const start = this.periodFilterForm.getRawValue().start;
-      const end = this.periodFilterForm.getRawValue().end;
-      this.params.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
-      this._router.navigateOnClick(event, [], {
-        relativeTo: this._activatedRoute,
-        queryParams: this.buildQueryParams(this.params)
-      });
+      const {start, end, fromNow} = this.periodFilterForm.getRawValue();
+      const until = new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1);
+      const diff = Math.round((until.getTime() - new Date(start).getTime()) / 60000);
+      this.params.period = fromNow ? new IStep(diff) : new IPeriodNew(diff, until);
+      const queryParams = this.buildQueryParams(this.params);
+      if (!event.ctrlKey && sameQueryParams(queryParams, this._activatedRoute.snapshot.queryParams)) {
+        this.refresh$.next();
+      } else {
+        this._router.navigateOnClick(event, [], { relativeTo: this._activatedRoute, queryParams });
+      }
     }
   }
 
@@ -202,31 +211,25 @@ export class DashboardView implements OnInit, OnDestroy {
     });
   }
 
-  private buildParams(queryParams: Params): Partial<{ namespace: string, period: IPeriod }> {
+  private buildParams(queryParams: Params): Partial<{ namespace: string, period: Period, fromNow: boolean }> {
     const toDate = (value: string) => {
       const date = new Date(value);
       return isNaN(date.getTime()) ? null : date;
     };
-    const namespace = queryParams.namespace || app.defaultNamespace;
-    const start = toDate(queryParams.start);
-    const end = toDate(queryParams.end);
+    const namespace = queryParams.namespace;
     const step = Number(queryParams.step);
-    const from = Number(queryParams.from);
+    const until = toDate(queryParams.until);
 
-    let period: IPeriod | IStep | IStepFrom;
-    if (queryParams.start && queryParams.end && start && end) {
-      period = new IPeriod(start, end);
-    } else if (step > 0 && from > 0) {
-      period = new IStepFrom(step, from);
-    } else if (step > 0) {
-      period = new IStep(step);
+    let period: IPeriodNew | IStep;
+    if (until) {
+      period = new IPeriodNew(step, until);
     } else {
-      period = getDefaultTodayPeriod();
+      period = new IStep(step);
     }
-    return {namespace, period: new IPeriod(period.start, period.end)};
+    return {namespace, period: period, fromNow: period instanceof IStep};
   }
 
-  private buildQueryParams(params: Partial<{ namespace: string, period: IPeriod }>): Params {
+  private buildQueryParams(params: Partial<{ namespace: string, period: Period }>): Params {
     return {
       namespace: params.namespace,
       ...params.period.buildParams()
@@ -423,7 +426,7 @@ export class DashboardView implements OnInit, OnDestroy {
       this.isSummaryLoading = true;
       this.summarySubscription = request$
           .pipe(
-              takeUntil(this.$destroy),
+              takeUntil(this.destroy$),
               finalize(() => this.isSummaryLoading = false)
           )
           .subscribe({

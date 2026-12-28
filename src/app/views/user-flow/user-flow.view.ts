@@ -11,16 +11,29 @@ import {MY_DATE_FORMATS} from "../../shared/shared.module";
 import {app} from "../../../environments/environment";
 import {PageTitleService} from '../../service/page-title.service';
 import {combineLatest, finalize, Subject, takeUntil} from "rxjs";
-import {IPeriod, IStep, IStepFrom, Period} from "../../model/conf.model";
+import {IPeriod, IStep, Period} from "../../model/conf.model";
 import {getDefaultTodayPeriod, toDisplayedPeriodEnd} from "../../shared/period-filter";
 import {NavigationHistoryService, NavigationResult} from "../../service/navigation-history.service";
 import {MatDialog} from "@angular/material/dialog";
 import {
-    changedParamKeys, displayRoute, findPauses, NavigationHistory, NavigationPage,
-    NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
+    changedParamKeys,
+    displayRoute,
+    findPauses,
+    NavigationHistory,
+    NavigationPage,
+    NavigationTab,
+    NavigationView,
+    parseQueryParams,
+    plural,
+    PresenceSegment,
+    QueryParam,
+    RankedPage,
+    rankPages
 } from "../../shared/navigation-history";
 import {formatDuration} from "../../shared/pipe/duration.pipe";
-import {AdditionalPropertiesDialogComponent} from "../instances/component/additional-properties-dialog/additional-properties-dialog.component";
+import {
+    AdditionalPropertiesDialogComponent
+} from "../instances/component/additional-properties-dialog/additional-properties-dialog.component";
 import {InstanceService} from "../../service/jquery/instance.service";
 
 type SearchFilter = 'hideBackground' | 'onlyParams';
@@ -526,7 +539,7 @@ export class UserFlowView implements OnDestroy {
             return new IPeriod(start, new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1));
         }
         if (params.step) {
-            return params.from ? new IStepFrom(Number(params.step), Number(params.from)) : new IStep(Number(params.step));
+            return new IStep(Number(params.step));
         }
         return getDefaultTodayPeriod();
     }

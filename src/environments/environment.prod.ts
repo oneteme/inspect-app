@@ -1,4 +1,4 @@
-import {Application, IStep, IStepFrom, Period} from "src/app/model/conf.model";
+import {Application, IStep, Period} from "src/app/model/conf.model";
 
 export const environment = {
   production: false,
@@ -52,7 +52,8 @@ export const environment = {
 
 export const app: Application = {
   host : "http://localhost:9001",
-  defaultNamespace : "prd",
+  defaultNamespace : "jarvis",
+  defaultStep: 60,
   gridViewPeriod:  "LAST_60",
   kpiViewPeriod: "LAST_60"
 }
@@ -60,13 +61,4 @@ export const app: Application = {
 
 export function makeDateTimePeriod(step: number): Period {
   return new IStep(step);
-}
-
-export function makeDateTimePeriodFrom(step: number, from: number): Period{
-  return new IStepFrom(step, from);
-}
-
-export function makeDatePeriod(dayBetween: number, shiftEnd: number = 0): { start: Date, end: Date } {
-  let s = new Date();
-  return {start: new Date(s.getFullYear(), s.getMonth(), s.getDate() - dayBetween), end:  new Date(s.getFullYear(), s.getMonth(), s.getDate() + shiftEnd)};
 }

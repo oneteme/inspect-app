@@ -10,7 +10,7 @@ import {FtpRequestService} from "../../../service/jquery/ftp-request.service";
 import {SmtpRequestService} from "../../../service/jquery/smtp-request.service";
 import {LdapRequestService} from "../../../service/jquery/ldap-request.service";
 import {EnvRouter} from "../../../service/router.service";
-import {IPeriod, IStep, IStepFrom, Period, QueryParams} from "../../../model/conf.model";
+import {IPeriod, IStep, Period, QueryParams} from "../../../model/conf.model";
 import {app} from "../../../../environments/environment";
 import {Constants} from "../../constants";
 import {PageTitleService} from "../../../service/page-title.service";
@@ -77,8 +77,6 @@ export class RequestKpiView implements OnInit, OnDestroy {
         let period: Period = getDefaultTodayPeriod();
         if (v.queryParams.start && v.queryParams.end) {
           period = new IPeriod(new Date(v.queryParams.start), new Date(v.queryParams.end));
-        } else if (v.queryParams.step && v.queryParams.from) {
-          period = new IStepFrom(Number(v.queryParams.step), Number(v.queryParams.from));
         } else if (v.queryParams.step) {
           period = new IStep(Number(v.queryParams.step));
         }

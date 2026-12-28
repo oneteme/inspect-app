@@ -1,7 +1,20 @@
 import {Component, HostListener, inject, OnDestroy, OnInit} from "@angular/core";
 import {ActivatedRoute, NavigationEnd} from "@angular/router";
 import {DecimalPipe} from "@angular/common";
-import {distinctUntilChanged, filter, finalize, forkJoin, map, startWith, Subject, switchMap, takeUntil, of, catchError, Observable} from "rxjs";
+import {
+  catchError,
+  distinctUntilChanged,
+  filter,
+  finalize,
+  forkJoin,
+  map,
+  Observable,
+  of,
+  startWith,
+  Subject,
+  switchMap,
+  takeUntil
+} from "rxjs";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {MachineUsageService} from "../../service/jquery/resource-usage.service";
 import {ChartProvider, field} from "@oneteme/jquery-core";
@@ -10,7 +23,7 @@ import {InstanceService} from "../../service/jquery/instance.service";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {PageTitleService} from '../../service/page-title.service';
 import {getDefaultRelativePeriod, toDisplayedPeriodEnd, toPeriodEnd} from '../../shared/period-filter';
-import {IPeriod, IStep, IStepFrom} from '../../model/conf.model';
+import {IPeriod, IStep} from '../../model/conf.model';
 import {InstanceEnvironment, MachineResource} from "../../model/trace.model";
 import {convertScheduleInterval, shallowEqual} from "../../shared/util";
 import {app} from "../../../environments/environment";
@@ -151,7 +164,7 @@ export class SupervisionView implements OnInit, OnDestroy {
   private timelineKey: string | null = null;
   isLoading = false;
   params: Partial<{ app: string, instance: string, namespace: string, start: Date, end: Date }> = {};
-  period: IPeriod | IStep | IStepFrom;
+  period: IPeriod | IStep;
 
   ngOnInit() {
     this._router.events.pipe(
@@ -180,8 +193,6 @@ export class SupervisionView implements OnInit, OnDestroy {
 
     if (queryParams.start && queryParams.end) {
       this.period = new IPeriod(new Date(queryParams.start), new Date(queryParams.end));
-    } else if (queryParams.step && queryParams.from) {
-      this.period = new IStepFrom(Number(queryParams.step), Number(queryParams.from));
     } else if (queryParams.step) {
       this.period = new IStep(Number(queryParams.step));
     } else {

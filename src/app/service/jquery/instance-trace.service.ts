@@ -16,7 +16,7 @@ export interface DiagnosticFilters {
   namespace: string;
   start: Date;
   end: Date;
-  appNames?: string[];
+  application?: string[];
   selections?: ChartFilterSelection[];
 }
 
@@ -97,8 +97,8 @@ export class InstanceTraceService {
       'start.ge': filters.start.toISOString(),
       'start.lt': filters.end.toISOString()
     };
-    if (filters.appNames?.length) {
-      args['instance.app_name.in'] = filters.appNames.join(',');
+    if (filters.application?.length) {
+      args['instance.app_name.in'] = filters.application.join(',');
     }
     return this.getInstanceTrace<any[]>(args);
   }
@@ -116,8 +116,8 @@ export class InstanceTraceService {
 
   // Les valeurs cochées d'une dimension prennent le pas sur le filtre d'applications de l'en-tête (elles en sont issues).
   private applyFilters(args: any, appNameColumn: string, filters: DiagnosticFilters): void {
-    if (filters.appNames?.length) {
-      args[`${appNameColumn}.in`] = filters.appNames.join(',');
+    if (filters.application?.length) {
+      args[`${appNameColumn}.in`] = filters.application.join(',');
     }
     applyFilterSelections(args, filters.selections);
   }

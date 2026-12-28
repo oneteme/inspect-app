@@ -5,7 +5,7 @@ import {combineLatest, finalize, Subscription} from "rxjs";
 import {Location} from "@angular/common";
 import {SessionKpiComponentResolverService} from "./session-kpi-component-resolver.service";
 import {EnvRouter} from "../../../service/router.service";
-import {IPeriod, IStep, IStepFrom, Period, QueryParams} from "../../../model/conf.model";
+import {IPeriod, IStep, Period, QueryParams} from "../../../model/conf.model";
 import {app} from "../../../../environments/environment";
 import {Constants} from "../../constants";
 import {PageTitleService} from "../../../service/page-title.service";
@@ -63,8 +63,6 @@ export class SessionKpiView implements OnInit, OnDestroy {
         let period: Period = getDefaultTodayPeriod();
         if (v.queryParams.start && v.queryParams.end) {
           period = new IPeriod(new Date(v.queryParams.start), new Date(v.queryParams.end));
-        } else if (v.queryParams.step && v.queryParams.from) {
-          period = new IStepFrom(Number(v.queryParams.step), Number(v.queryParams.from));
         } else if (v.queryParams.step) {
           period = new IStep(Number(v.queryParams.step));
         }

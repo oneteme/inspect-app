@@ -7,7 +7,7 @@ import {extractPeriod, toArrayParam} from 'src/app/shared/util';
 import {app} from 'src/environments/environment';
 import {Constants, STATUS} from '../../constants';
 import {EnvRouter} from "../../../service/router.service";
-import {IPeriod, IStep, IStepFrom, QueryParams} from "../../../model/conf.model";
+import {IPeriod, IStep, QueryParams} from "../../../model/conf.model";
 import {RestRequestService} from "../../../service/jquery/rest-request.service";
 import {DatabaseRequestService} from "../../../service/jquery/database-request.service";
 import {FtpRequestService} from "../../../service/jquery/ftp-request.service";
@@ -99,9 +99,7 @@ export class SearchRequestView implements OnInit, OnDestroy {
           if(queryParams.start && queryParams.end) this.queryParams = new QueryParams(new IPeriod(new Date(queryParams.start), new Date(queryParams.end)), queryParams.namespace ||  app.defaultNamespace,null,toArrayParam(queryParams.host),toArrayParam(queryParams.rangestatus) )
           if(!queryParams.start && !queryParams.end){
             let period;
-            if(queryParams.step && queryParams.from){
-              period = new IStepFrom(Number(queryParams.step), Number(queryParams.from));
-            } else if(queryParams.step){
+            if(queryParams.step){
               period = new IStep(Number(queryParams.step));
             }
             this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), queryParams.namespace || app.defaultNamespace, null, toArrayParam(queryParams.host), toArrayParam(queryParams.rangestatus));

@@ -1,10 +1,9 @@
 <mat-form-field class="period-wide no-subscript"
-                [style.--period-field-width]="isDefaultPeriod() ? '372px' : '408px'"
                 appearance="outline">
   <mat-label>Période</mat-label>
   <mat-date-range-input [formGroup]="formGroup" [rangePicker]="picker">
-    <input matStartDate formControlName="start" placeholder="Start date">
-    <input matEndDate formControlName="end" placeholder="End date">
+    <input matStartDate formControlName="start" placeholder="Start date" (dateChange)="onManualChange()">
+    <input matEndDate formControlName="end" placeholder="End date" (dateChange)="onManualChange()">
   </mat-date-range-input>
   <mat-datepicker-toggle matIconSuffix [for]="picker" aria-label="Ouvrir le calendrier"></mat-datepicker-toggle>
   <span matSuffix class="period-inline-separator" aria-hidden="true"></span>
@@ -17,11 +16,10 @@
     <mat-icon class="material-symbols-outlined">schedule</mat-icon>
   </button>
 
-  <button *ngIf="!isDefaultPeriod()"
-          mat-icon-button
+  <button mat-icon-button
           matSuffix
-          matTooltip="Réinitialiser à la date du jour"
-          aria-label="Réinitialiser à la date du jour"
+          matTooltip="Réinitialiser la période par défaut"
+          aria-label="Réinitialiser la période par défaut"
           (click)="resetPeriod()"
           class="period-action-btn">
     <mat-icon class="material-symbols-outlined">restart_alt</mat-icon>

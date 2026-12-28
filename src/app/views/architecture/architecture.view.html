@@ -1,6 +1,6 @@
 <page-panel panelTitle="Filtres">
-    <form [formGroup]="serverFilterForm" class="panel-filter">
-      <app-period-date-range [formGroup]="serverFilterForm.controls.dateRangePicker"></app-period-date-range>
+    <form [formGroup]="periodFilterForm" class="panel-filter">
+      <app-period-date-range [formGroup]="periodFilterForm"></app-period-date-range>
 
       <!-- Filtre focus microservice -->
          <mat-form-field appearance="outline" class="no-subscript" style="min-width:200px">

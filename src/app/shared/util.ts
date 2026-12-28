@@ -1,9 +1,15 @@
-import { ChartPeriodGranularity, comparePeriodLabels, formatPeriodLabel, PERIOD_AUTO_OPTION_ID } from "@oneteme/jquery-core";
-import { DatePipe } from "@angular/common";
+import {
+    ChartPeriodGranularity,
+    comparePeriodLabels,
+    formatPeriodLabel,
+    PERIOD_AUTO_OPTION_ID
+} from "@oneteme/jquery-core";
+import {DatePipe} from "@angular/common";
 import {ChartGroup} from "../model/chart.model";
-import { Filter, FilterMap, Operation } from "../views/constants";
-import { statusTrancheLabel } from "../views/kpi/kpi.config";
-import { makeDateTimePeriod, makeDateTimePeriodFrom } from "src/environments/environment";
+import {Filter, FilterMap, Operation} from "../views/constants";
+import {statusTrancheLabel} from "../views/kpi/kpi.config";
+import {makeDateTimePeriod} from "src/environments/environment";
+import {Params} from "@angular/router";
 
 export class Utils {
 
@@ -406,10 +412,6 @@ export function extractPeriod(regPeriod: string, name: string){
     if(!match[1]){
         throw new Error(`bad value ${name}=${regPeriod}, pattern=${pattern}`)
     }
-    if(match[2]){
-        match[2] = match[2].substring(1);
-        return makeDateTimePeriodFrom(+match[1],+match[2])
-    }
     return makeDateTimePeriod(+match[1]);
 }
 
@@ -491,6 +493,18 @@ export function parseSizeToBytes(value: string): number {
     const unit = match[2].toUpperCase();
     const multiplier = SIZE_UNIT_MULTIPLIERS[unit] ?? 1;
     return Number.isFinite(amount) ? amount * multiplier : 0;
+}
+
+export function sameQueryParams(a: Params, b: Params): boolean {
+    const norm = (p: Params): [string, string[]][] =>
+        Object.entries(p)
+            .map(([k, v]): [string, string[]] => [
+                k,
+                (Array.isArray(v) ? v : [v]).filter(x => x != null).map(String)
+            ])
+            .filter(([, values]) => values.length > 0)   // ignore undefined, null, []
+            .sort(([k1], [k2]) => k1.localeCompare(k2));
+    return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
 }
 
 export function shallowEqual(

@@ -5,7 +5,7 @@ import {HttpErrorResponse} from "@angular/common/http";
 import {SessionEventDto} from "../../../../model/request.model";
 import {SESSION_EVENT_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {IPeriod, IStep, IStepFrom, QueryParams} from "../../../../model/conf.model";
+import {IPeriod, IStep, QueryParams} from "../../../../model/conf.model";
 import {EnvRouter} from "../../../../service/router.service";
 import {ActivatedRoute, Params} from "@angular/router";
 import {app} from "../../../../../environments/environment";
@@ -99,9 +99,7 @@ export class SearchMainEventView {
                 if (params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, null, types);
                 if (!params.start && !params.end) {
                     let period;
-                    if (params.step && params.from) {
-                        period = new IStepFrom(Number(params.step), Number(params.from));
-                    } else if (params.step) {
+                    if (params.step) {
                         period = new IStep(Number(params.step));
                     }
                     this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, null, types);

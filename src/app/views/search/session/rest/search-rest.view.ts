@@ -10,7 +10,7 @@ import {Constants, STATUS} from '../../../constants';
 import {EnvRouter} from '../../../../service/router.service';
 import {InstanceService} from '../../../../service/jquery/instance.service';
 import {PageTitleService} from '../../../../service/page-title.service';
-import {IPeriod, IStep, IStepFrom, QueryParams} from '../../../../model/conf.model';
+import {IPeriod, IStep, QueryParams} from '../../../../model/conf.model';
 import {RestSessionDto} from '../../../../model/request.model';
 import {getInitialLazyColumns, TableProvider} from '@oneteme/jquery-table';
 import {REST_SESSION_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
@@ -73,9 +73,7 @@ export class SearchRestView implements OnInit, OnDestroy {
         if(params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace ||  app.defaultNamespace, toArrayParam(params.server),null,toArrayParam(params.rangestatus) )
         if(!params.start && !params.end)  {
           let period;
-          if(params.step && params.from){
-            period = new IStepFrom(Number(params.step), Number(params.from));
-          } else if(params.step){
+          if(params.step){
             period = new IStep(Number(params.step));
           }
           this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, toArrayParam(params.rangestatus));

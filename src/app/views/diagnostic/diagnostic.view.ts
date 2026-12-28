@@ -1,7 +1,7 @@
 import {DecimalPipe} from '@angular/common';
 import {Component, inject, OnDestroy, ViewChild} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
-import {ActivatedRoute} from '@angular/router';
+import {ActivatedRoute, Params} from '@angular/router';
 import {MatDialog} from '@angular/material/dialog';
 import {TableProvider} from '@oneteme/jquery-table';
 import {ChartComponent} from '@oneteme/jquery-echarts';
@@ -15,11 +15,11 @@ import {
   StacktraceDialogComponent
 } from '../../shared/_component/exception-display/stacktrace-dialog/stacktrace-dialog.component';
 import {DatabaseInfoDialogComponent} from './component/database-info-dialog/database-info-dialog.component';
-import {LOG_TABLE_CONFIG, LOG_SYSTEM_TABLE_CONFIG} from '../../shared/_component/table/table.config';
+import {LOG_SYSTEM_TABLE_CONFIG, LOG_TABLE_CONFIG} from '../../shared/_component/table/table.config';
 import {app} from '../../../environments/environment';
-import {getDefaultRelativePeriod} from '../../shared/period-filter';
-import {IPeriod, IStep, IStepFrom, QueryParams} from '../../model/conf.model';
-import {parseSizeToBytes} from '../../shared/util';
+import {getDefaultRelativePeriod, toDisplayedPeriodEnd} from '../../shared/period-filter';
+import {IPeriod, IPeriodNew, IStep, Period, QueryParams} from '../../model/conf.model';
+import {parseSizeToBytes, sameQueryParams} from '../../shared/util';
 import {DatabaseInfo} from "../../model/request.model";
 import {DatabaseRequestService} from "../../service/jquery/database-request.service";
 import {TabData} from "../../shared/_component/vertical-tabs/vertical-tabs.component";
@@ -33,7 +33,6 @@ import {Constants} from '../constants';
   styleUrls: ['./diagnostic.view.scss']
 })
 export class DiagnosticView implements OnDestroy {
-  private readonly _route = inject(ActivatedRoute);
   private readonly _databaseRequestService = inject(DatabaseRequestService);
   private readonly _router = inject(EnvRouter);
   private readonly _activatedRoute = inject(ActivatedRoute);
@@ -44,6 +43,7 @@ export class DiagnosticView implements OnDestroy {
   private readonly _decimalPipe = inject(DecimalPipe);
   private readonly _dialog = inject(MatDialog);
   private readonly _destroy$ = new Subject<void>();
+  private readonly refresh$ = new Subject<void>();
   private readonly _stacktraceCache = new Map<string, {stacktrace: string; errType: string}>();
   private readonly _pendingStacktraceKeys = new Set<string>();
 
@@ -62,15 +62,16 @@ export class DiagnosticView implements OnDestroy {
   readonly formGroup = new FormGroup({
     range: new FormGroup({
       start: new FormControl<Date | null>(null, [Validators.required]),
-      end: new FormControl<Date | null>(null, [Validators.required])
+      end: new FormControl<Date | null>(null, [Validators.required]),
+      fromNow: new FormControl<boolean>(null)
     }),
-    appName: new FormControl<string[]>([], {nonNullable: true})
+    application: new FormControl<string[]>([], {nonNullable: true})
   });
   appNames: string[] = [];
   /** Période de vie de chaque instance du diagnostic, pour ouvrir la page Instances sur toute sa durée. */
   private readonly _instancePeriods = new Map<string, IPeriod>();
   isLoadingApps = false;
-  params: Partial<QueryParams> = {};
+  params: Partial<{ namespace: string, period: Period, fromNow: boolean, application: string[] }> = {};
   logEntryByPeriod: LogEntry[] = [];
   logSystemByPeriod: LogEntry[] = [];
   isLoading = false;
@@ -121,12 +122,15 @@ export class DiagnosticView implements OnDestroy {
         finalize(() => this.isLoadingDatabaseInfo = false),
         takeUntil(this._destroy$)
     ).subscribe();
-    this._route.queryParams.pipe(
+    merge(
+        this._activatedRoute.queryParams,
+        this.refresh$.pipe(map(() => this._activatedRoute.snapshot.queryParams))
+    ).pipe(
         switchMap(queryParams => {
-          this.params = new QueryParams(this.resolvePeriod(queryParams), queryParams.namespace || app.defaultNamespace, !queryParams.server ? [] : Array.isArray(queryParams.server) ? queryParams.server : [queryParams.server]);
+          this.params = this.buildParams(queryParams);
           this.formGroup.patchValue({
-            range: {start: this.params.period.start, end: new Date(this.params.period.end.getFullYear(), this.params.period.end.getMonth(), this.params.period.end.getDate(), this.params.period.end.getHours(), this.params.period.end.getMinutes(), this.params.period.end.getSeconds(), this.params.period.end.getMilliseconds() - 1)},
-            appName: this.params.appname
+            range: {start: this.params.period.start, end: toDisplayedPeriodEnd(this.params.period.end), fromNow: this.params.fromNow},
+            application: this.params.application
           }, {emitEvent: false});
           this.isLoadingApps = true;
           this.resetActivityData();
@@ -177,19 +181,49 @@ export class DiagnosticView implements OnDestroy {
   }
 
   get args() {
-    return {namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, app_name: this.params.appname}
+    return {namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, application: this.params.application}
+  }
+
+  private buildParams(queryParams: Params): Partial<{ namespace: string, period: Period, fromNow: boolean, application: string[] }> {
+    const toDate = (value: string) => {
+      const date = new Date(value);
+      return isNaN(date.getTime()) ? null : date;
+    };
+    const namespace = queryParams.namespace;
+    const application = !queryParams.application ? [] : Array.isArray(queryParams.application) ? queryParams.application : [queryParams.application];
+    const step = Number(queryParams.step);
+    const until = toDate(queryParams.until);
+
+    let period: IPeriodNew | IStep;
+    if (until) {
+      period = new IPeriodNew(step, until);
+    } else {
+      period = new IStep(step);
+    }
+    return {namespace, period: period, fromNow: period instanceof IStep, application};
+  }
+
+  private buildQueryParams(params: Partial<{ namespace: string, period: Period, application: string[] }>): Params {
+    return {
+      namespace: params.namespace,
+      application: params.application,
+      ...params.period.buildParams()
+    };
   }
 
   search(event: MouseEvent): void {
     if (this.formGroup.valid) {
-      const start = this.formGroup.controls.range.getRawValue().start;
-      const end = this.formGroup.controls.range.getRawValue().end;
-      this.params.period = new IPeriod(start, new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1));
-      this.params.appname = this.formGroup.controls.appName.value;
-      this._router.navigateOnClick(event, [], {
-        relativeTo: this._activatedRoute,
-        queryParams: this.params.buildParams()
-      });
+      const {start, end, fromNow} = this.formGroup.controls.range.getRawValue();
+      const until = new Date(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes() + 1);
+      const diff = Math.round((until.getTime() - new Date(start).getTime()) / 60000);
+      this.params.period = fromNow ? new IStep(diff) : new IPeriodNew(diff, until);
+      this.params.application = this.formGroup.controls.application.value;
+      const queryParams = this.buildQueryParams(this.params);
+      if (!event.ctrlKey && sameQueryParams(queryParams, this._activatedRoute.snapshot.queryParams)) {
+        this.refresh$.next();
+      } else {
+        this._router.navigateOnClick(event, [], { relativeTo: this._activatedRoute, queryParams });
+      }
     }
   }
 
@@ -277,27 +311,13 @@ export class DiagnosticView implements OnDestroy {
     this.anomalyTabs[1].count = this.logSystemByPeriod.length;
   }
 
-  private resolvePeriod(queryParams: { [key: string]: any }): IPeriod | IStepFrom | IStep {
-    let period= null;
-    if (queryParams.start && queryParams.end) {
-      period = new IPeriod(new Date(queryParams.start), new Date(queryParams.end));
-    } else if (queryParams.step && queryParams.from) {
-      period = new IStepFrom(Number(queryParams.step), Number(queryParams.from));
-    } else if (queryParams.step) {
-      period = new IStep(Number(queryParams.step));
-    } else {
-      period = getDefaultRelativePeriod();
-    }
-    return period;
-  }
-
   private chartContext(chart: () => ChartComponent<any, any> | undefined): DiagnosticChartContext {
     return {
       filters: () => ({
         namespace: this.params.namespace,
         start: this.params.period.start,
         end: this.params.period.end,
-        appNames: this.params.appname
+        application: this.params.application
       }),
       chart,
       decimalPipe: this._decimalPipe

@@ -8,7 +8,7 @@ import {MatSnackBar} from '@angular/material/snack-bar';
 import {EnvRouter} from '../../service/router.service';
 import {InstanceService, SupervisionInstancePeriod} from '../../service/jquery/instance.service';
 import {PageTitleService} from '../../service/page-title.service';
-import {IPeriod, IStep, IStepFrom, Period} from '../../model/conf.model';
+import {IPeriod, IStep, Period} from '../../model/conf.model';
 import {getDefaultRelativePeriod, toDisplayedPeriodEnd, toPeriodEnd} from '../../shared/period-filter';
 import {Constants} from '../constants';
 import {app} from '../../../environments/environment';
@@ -106,9 +106,6 @@ export class InstancesView implements OnInit, OnDestroy {
   private extractPeriod(params: Params): Period {
     if (params['start'] && params['end']) {
       return new IPeriod(new Date(params['start']), new Date(params['end']));
-    }
-    if (params['step'] && params['from']) {
-      return new IStepFrom(Number(params['step']), Number(params['from']));
     }
     if (params['step']) {
       return new IStep(Number(params['step']));

@@ -1,49 +1,55 @@
-import { BrowserModule } from '@angular/platform-browser';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { APP_INITIALIZER, LOCALE_ID, NgModule } from '@angular/core';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRouteSnapshot, Route, RouterModule, RouterStateSnapshot } from '@angular/router';
-import { AppComponent } from './app.component';
+import {BrowserModule} from '@angular/platform-browser';
+import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {APP_INITIALIZER, inject, LOCALE_ID, NgModule} from '@angular/core';
+import {FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {
+  ActivatedRouteSnapshot,
+  CanActivateFn,
+  Params,
+  Route,
+  Router,
+  RouterModule,
+  RouterStateSnapshot
+} from '@angular/router';
+import {AppComponent} from './app.component';
 
-import { ViewsModule } from './views/views.module';
-import { SharedModule } from './shared/shared.module';
+import {ViewsModule} from './views/views.module';
+import {SharedModule} from './shared/shared.module';
 
+import {HTTP_INTERCEPTORS, HttpClientModule} from '@angular/common/http';
 
-// main layout
-import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
-
-import { DatePipe, DecimalPipe, I18nPluralPipe, registerLocaleData } from '@angular/common';
+import {DatePipe, DecimalPipe, I18nPluralPipe, registerLocaleData} from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { SearchRestView } from "./views/search/session/rest/search-rest.view";
-import { DetailSessionRestView } from "./views/detail/session/rest/detail-session-rest.view";
-import { SearchMainView } from "./views/search/session/main/search-main.view";
-import { DetailSessionMainView } from "./views/detail/session/main/detail-session-main.view";
-import { EnvRouter } from "./service/router.service";
-import { DurationPipe } from "./shared/pipe/duration.pipe";
-import { ArchitectureView } from "./views/architecture/architecture.view";
-import { TreeView } from './views/tree/tree.view';
-import { SizePipe } from "./shared/pipe/size.pipe";
-import { Interceptor } from "./shared/interceptor/interceptor";
-import { SearchRequestView } from "./views/search/request/search-request.view";
-import { Constants } from "./views/constants";
-import { DetailRequestView } from "./views/detail/request/detail-request.view";
-import { NavbarComponent } from './components/navbar/navbar.component';
-import { AboutDialogComponent } from './components/about/about-dialog.component';
-import { AddEnvironmentDialogComponent } from './components/environment/add-environment-dialog.component';
-import { InstancesView } from "./views/instances/instances.view";
-import { SupervisionView } from "./views/supervision/supervision.view";
-import { DiagnosticView } from "./views/diagnostic/diagnostic.view";
-import { RequestKpiView } from "./views/kpi/request/request-kpi.view";
-import { SessionKpiView } from "./views/kpi/session/session-kpi.view";
-import { CompareView } from "./views/compare/compare.view";
-import { AuthService } from "./auth/auth.service";
-import { authGuard } from "./auth/auth.guard";
-import { OAuthModule } from "angular-oauth2-oidc";
-import { AuthInterceptor } from "./auth/auth.interceptor";
-import { UserFlowView } from "./views/user-flow/user-flow.view";
-import { SearchMainEventView } from "./views/search/event/main/search-main-event.view";
-import { NgCollectorModule } from "@oneteme/inspect-ng-collector";
-import { environment } from "../environments/environment";
+import {SearchRestView} from "./views/search/session/rest/search-rest.view";
+import {DetailSessionRestView} from "./views/detail/session/rest/detail-session-rest.view";
+import {SearchMainView} from "./views/search/session/main/search-main.view";
+import {DetailSessionMainView} from "./views/detail/session/main/detail-session-main.view";
+import {EnvRouter} from "./service/router.service";
+import {DurationPipe} from "./shared/pipe/duration.pipe";
+import {ArchitectureView} from "./views/architecture/architecture.view";
+import {TreeView} from './views/tree/tree.view';
+import {SizePipe} from "./shared/pipe/size.pipe";
+import {Interceptor} from "./shared/interceptor/interceptor";
+import {SearchRequestView} from "./views/search/request/search-request.view";
+import {Constants} from "./views/constants";
+import {DetailRequestView} from "./views/detail/request/detail-request.view";
+import {NavbarComponent} from './components/navbar/navbar.component';
+import {AboutDialogComponent} from './components/about/about-dialog.component';
+import {AddEnvironmentDialogComponent} from './components/environment/add-environment-dialog.component';
+import {InstancesView} from "./views/instances/instances.view";
+import {SupervisionView} from "./views/supervision/supervision.view";
+import {DiagnosticView} from "./views/diagnostic/diagnostic.view";
+import {RequestKpiView} from "./views/kpi/request/request-kpi.view";
+import {SessionKpiView} from "./views/kpi/session/session-kpi.view";
+import {CompareView} from "./views/compare/compare.view";
+import {AuthService} from "./auth/auth.service";
+import {authGuard} from "./auth/auth.guard";
+import {OAuthModule} from "angular-oauth2-oidc";
+import {AuthInterceptor} from "./auth/auth.interceptor";
+import {UserFlowView} from "./views/user-flow/user-flow.view";
+import {SearchMainEventView} from "./views/search/event/main/search-main-event.view";
+import {NgCollectorModule} from "@oneteme/inspect-ng-collector";
+import {app, environment} from "../environments/environment";
 import {DashboardView} from "./views/dashboard/dashboard.view";
 
 const InspectNgCollectorModule = NgCollectorModule.forRoot(environment.inspect);
@@ -52,6 +58,15 @@ registerLocaleData(localeFr, 'fr-FR');
 export function initializeAuth(authService: AuthService) {
   return () => authService.init();
 }
+
+export const defaultParamsGuard = (defaults: Params): CanActivateFn => (route, state) => {
+  const router = inject(Router);
+  const missing = Object.keys(defaults).some(k => !(k in route.queryParams));
+  if (!missing) return true;
+  const tree = router.parseUrl(state.url);
+  tree.queryParams = { ...defaults, ...route.queryParams };
+  return tree;
+};
 
 const routes: Route[] = [
   {
@@ -189,17 +204,20 @@ const routes: Route[] = [
       {
         path: 'home',
         component: DashboardView,
-        title: 'Tableau de bord'
+        title: 'Tableau de bord',
+        canActivate: [defaultParamsGuard({namespace: app.defaultNamespace, step: app.defaultStep})]
       },
       {
         path: 'architecture',
         component: ArchitectureView,
-        title: Constants.MAPPING_TYPE['architecture'].title
+        title: Constants.MAPPING_TYPE['architecture'].title,
+        canActivate: [defaultParamsGuard({namespace: app.defaultNamespace, step: app.defaultStep})]
       },
       {
         path: 'diagnostic',
         component: DiagnosticView,
-        title: 'Diagnostic'
+        title: 'Diagnostic',
+        canActivate: [defaultParamsGuard({namespace: app.defaultNamespace, step: app.defaultStep})]
       },
       {
         path: 'instances',

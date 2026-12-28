@@ -4,11 +4,10 @@ mat-form-field {
   pointer-events: auto;
 
   &.period-wide {
-    flex: 0 0 var(--period-field-width, 372px);
-    flex-basis: var(--period-field-width, 372px);
-    max-width: var(--period-field-width, 372px);
-    width: var(--period-field-width, 372px) !important;
-    min-width: var(--period-field-width, 372px);
+    flex: 0 0;
+    max-width: 408px;
+    width: 408px !important;
+    min-width: 408px;
     transition: min-width .18s ease, width .18s ease, max-width .18s ease, flex-basis .18s ease;
     overflow: visible;
 

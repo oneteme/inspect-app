@@ -14,7 +14,11 @@ import { EnvRouter } from '../../service/router.service';
 import { InstanceService } from '../../service/jquery/instance.service';
 import { PageTitleService } from '../../service/page-title.service';
 import { PagePanelService } from '../../service/page-panel.service';
-import { DEFAULT_PERIOD_QUICK_RANGES, toDisplayedPeriodEnd } from '../../shared/period-filter';
+import {
+  DEFAULT_PERIOD_QUICK_RANGES,
+  PERIOD_QUICK_RANGE_MINUTES,
+  toDisplayedPeriodEnd
+} from '../../shared/period-filter';
 import { DatePipe } from '@angular/common';
 import { AuthService } from 'src/app/auth/auth.service';
 
@@ -231,25 +235,24 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   private _buildPeriodLabel(params: Params): string | null {
+    const fmt = (d: Date) => this._datePipe.transform(d, 'dd/MM/yyyy HH:mm') ?? '';
+    const range = (start: Date, end: Date) => `${fmt(start)} – ${fmt(toDisplayedPeriodEnd(end))}`;
+    const minuteMap: Record<string, number> = PERIOD_QUICK_RANGE_MINUTES;
+
     if (params['step']) {
       const stepMin = Number(params['step']);
-      const found = DEFAULT_PERIOD_QUICK_RANGES.find(r => {
-        const minuteMap: Record<string, number> = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '3h': 180, '6h': 360, '12h': 720, '24h': 1440, '2d': 2880, '7d': 10080 };
-        return minuteMap[r.value] === stepMin;
-      });
-      if (found) return found.label;
-      if (stepMin < 60) return `Dernières ${stepMin} min`;
-      if (stepMin < 1440) {
-        const h = stepMin / 60;
-        return h === 1 ? 'Dernière 1 heure' : `Dernières ${h}h`;
+
+      // label uniquement pour un step relatif à maintenant (sans until)
+      if (!params['until']) {
+        const found = DEFAULT_PERIOD_QUICK_RANGES.find(r => minuteMap[r.value] === stepMin);
+        if (found) return found.label;
       }
-      return `Derniers ${stepMin / 1440}j`;
+
+      const until = params['until'] ? new Date(params['until']) : new Date();
+      return range(new Date(until.getTime() - stepMin * 60000), until);
     }
     if (params['start'] && params['end']) {
-      const start = new Date(params['start']);
-      const end = toDisplayedPeriodEnd(new Date(params['end']));
-      const fmt = (d: Date) => this._datePipe.transform(d, 'dd/MM/yyyy HH:mm') ?? '';
-      return `${fmt(start)} – ${fmt(end)}`;
+      return range(new Date(params['start']), new Date(params['end']));
     }
     return null;
   }
