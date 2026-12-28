@@ -3,7 +3,6 @@ import {ActivatedRoute, Params} from '@angular/router';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {finalize, Observable, Subject, takeUntil} from 'rxjs';
 import {getInitialLazyColumns} from '@oneteme/jquery-table';
-import {INSTANCES_TABLE_CONFIG} from './component/instances-table/instances-table.component';
 import {MatSnackBar} from '@angular/material/snack-bar';
 import {EnvRouter} from '../../service/router.service';
 import {InstanceService, SupervisionInstancePeriod} from '../../service/jquery/instance.service';
@@ -12,6 +11,7 @@ import {IPeriod, IStep, IStepFrom, Period} from '../../model/conf.model';
 import {getDefaultRelativePeriod, toDisplayedPeriodEnd, toPeriodEnd} from '../../shared/period-filter';
 import {Constants} from '../constants';
 import {app} from '../../../environments/environment';
+import {INSTANCES_TABLE_CONFIG} from "../../shared/_component/table/table.config";
 
 /** Période par défaut de la liste : 7 derniers jours (en minutes). */
 const DEFAULT_STEP_MINUTES = 7 * 24 * 60;

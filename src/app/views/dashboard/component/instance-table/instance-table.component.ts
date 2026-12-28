@@ -1,7 +1,7 @@
 import {Component, EventEmitter, inject, Input, Output, ViewEncapsulation} from '@angular/core';
 import {InstanceService} from "../../../../service/jquery/instance.service";
 import {TableProvider} from '@oneteme/jquery-table';
-import {INSTANCE_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
+import {DASHBOARD_INSTANCE_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
 import {groupByColor} from "../../../../shared/util";
 import {PodStatus} from "../../dashboard.view";
 import {Constants} from "../../../constants";
@@ -16,7 +16,7 @@ export class InstanceTableComponent {
     private readonly _instanceService = inject(InstanceService);
 
     tableConfig: TableProvider<any> = {
-        ...INSTANCE_TABLE_CONFIG
+        ...DASHBOARD_INSTANCE_TABLE_CONFIG
     };
 
     _rows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[] = [];

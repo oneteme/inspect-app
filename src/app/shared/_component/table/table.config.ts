@@ -1,9 +1,9 @@
 import { getInitialLazyColumns, SliceConfig, TableProvider } from '@oneteme/jquery-table';
 import { DatabaseTableInfo, DatabaseRequestDto, DirectoryRequestDto, FtpRequestDto, MailRequestDto, MainSessionDto, RestRequestDto, RestSessionDto, SessionEventDto } from '../../../model/request.model';
 import {AbstractStage, LocalRequest, LogEntry} from "../../../model/trace.model";
-import { LastServerStart } from "../../../model/jquery.model";
 import { formatDuration } from '../../pipe/duration.pipe';
 import { parseSizeToBytes } from "../../util";
+import { SupervisionInstancePeriod } from "../../../service/jquery/instance.service";
 
 /** Equivalent de typeColumnFormatPipe utilisable hors template. */
 function fmtMethod(value: string | null | undefined): string {
@@ -148,14 +148,14 @@ export const REST_SESSION_TABLE_CONFIG: TableProvider<RestSessionDto> = {
 export const MAIN_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', width: '15%', minWidth: 170 },
+    { key: 'appName', header: 'Application', icon: 'widgets', width: '15%', minWidth: 150 },
     { key: 'location', header: 'Ressource', icon: 'extension', width: '30%', minWidth: 200 },
     { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '15%', minWidth: 150, groupable: false, sliceable: false },
     {
-      key: 'duration', header: 'Temps de réponse', icon: 'timer', width: '20%', minWidth: 180, groupable: false, sliceable: false,
+      key: 'duration', header: 'Temps de réponse', icon: 'timer', width: '15%', minWidth: 180, groupable: false, sliceable: false,
       sortValue: (row) => row.end != null ? row.end - row.start : Number.MAX_VALUE
     },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '20%', minWidth: 150 },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', width: '10%', minWidth: 100 },
     {
       key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, lazy: true, minWidth: 100
     },
@@ -206,6 +206,11 @@ export const SCHEDULE_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
 export const VIEW_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   ...MAIN_SESSION_TABLE_CONFIG,
   columns: MAIN_SESSION_TABLE_CONFIG.columns
+    .flatMap(column => {
+      if (column.key === 'location')
+        return [{ key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, width: '25%', minWidth: 200 }, column];
+        return [column];
+      })
     .filter(column => column.key !== 'asyncDuration')
     .map(column => column.key === 'duration' ? { ...column, header: 'Durée' } : column),
   slices: MAIN_SESSION_TABLE_CONFIG.slices
@@ -530,7 +535,7 @@ export const STAGE_TABLE_CONFIG: TableProvider<AbstractStage> = {
   }
 };
 
-export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
+export const DIAGNOSTIC_LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
     { key: 'instant', header: 'Horodate', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '10%', minWidth: 120 },
@@ -541,7 +546,7 @@ export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
     { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px', inFieldsMenu: false },
     { key: 'instance', value: (row: LogEntry) => row.instanceEnv, icon: 'deployed_code', iconFontSet: 'material-symbols-outlined', groupable: true, sliceable: true, sortable: false, inFieldsMenu: false, width: '80px' },
     { key: 'version', header: 'Version', icon: 'label', optional: true, minWidth: 180 },
-    { key: 'branch', header: 'Branche', icon: 'fork_right', lazy: true, minWidth: 130 }
+    { key: 'branch', header: 'Branche', icon: 'graph_8', iconFontSet: 'material-symbols-outlined', lazy: true, minWidth: 130 }
   ],
   slices: [
     {
@@ -555,7 +560,7 @@ export const LOG_TABLE_CONFIG: TableProvider<LogEntry> = {
   defaultSort: { active: 'instant', direction: 'desc' }
 };
 
-export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
+export const DIAGNOSTIC_LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
     { key: 'instant', header: 'Horodate', icon: 'schedule', iconFontSet: 'material-symbols-outlined', sliceable: false, groupable: false, width: '10%', minWidth: 120 },
@@ -565,7 +570,7 @@ export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
     { key: 'stack', sliceable: false, groupable: false, sortable: false, width: '80px', inFieldsMenu: false },
     { key: 'instance', value: (row: LogEntry) => row.instanceEnv, icon: 'deployed_code', iconFontSet: 'material-symbols-outlined', groupable: true, sliceable: true, sortable: false, inFieldsMenu: false, width: '80px' },
     { key: 'version', header: 'Version', icon: 'label', optional: true, minWidth: 180 },
-    { key: 'branch', header: 'Branche', icon: 'fork_right', lazy: true, minWidth: 130 }
+    { key: 'branch', header: 'Branche', icon: 'graph_8', iconFontSet: 'material-symbols-outlined', lazy: true, minWidth: 130 }
   ],
   slices: [
     {
@@ -579,45 +584,16 @@ export const LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
   defaultSort: { active: 'instant', direction: 'desc' }
 };
 
-export const DEPLOIEMENT_TABLE_CONFIG: TableProvider<LastServerStart & { lastTrace?: number }> = {
-  ...DEFAULT_TABLE_CONFIG,
-  columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', width: '25%', minWidth: 180 },
-    { key: 'duration', header: 'Depuis', icon: 'schedule', iconFontSet: 'material-symbols-outlined', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
-    { key: 'version', header: 'Version', icon: 'label', width: '20%', minWidth: 130 },
-    { key: 'branch', header: 'Branche', icon: 'fork_right', width: '25%', minWidth: 180 },
-    { key: 'restart', header: 'Démarrage', icon: 'restart_alt', groupable: false, sliceable: false, width: '18%', minWidth: 170 },
-    { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true, minWidth: 220 },
-    { key: 'os', header: 'OS', icon: 'computer', optional: true, width: '13%', minWidth: 340 },
-    { key: 're', header: 'RE', icon: 'sdk', optional: true, width: '8%', minWidth: 170 },
-    { key: 'address', header: 'Adresse', icon: 'fingerprint', sliceable: false, groupable: false, optional: true, minWidth: 170 },
-    { key: 'collector', header: 'Collector', icon: 'sensors', optional: true, width: '17%', minWidth: 370 }
-  ],
-  defaultSort: { active: 'duration', direction: 'desc' },
-  slices: [
-    {
-      title: 'Depuis',
-      columnKey: 'duration',
-      hidden: true,
-      categories: [
-        { key: '< 1h', label: '< 1h', filter: (row) => (new Date().getTime() - row.start) / 1000 < 3600 },
-        { key: '1h - 6h', label: '1h - 6h', filter: (row) => { const s = (new Date().getTime() - row.start) / 1000; return s >= 3600 && s < 6 * 3600; } },
-        { key: '6h - 12h', label: '6h - 12h', filter: (row) => { const s = (new Date().getTime() - row.start) / 1000; return s >= 6 * 3600 && s < 12 * 3600; } },
-        { key: '12h - 1j', label: '12h - 1j', filter: (row) => { const s = (new Date().getTime() - row.start) / 1000; return s >= 12 * 3600 && s < 86400; } },
-        { key: '1j - 7j', label: '1j - 7j', filter: (row) => { const s = (new Date().getTime() - row.start) / 1000; return s >= 86400 && s < 7 * 86400; } },
-        { key: '> 7 jours', label: '> 7 jours', filter: (row) => (new Date().getTime() - row.start) / 1000 >= 7 * 86400 }
-      ]
-    }
-  ]
-}
-
-export const INSTANCE_TABLE_CONFIG: TableProvider<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}> = {
+/**
+ * Instances table used in the Dashboard view
+ */
+export const DASHBOARD_INSTANCE_TABLE_CONFIG: TableProvider<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
     { key: 'appName', header: 'Application', icon: 'widgets', width: '20%', minWidth: 180 },
     { key: 'duration', header: 'Depuis', icon: 'schedule', iconFontSet: 'material-symbols-outlined', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
     { key: 'version', header: 'Version', icon: 'label', width: '15%', minWidth: 130 },
-    { key: 'branch', header: 'Branche', icon: 'fork_right', width: '20%', minWidth: 180 },
+    { key: 'branch', header: 'Branche', icon: 'graph_8', iconFontSet: 'material-symbols-outlined', width: '20%', minWidth: 180 },
     { key: 'restart', header: 'Démarrage', icon: 'restart_alt', width: '10%', minWidth: 150 },
     { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true, width: '10%', minWidth: 220 },
     { key: 'os', header: 'OS', icon: 'computer', optional: true, width: '13%', minWidth: 340 },
@@ -719,3 +695,26 @@ export const DATABASE_MODAL_TABLE: TableProvider<DatabaseTableInfo> = {
 export function withInitialLazyColumns<T>(config: TableProvider<T>): TableProvider<T> {
   return { ...config, initialLazyColumns: getInitialLazyColumns(config) };
 }
+
+/**
+ * Instances table use in Instances view
+ */
+export const INSTANCES_TABLE_CONFIG: TableProvider<SupervisionInstancePeriod> = {
+  ...DEFAULT_TABLE_CONFIG,
+  columnMinWidth: 120,
+  columns: [
+    { key: 'appName', header: 'Application', icon: 'widgets', minWidth: 130 },
+    { key: 'version', header: 'Version', icon: 'label', width: '15%', minWidth: 180 },
+    { key: 'branch', header: 'Branche', icon: 'graph_8', iconFontSet: 'material-symbols-outlined', width: '18%', minWidth: 170 },
+    { key: 'start', header: 'Début', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '10%', minWidth: 110, groupable: false, sliceable: false },
+    { key: 'duration', header: 'Durée', icon: 'timer', groupable: false, sliceable: false, width: '10%', minWidth: 110,
+      sortValue: row => row.end != null ? row.end - row.start : Number.MAX_VALUE
+    },
+    { key: 'additionalProperties', groupable: false, sliceable: false, inFieldsMenu: false, width: '80px' },
+    { key: 'address', header: 'Adresse', icon: 'fingerprint', lazy: true, width: '15%', minWidth: 150 },
+    { key: 'os', header: 'OS', icon: 'computer', lazy: true, width: '130px' },
+    { key: 're', header: 'RE', icon: 'sdk', lazy: true, width: '120px' },
+    { key: 'user', header: 'Utilisateur', icon: 'badge', lazy: true, width: '150px' }
+  ],
+  defaultSort: DEFAULT_SORT_CONFIG
+};
