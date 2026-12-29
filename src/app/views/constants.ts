@@ -335,7 +335,8 @@ export const EVENT_USER: {[key: string]: {label: string, color: string, class: s
     "Tab-focus": {label: "Page visible", color: `hsl(200, 35%, 30%)`, class: ''},
     "Tab-blur": {label: "Page masquée", color: `hsl(190, 25%, 40%)`, class: ''},
     "Zoom": {label: "Zoom", color: `hsl(180, 40%, 50%)`, class: ''},
-    "Resize": {label: "Redimensionnement", color: `hsl(170, 50%, 60%)`, class: ''}
+    "Resize": {label: "Redimensionnement", color: `hsl(170, 50%, 60%)`, class: ''},
+    "Orientation": {label: "Orientation", color: `hsl(160, 60%, 70%)`, class: ''}
 }
 
 /** Icône Material Symbols d'un événement de session, partagée par la liste des événements et la chronologie. */

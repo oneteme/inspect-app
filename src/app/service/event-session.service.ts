@@ -42,10 +42,6 @@ export class EventSessionService {
         return this.http.get<RawEvent[]>(`${localStorage.getItem('server')}/jquery/session/event`, {params});
     }
 
-    getSessionEventTypeCount(params: any): Observable<{count: number, type: string}[]> {
-        return this.http.get<{count: number, type: string}[]>(`${localStorage.getItem('server')}/jquery/session/event`, {params: params});
-    }
-
     getMainSessionType(idSession: string): Observable<MainSessionType> {
         return this.http.get<MainSessionType>(`${this.server}/session/main/${idSession}`);
     }
@@ -68,7 +64,7 @@ export class EventSessionService {
             'instance.namespace': namespace,
             'start.ge': start.toISOString(),
             'start.lt': end.toISOString(),
-            'label': 'Initialisation,Click,Dblclick,Scroll,Change,Tab-focus,Tab-blur,Zoom,Resize',
+            'label': 'Initialisation,Click,Orientation,Dblclick,Scroll,Change,Tab-focus,Tab-blur,Zoom,Resize',
             'order': 'date.asc'
         }
         return this.http.get<{date: string, year: number, label: string, count: number, countTotal: number}[]>(`${localStorage.getItem('server')}/jquery/session/event`, {params: args});
