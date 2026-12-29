@@ -377,7 +377,9 @@ export function getEventIcon(type: string | undefined, value?: string): string {
         case 'error':
         case 'ERROR':
             return 'cancel';
-        default:
+        case 'Orientation':
             return 'screen_rotation_alt';
+        default:
+            return 'radio_button_checked';
     }
 }
