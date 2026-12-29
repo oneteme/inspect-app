@@ -27,10 +27,10 @@ import { Interceptor } from "./shared/interceptor/interceptor";
 import { SearchRequestView } from "./views/search/request/search-request.view";
 import { Constants } from "./views/constants";
 import { DetailRequestView } from "./views/detail/request/detail-request.view";
-import { InstanceComponent } from './views/detail/instance/instance.component';
 import { NavbarComponent } from './components/navbar/navbar.component';
 import { AboutDialogComponent } from './components/about/about-dialog.component';
 import { AddEnvironmentDialogComponent } from './components/environment/add-environment-dialog.component';
+import { InstancesView } from "./views/instances/instances.view";
 import { SupervisionView } from "./views/supervision/supervision.view";
 import { DiagnosticView } from "./views/diagnostic/diagnostic.view";
 import { QddInspectView } from "./views/qdd-inspect/qdd-inspect.view";
@@ -41,7 +41,7 @@ import { AuthService } from "./auth/auth.service";
 import { authGuard } from "./auth/auth.guard";
 import { OAuthModule } from "angular-oauth2-oidc";
 import { AuthInterceptor } from "./auth/auth.interceptor";
-import { AnalyticsView } from "./views/analytics/analytics.view";
+import { UserFlowView } from "./views/user-flow/user-flow.view";
 import { SearchMainEventView } from "./views/search/event/main/search-main-event.view";
 import { NgCollectorModule } from "@oneteme/inspect-ng-collector";
 import { environment } from "../environments/environment";
@@ -83,7 +83,7 @@ const routes: Route[] = [
                     path: 'compare',
                     component: CompareView,
                     title: (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
-                      return Constants.REQUEST_MAPPING_TYPE[route.paramMap.get('type')].title + ' • Décryptage du Flux';
+                      return Constants.REQUEST_MAPPING_TYPE[route.paramMap.get('type')].title + ' • Décryptage du flux';
                     }
                   }
                 ]
@@ -120,7 +120,7 @@ const routes: Route[] = [
                   {
                     path: 'compare',
                     component: CompareView,
-                    title: Constants.MAPPING_TYPE['rest'].title + ' • Décryptage du Flux'
+                    title: Constants.MAPPING_TYPE['rest'].title + ' • Décryptage du flux'
                   },
                   { path: '**', pathMatch: 'full', redirectTo: `/session/rest/:id_session` }
                 ]
@@ -166,18 +166,6 @@ const routes: Route[] = [
         ]
       },
       {
-        path: 'instance',
-        children: [
-          {
-            path: 'detail/:id_instance',
-            component: InstanceComponent,
-            title: (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
-              return `Instance • ${route.paramMap.get('id_instance')}`;
-            }
-          }
-        ]
-      },
-      {
         path: 'event',
         children: [
           {
@@ -195,9 +183,9 @@ const routes: Route[] = [
         ]
       },
       {
-        path: 'analytics/:id',
-        component: AnalyticsView,
-        title: 'Parcours Utilisateur'
+        path: 'web/history/:address',
+        component: UserFlowView,
+        title: 'Parcours Utilisateur • Historique'
       },
       {
         path: 'home',
@@ -215,14 +203,19 @@ const routes: Route[] = [
         title: 'Diagnostic'
       },
       {
+        path: 'instances',
+        component: InstancesView,
+        title: 'Instances • Suivi'
+      },
+      {
         path: 'qdd-inspect',
         component: QddInspectView,
         title: 'QDD Inspect'
       },
       {
-        path: 'supervision/server/:instance',
+        path: 'supervision/:app',
         component: SupervisionView,
-        title: 'Supervision • Application'
+        title: 'Instances • Supervision'
       },
       {
         path: 'kpi/request/:request_type',

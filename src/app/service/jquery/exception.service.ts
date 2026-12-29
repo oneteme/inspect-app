@@ -4,7 +4,7 @@ import {map, Observable} from "rxjs";
 
 @Injectable({ providedIn: 'root' })
 export class ExceptionService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
@@ -31,8 +31,8 @@ export class ExceptionService {
         };
         return this.getException<{ stacktrace: any, cause: any }[]>(params).pipe(
             map(rows => rows.map(row => ({
-                stacktrace: row.stacktrace?.value,
-                cause: row.cause?.value
+                stacktrace: row.stacktrace?.value ?? row.stacktrace,
+                cause: row.cause?.value ?? row.cause
             }))[0])
         );
     }

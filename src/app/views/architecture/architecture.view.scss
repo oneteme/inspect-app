@@ -421,22 +421,20 @@
 .tooltip-header {
   font-weight: 600;
   color: #1e293b;
-  margin-bottom: 6px;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: anywhere;
   padding-bottom: 6px;
   border-bottom: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   gap: 6px;
 
-  &[data-type="REST"] { color: #2563eb; }
-
-  &[data-type="JDBC"] { color: #FF7F00; }
-  &[data-type="FTP"] { color: #0d9488; }
-  &[data-type="SMTP"] { color: #f97316; }
-  &[data-type="LDAP"] { color: #8b5cf6; }
-  &[data-type="VIEW"] { color: #06b6d4; }
-  &[data-type="MAIN"] { color: #16a34a; }
+  &[data-type="REST"] { color: var(--protocol-rest-edge); }
+  &[data-type="JDBC"] { color: var(--protocol-jdbc-edge); }
+  &[data-type="FTP"] { color: var(--protocol-ftp-edge); }
+  &[data-type="SMTP"] { color: var(--protocol-smtp-edge); }
+  &[data-type="LDAP"] { color: var(--protocol-ldap-edge); }
+  &[data-type="VIEW"] { color: var(--protocol-view-edge); }
 }
 
 .tooltip-icon {
@@ -541,8 +539,8 @@
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: anywhere;
   flex: 1;
   display: flex;
   align-items: center;
@@ -605,14 +603,12 @@
   font-weight: 600;
   text-align: right;
 
-  &[data-type="REST"] { color: #2563eb; }
-
-  &[data-type="JDBC"] { color: #FF7F00; }
-  &[data-type="FTP"] { color: #0d9488; }
-  &[data-type="SMTP"] { color: #f97316; }
-  &[data-type="LDAP"] { color: #8b5cf6; }
-  &[data-type="VIEW"] { color: #06b6d4; }
-  &[data-type="MAIN"] { color: #16a34a; }
+  &[data-type="REST"] { color: var(--protocol-rest-edge); }
+  &[data-type="JDBC"] { color: var(--protocol-jdbc-edge); }
+  &[data-type="FTP"] { color: var(--protocol-ftp-edge); }
+  &[data-type="SMTP"] { color: var(--protocol-smtp-edge); }
+  &[data-type="LDAP"] { color: var(--protocol-ldap-edge); }
+  &[data-type="VIEW"] { color: var(--protocol-view-edge); }
 }
 
 .card-section {
@@ -667,8 +663,8 @@
   color: #334155;
   padding: 4px 6px;
   border-radius: 4px;
-  background: #f8fafc;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: anywhere;
 
   &:hover {
     background: #f1f5f9;
@@ -681,6 +677,7 @@
   width: 14px !important;
   height: 14px !important;
   line-height: 14px !important;
+  object-fit: contain;
   color: #64748b;
   flex-shrink: 0;
 }

@@ -1,8 +1,7 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {forkJoin, map, Observable} from "rxjs";
-import {ExceptionsByPeriodAndAppname} from "../../model/jquery.model";
-import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
+import {ChartFilterSelection, ChartItem, TRANCHE_SERIE_PLACEHOLDER} from "../../views/kpi/kpi.config";
 import {RestSessionDto} from "../../model/request.model";
 import {HttpSessionStage, RestSession} from "../../model/trace.model";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
@@ -33,7 +32,7 @@ const LAZY_REST_SESSION_COLUMNS: Record<string, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class RestSessionService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
@@ -69,7 +68,7 @@ export class RestSessionService {
     }
 
     getHosts(filters: {start: Date, end: Date , namespace: string}): Observable<{ host: string }[]> {
-        var args: any = {
+        const args: any = {
             'select': `instance.app_name.distinct:host`,
             'instance.namespace': filters.namespace,
             'instance.type': 'SERVER',
@@ -159,8 +158,8 @@ export class RestSessionService {
     }
 
     getSizeCustom(
-      data: { series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
-      filters: { namespace: string, start: Date, end: Date, groupedBy?: string, hosts?: string[], selections?: ChartFilterSelection[] }
+        data: { series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
+        filters: { namespace: string, start: Date, end: Date, groupedBy?: string, hosts?: string[], selections?: ChartFilterSelection[] }
     ): Observable<any[]> {
         const ctx = groupedRequestContext(data, filters);
         const groupAlias = data.group.jquery.buildAlias();
@@ -169,8 +168,10 @@ export class RestSessionService {
         // Une requête par série (size_in, size_out, ...)
         const requests = data.series.map(serie => {
             const serieAlias = data.indicator.jquery.buildAlias(serie.jquery.buildAlias());
-            const args = this._buildArgs(`${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${groupColumn(data.group, ctx.groupDateHour)}`, filters);
+            const args = this._buildArgs(`${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${groupColumn(data.group, ctx.groupDateHour).replace(TRANCHE_SERIE_PLACEHOLDER, serie.jquery.buildAlias())}`, filters);
             applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value(serie.jquery.buildAlias())}:${stackAlias}` : undefined);
+            // Taille inconnue = -1 : ces appels sont exclus pour ne pas fausser le nombre, la tranche, le minimum ni la moyenne.
+            args[`${serie.jquery.buildAlias()}.ge`] = 0;
             if (filters.hosts?.length && !args['instance.app_name.in']) {
                 args['instance.app_name.in'] = filters.hosts.map(value => `"${value}"`).join(',');
             }
@@ -179,24 +180,24 @@ export class RestSessionService {
 
         // Fusion des résultats par clé group (+ stack si présent)
         return forkJoin(requests).pipe(
-          map((results: any[][]) => {
-              const mergeMap = new Map<string, any>();
-              results.forEach((rows, i) => {
-                  const serieAlias = data.indicator.jquery.buildAlias(data.series[i].jquery.buildAlias());
-                  rows.forEach(row => {
-                      const key = stackAlias
-                        ? `${row[groupAlias]}__${row[stackAlias]}`
-                        : `${row[groupAlias]}`;
-                      if (!mergeMap.has(key)) {
-                          const base: any = { [groupAlias]: row[groupAlias] };
-                          if (stackAlias) base[stackAlias] = row[stackAlias];
-                          mergeMap.set(key, base);
-                      }
-                      mergeMap.get(key)![serieAlias] = row[serieAlias];
-                  });
-              });
-              return Array.from(mergeMap.values());
-          })
+            map((results: any[][]) => {
+                const mergeMap = new Map<string, any>();
+                results.forEach((rows, i) => {
+                    const serieAlias = data.indicator.jquery.buildAlias(data.series[i].jquery.buildAlias());
+                    rows.forEach(row => {
+                        const key = stackAlias
+                            ? `${row[groupAlias]}__${row[stackAlias]}`
+                            : `${row[groupAlias]}`;
+                        if (!mergeMap.has(key)) {
+                            const base: any = { [groupAlias]: row[groupAlias] };
+                            if (stackAlias) base[stackAlias] = row[stackAlias];
+                            mergeMap.set(key, base);
+                        }
+                        mergeMap.get(key)![serieAlias] = row[serieAlias];
+                    });
+                });
+                return Array.from(mergeMap.values());
+            })
         );
     }
 

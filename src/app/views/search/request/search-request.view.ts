@@ -3,7 +3,7 @@ import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Location} from '@angular/common';
 import {ActivatedRoute, Params} from '@angular/router';
 import {combineLatest, debounceTime, finalize, Observable, Subscription} from 'rxjs';
-import {extractPeriod} from 'src/app/shared/util';
+import {extractPeriod, toArrayParam} from 'src/app/shared/util';
 import {app} from 'src/environments/environment';
 import {Constants, STATUS} from '../../constants';
 import {EnvRouter} from "../../../service/router.service";
@@ -14,6 +14,22 @@ import {FtpRequestService} from "../../../service/jquery/ftp-request.service";
 import {SmtpRequestService} from "../../../service/jquery/smtp-request.service";
 import {LdapRequestService} from "../../../service/jquery/ldap-request.service";
 import {PageTitleService} from "../../../service/page-title.service";
+import {getInitialLazyColumns, TableProvider} from "@oneteme/jquery-table";
+import {
+  DATABASE_REQUEST_TABLE_CONFIG,
+  FTP_REQUEST_TABLE_CONFIG,
+  LDAP_REQUEST_TABLE_CONFIG,
+  REST_REQUEST_TABLE_CONFIG,
+  SMTP_REQUEST_TABLE_CONFIG
+} from "../../../shared/_component/table/table.config";
+
+const REQUEST_TABLE_CONFIGS: Record<string, TableProvider<any>> = {
+  rest: REST_REQUEST_TABLE_CONFIG,
+  jdbc: DATABASE_REQUEST_TABLE_CONFIG,
+  ftp: FTP_REQUEST_TABLE_CONFIG,
+  smtp: SMTP_REQUEST_TABLE_CONFIG,
+  ldap: LDAP_REQUEST_TABLE_CONFIG
+};
 
 @Component({
   templateUrl: './search-request.view.html',
@@ -55,11 +71,11 @@ export class SearchRequestView implements OnInit, OnDestroy {
   seviceType: { [key: string]: {service : RestRequestService | DatabaseRequestService | FtpRequestService | SmtpRequestService | LdapRequestService,
                                 filters: {icon: string, label: string,color: string, value: any}[] } } =
       {
-        "rest": { service: this._restRequestService, filters: [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}]},
-        "jdbc": { service: this._databaseRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}]},
-        "ftp" :  { service: this._ftpRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}] },
-        "smtp": { service: this._smtpRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}] },
-        "ldap": { service: this._ldapRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}] },
+        "rest": { service: this._restRequestService, filters: [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['3xx'].icon, label: STATUS['3xx'].label, color: STATUS['3xx'].color, value:'3xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}]},
+        "jdbc": { service: this._databaseRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['3xx'].icon, label: STATUS['3xx'].label, color: STATUS['3xx'].color, value:'3xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}]},
+        "ftp" :  { service: this._ftpRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['3xx'].icon, label: STATUS['3xx'].label, color: STATUS['3xx'].color, value:'3xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}] },
+        "smtp": { service: this._smtpRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['3xx'].icon, label: STATUS['3xx'].label, color: STATUS['3xx'].color, value:'3xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}] },
+        "ldap": { service: this._ldapRequestService, filters:  [{icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color: STATUS['5xx'].color, value: '5xx'}, {icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value:'4xx'}, {icon: STATUS['3xx'].icon, label: STATUS['3xx'].label, color: STATUS['3xx'].color, value:'3xx'}, {icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value:'2xx'}, {icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value:'0xx'}, {icon: 'pending', label: 'En cours', color:'', value:'pending'}] },
       }
 
   constructor() {
@@ -72,7 +88,7 @@ export class SearchRequestView implements OnInit, OnDestroy {
       ).subscribe({
       next: ([params, queryParams]) => {
           const type = params.type || 'rest';
-          if (type !== this.params.type) this._lazyColumns = [];
+          if (type !== this.params.type) this._lazyColumns = getInitialLazyColumns(REQUEST_TABLE_CONFIGS[type]);
           this.params.type = type;
           this._pageTitleService.set({
             icon: Constants.REQUEST_MAPPING_TYPE[this.params.type]?.icon || 'api',
@@ -80,7 +96,7 @@ export class SearchRequestView implements OnInit, OnDestroy {
             title: (Constants.REQUEST_MAPPING_TYPE[this.params.type]?.title || this.params.type) + ' • Suivi',
             subtitle: Constants.REQUEST_MAPPING_TYPE[this.params.type]?.subtitle
           });
-          if(queryParams.start && queryParams.end) this.queryParams = new QueryParams(new IPeriod(new Date(queryParams.start), new Date(queryParams.end)), queryParams.namespace ||  app.defaultNamespace,null,!queryParams.host ? [] : Array.isArray(queryParams.host) ? queryParams.host : [queryParams.host],!queryParams.rangestatus ? []: Array.isArray(queryParams.rangestatus) ? queryParams.rangestatus : [queryParams.rangestatus] )
+          if(queryParams.start && queryParams.end) this.queryParams = new QueryParams(new IPeriod(new Date(queryParams.start), new Date(queryParams.end)), queryParams.namespace ||  app.defaultNamespace,null,toArrayParam(queryParams.host),toArrayParam(queryParams.rangestatus) )
           if(!queryParams.start && !queryParams.end){
             let period;
             if(queryParams.step && queryParams.from){
@@ -88,7 +104,7 @@ export class SearchRequestView implements OnInit, OnDestroy {
             } else if(queryParams.step){
               period = new IStep(Number(queryParams.step));
             }
-            this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), queryParams.namespace || app.defaultNamespace, null, !queryParams.host ? [] : Array.isArray(queryParams.host) ? queryParams.host : [queryParams.host],!queryParams.rangestatus ? [/*this.seviceType[this.params.type].filters[0].value*/]: Array.isArray(queryParams.rangestatus) ? queryParams.rangestatus : [queryParams.rangestatus] );
+            this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), queryParams.namespace || app.defaultNamespace, null, toArrayParam(queryParams.host), toArrayParam(queryParams.rangestatus));
           }
           if(queryParams.q){
             this.queryParams.optional = { 'q': queryParams.q };

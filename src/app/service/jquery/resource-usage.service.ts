@@ -6,7 +6,7 @@ import {Observable} from "rxjs";
 export class MachineUsageService {
   server = `${localStorage.getItem('server')}/jquery`;
 
-  constructor(private http: HttpClient) {
+  constructor(private readonly http: HttpClient) {
 
   }
 

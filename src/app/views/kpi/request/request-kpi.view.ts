@@ -50,7 +50,6 @@ export class RequestKpiView implements OnInit, OnDestroy {
     { value: 'SERVER', label: 'Backend to backend' },
     { value: 'CLIENT', label: 'Frontend to backend' }
   ];
-  readonly DEFAULT_INSTANCE_TYPE = 'SERVER';
   hostSubscription: Subscription;
   params: Partial<{type: 'jdbc' | 'ftp' | 'smtp' | 'ldap' | 'rest', queryParams: QueryParams}> = {};
   serviceType: { [key: string]: {service : RestRequestService | DatabaseRequestService | FtpRequestService | SmtpRequestService | LdapRequestService }  } =
@@ -92,8 +91,10 @@ export class RequestKpiView implements OnInit, OnDestroy {
           }
         }
         this.params.queryParams = new QueryParams(period, v.queryParams.namespace || app.defaultNamespace, undefined, hosts)
-        const instanceType = v.queryParams.instanceType || [this.DEFAULT_INSTANCE_TYPE];
-        this.params.queryParams.optional = { instanceType };
+        const instanceType = v.queryParams.instanceType;
+        if(instanceType){
+          this.params.queryParams.optional = { instanceType };
+        }
         this.filterForm.controls.instanceType.setValue(instanceType, { emitEvent: false });
         this.patchDateValue(this.params.queryParams.period.start, toDisplayedPeriodEnd(this.params.queryParams.period.end));
         this.getHosts();

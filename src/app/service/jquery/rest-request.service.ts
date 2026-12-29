@@ -1,10 +1,9 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {forkJoin, map, Observable} from "rxjs";
-import {RestSessionExceptionsByPeriodAndappname} from "src/app/model/jquery.model";
 import {RestRequestDto} from "../../model/request.model";
 import {HttpRequestStage, RestRequest} from "../../model/trace.model";
-import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
+import {ChartFilterSelection, ChartItem, TRANCHE_SERIE_PLACEHOLDER} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
 import {firstOrThrow, msToSeconds, STAGE_EXCEPTION_COLUMNS, toStages} from "./request-detail";
 
@@ -33,7 +32,7 @@ export class RestRequestService {
 
     server = `${localStorage.getItem('server')}/v3/query`;
 
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
@@ -77,8 +76,8 @@ export class RestRequestService {
     }
 
     getSizeCustom(
-      data: { series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
-      filters: { namespace: string, start: Date, end: Date, groupedBy?: string, hosts?: string[], selections?: ChartFilterSelection[], instanceType?: string }
+        data: { series: ChartItem[], indicator: ChartItem, group: ChartItem, stack?: ChartItem },
+        filters: { namespace: string, start: Date, end: Date, groupedBy?: string, hosts?: string[], selections?: ChartFilterSelection[], instanceType?: string }
     ): Observable<any[]> {
         const ctx = groupedRequestContext(data, filters);
         const groupAlias = data.group.jquery.buildAlias();
@@ -87,13 +86,15 @@ export class RestRequestService {
         const requests = data.series.map(serie => {
             const serieAlias = data.indicator.jquery.buildAlias(serie.jquery.buildAlias());
             const args: any = {
-                'select': `${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${groupColumn(data.group, ctx.groupDateHour)}`,
+                'select': `${data.indicator.jquery.value(serie.jquery.value())}:${serieAlias},${groupColumn(data.group, ctx.groupDateHour).replace(TRANCHE_SERIE_PLACEHOLDER, serie.jquery.buildAlias())}`,
                 'instance.namespace': filters.namespace,
                 'start.ge': filters.start.toISOString(),
                 'start.lt': filters.end.toISOString(),
                 'join': 'instance'
             };
             applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value(serie.jquery.buildAlias())}:${stackAlias}` : undefined);
+            // Taille inconnue = -1 : ces appels sont exclus pour ne pas fausser le nombre, la tranche, le minimum ni la moyenne.
+            args[`${serie.jquery.buildAlias()}.ge`] = 0;
             if (filters.hosts?.length && !args['host.in']) {
                 args['host.in'] = filters.hosts.map(value => `"${value}"`).join(',');
             }
@@ -105,24 +106,24 @@ export class RestRequestService {
 
         // Fusion des résultats par clé group (+ stack si présent)
         return forkJoin(requests).pipe(
-          map((results: any[][]) => {
-              const mergeMap = new Map<string, any>();
-              results.forEach((rows, i) => {
-                  const serieAlias = data.indicator.jquery.buildAlias(data.series[i].jquery.buildAlias());
-                  rows.forEach(row => {
-                      const key = stackAlias
-                        ? `${row[groupAlias]}__${row[stackAlias]}`
-                        : `${row[groupAlias]}`;
-                      if (!mergeMap.has(key)) {
-                          const base: any = { [groupAlias]: row[groupAlias] };
-                          if (stackAlias) base[stackAlias] = row[stackAlias];
-                          mergeMap.set(key, base);
-                      }
-                      mergeMap.get(key)![serieAlias] = row[serieAlias];
-                  });
-              });
-              return Array.from(mergeMap.values());
-          })
+            map((results: any[][]) => {
+                const mergeMap = new Map<string, any>();
+                results.forEach((rows, i) => {
+                    const serieAlias = data.indicator.jquery.buildAlias(data.series[i].jquery.buildAlias());
+                    rows.forEach(row => {
+                        const key = stackAlias
+                            ? `${row[groupAlias]}__${row[stackAlias]}`
+                            : `${row[groupAlias]}`;
+                        if (!mergeMap.has(key)) {
+                            const base: any = { [groupAlias]: row[groupAlias] };
+                            if (stackAlias) base[stackAlias] = row[stackAlias];
+                            mergeMap.set(key, base);
+                        }
+                        mergeMap.get(key)![serieAlias] = row[serieAlias];
+                    });
+                });
+                return Array.from(mergeMap.values());
+            })
         );
     }
 
@@ -149,8 +150,9 @@ export class RestRequestService {
     getLatency(data: {serie: ChartItem, indicator: ChartItem, group: ChartItem, stack?: ChartItem },
                filters: {namespace: string, start: Date, end: Date, hosts?: string[], method?: string[], selections?: ChartFilterSelection[], instanceType?: string, groupedBy?: string }): Observable<any[]> {
         const ctx = groupedRequestContext(data, filters);
+        const latency = `${data.serie.jquery.value()}.minus(rest_session.${data.serie.jquery.value()})`;
         let args: any = {
-            'select': `${data.indicator.jquery.value()}(${data.serie.jquery.value()}.minus(rest_session.${data.serie.jquery.value()})):${data.indicator.jquery.buildAlias(data.serie.jquery.buildAlias())},${groupColumn(data.group, ctx.groupDateHour)}`,
+            'select': `${data.indicator.jquery.value(latency)}:${data.indicator.jquery.buildAlias(data.serie.jquery.buildAlias())},${groupColumn(data.group, ctx.groupDateHour)}`,
             'status.gt': 0,
             'instance.namespace': filters.namespace,
             'start.ge': filters.start.toISOString(),

@@ -1,10 +1,10 @@
 <jquery-table class="flex-table"
               [config]="tableConfig" [data]="_requests" [isLoading]="isLoading">
   <ng-template jqtCellDef="resource" let-row>
-    <div data-inspect-scope="Flux FTP view"
+    <div data-inspect-location="Flux FTP view"
          data-inspect-track="Flux FTP • Détails">
       <span style="font-weight: bold;"
-            data-inspect-scope="Flux FTP view"
+            data-inspect-location="Flux FTP view"
             data-inspect-track="Flux FTP • Détails">{{row.command | typeColumnFormat}}</span>
     </div>
   </ng-template>

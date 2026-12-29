@@ -7,8 +7,11 @@ import {MatMenu} from "@angular/material/menu";
 import {EnvRouter} from "../../../service/router.service";
 import {DatePipe} from "@angular/common";
 import {resolveInstanceStatus} from "../status-indicator/status-indicator.component";
-import {BrowserConfigModalComponent} from "../session-info-modal/browser-config-modal.component";
 import {MatDialog} from "@angular/material/dialog";
+import {
+  AdditionalPropertiesDialogComponent
+} from "../../../views/instances/component/additional-properties-dialog/additional-properties-dialog.component";
+import {InstanceService} from "../../../service/jquery/instance.service";
 
 @Component({
   selector: 'app-server-card',
@@ -17,6 +20,7 @@ import {MatDialog} from "@angular/material/dialog";
 })
 export class ServerCardComponent {
   private readonly _instanceTraceService = inject(InstanceTraceService);
+  private readonly _instanceService = inject(InstanceService);
   private readonly _datePipe = inject(DatePipe);
   protected readonly _router: EnvRouter = inject(EnvRouter);
   private readonly _activatedRoute = inject(ActivatedRoute);
@@ -26,23 +30,28 @@ export class ServerCardComponent {
   _instance: InstanceEnvironment;
   _lastTrace: number;
   _isLoadingLastTrace: boolean = false;
-  _status: {class: string, tooltip: string} | null = null;
+  _status: { class: string, tooltip: string } | null = null;
 
   @Input() set instance(value: InstanceEnvironment) {
-    if(value) {
+    if (value) {
       this._instance = value;
       this._isLoadingLastTrace = true;
       this._status = null;
       this._instanceTraceService.getLastInstanceTrace({instance: [value.id]})
-      .pipe(finalize(() => {
-        this._isLoadingLastTrace = false;
-        this._status = resolveInstanceStatus({end: (value.end * 1000), configuration: value.configuration, lastTrace: this._lastTrace, date: this.date.getTime()}, this._datePipe);
-      }))
-      .subscribe({
-        next: trace => {
-          this._lastTrace = trace[0]?.date;
-        }
-      })
+          .pipe(finalize(() => {
+            this._isLoadingLastTrace = false;
+            this._status = resolveInstanceStatus({
+              end: (value.end * 1000),
+              configuration: value.configuration,
+              lastTrace: this._lastTrace,
+              date: this.date.getTime()
+            }, this._datePipe);
+          }))
+          .subscribe({
+            next: trace => {
+              this._lastTrace = trace[0]?.date;
+            }
+          })
     }
   };
 
@@ -51,28 +60,38 @@ export class ServerCardComponent {
 
 
   navigate(event: MouseEvent) {
-    this._router.navigateOnClick(event, ['/supervision/server', this._instance.id], {
-      queryParams: this.buildSupervisionQueryParams()
+    this._router.navigateOnClick(event, ['/supervision', this._instance.name], {
+      queryParams: {instance: this._instance.id, ...this.buildSupervisionQueryParams()}
     });
   }
 
-  navigateOnServerClick(event: MouseEvent) {
-    this._router.navigateOnClick(event, ['/instance/detail', this._instance.id], { queryParams: {namespace: this._instance.namespace} });
-  }
-
-  openBrowserInfo(): void {
-    this._dialog.open(BrowserConfigModalComponent, {
-      width: '580px',
-      maxWidth: '94vw',
-      maxHeight: '90vh',
+  openModal(type: string): void {
+    this._dialog.open(AdditionalPropertiesDialogComponent, {
+      maxWidth: '800px',
+      maxHeight: '900px',
+      ariaLabel: 'Environnement',
       data: {
-        instanceId: this._instance.id,
-        os: this._instance.os || null,
-        re: this._instance.re || null
+        instanceType: type,
+        subtitleAppName: this._instance.name,
+        appVersion: this._instance.version,
+        detailsInstance: {
+          'app.env': this._instance.env,
+          'app.branch': this._instance.branch,
+          'app.commit': this._instance.hash,
+          'runtime.version': this._instance.re,
+          'server.os': this._instance.os,
+          'server.user': this._instance.user,
+        },
+        additionalProperties: {...this._instance.additionalProperties},
+        resource$: this._instanceService.getInstanceResource(this._instance.id),
+        detailsPoste: type === 'CLIENT' ? {
+          instanceId: this._instance.id,
+          os: this._instance.os,
+          re: this._instance.re
+        } : null
       }
     });
   }
-
   private buildSupervisionQueryParams(): Params {
     if (this.supervisionQueryParams) {
       return {
@@ -82,7 +101,7 @@ export class ServerCardComponent {
     }
 
     const currentQueryParams = this._activatedRoute.snapshot.queryParams;
-    const queryParams: Params = { namespace: this._instance.namespace };
+    const queryParams: Params = {namespace: this._instance.namespace};
 
     if (currentQueryParams.step && currentQueryParams.from) {
       queryParams.step = currentQueryParams.step;
@@ -98,9 +117,6 @@ export class ServerCardComponent {
     if (currentQueryParams.start && currentQueryParams.end) {
       queryParams.start = currentQueryParams.start;
       queryParams.end = currentQueryParams.end;
-      if (currentQueryParams.app_name) {
-        queryParams.app_name = currentQueryParams.app_name;
-      }
       return queryParams;
     }
 
@@ -110,4 +126,5 @@ export class ServerCardComponent {
   isInstanceServer(type: string): boolean {
     return type === 'SERVER';
   }
+
 }

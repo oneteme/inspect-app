@@ -28,7 +28,7 @@ export class DetailViewComponent {
     series: [],
     options: {
       backgroundColor: 'transparent',
-      grid: { top: 16, bottom: 48, left: 8, right: 16, containLabel: true },
+      grid: { top: 16, bottom: 48, left: 20, right: 20, containLabel: true },
       xAxis: {
         axisLine: { show: false },
         axisTick: { show: false },
@@ -96,7 +96,7 @@ export class DetailViewComponent {
   }
 
   _buildSeries(res: {date: string, year: number, label: string, count: number}[]): SerieProvider<string, number>[] {
-    const labels = [...new Set(res.map(row => row.label))].sort();
+    const labels = [...new Set(res.map(row => row.label))].sort((a, b) => a.localeCompare(b));
 
     return labels.map(label => ({
       name: this.LABELS_CHART[label].label,

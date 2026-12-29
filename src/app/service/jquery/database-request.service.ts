@@ -1,7 +1,6 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {Observable, map} from "rxjs";
-import {JdbcExceptionsByPeriodAndAppname} from "../../model/jquery.model";
 import {DatabaseInfo, DatabaseRequestDto, DatabaseTableInfo} from "../../model/request.model";
 import {DatabaseRequest, DatabaseRequestStage} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
@@ -27,7 +26,7 @@ const DATABASE_STAGE_COLUMNS = `name,order,start,end,command,payload,parent:requ
 
 @Injectable({ providedIn: 'root' })
 export class DatabaseRequestService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 

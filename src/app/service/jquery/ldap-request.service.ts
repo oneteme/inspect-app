@@ -1,7 +1,6 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {Observable, map} from "rxjs";
-import {LdapSessionExceptionsByPeriodAndappname} from "src/app/model/jquery.model";
 import {DirectoryRequestDto} from "../../model/request.model";
 import {DirectoryRequest, DirectoryRequestStage} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";

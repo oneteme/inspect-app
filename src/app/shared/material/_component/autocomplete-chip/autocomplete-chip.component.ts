@@ -49,7 +49,7 @@ export class AutocompleteChipComponent implements OnChanges {
     this._values.sort((a, b) => a.localeCompare(b));
     this.nameInput.nativeElement.value = '';
     this.formCtrl.setValue('');
-    const index = this._selected.findIndex(se => se === s);
+    const index = this._selected.indexOf(s);
     if (index >= 0) {
       this._selected.splice(index, 1);
     }
@@ -57,7 +57,7 @@ export class AutocompleteChipComponent implements OnChanges {
   }
 
   onSelect(event: MatAutocompleteSelectedEvent): void {
-    const index = this._values.findIndex(v => v === event.option.value);
+    const index = this._values.indexOf(event.option.value);
     if (index >= 0) {
       this._values.splice(index, 1)
     }

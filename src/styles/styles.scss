@@ -27,7 +27,6 @@ body {
   justify-content: center;
   align-items: center;
   text-align: center;
- // background-color:  white;
   color:gray
 }
 
@@ -154,6 +153,12 @@ body {
   white-space: pre-line;
 }
 
+.mat-mdc-tooltip.params-tooltip .mdc-tooltip__surface {
+  max-width: 520px;
+  text-align: left;
+  word-break: break-all;
+}
+
 mat-form-field.no-subscript {
   .mat-mdc-form-field-subscript-wrapper {
       display: none;
@@ -176,10 +181,6 @@ mat-form-field.no-subscript {
   overflow: visible !important;
 }
 
-.vis-item {
-  cursor: pointer !important;
-}
-
 .overflow .vis-item-overflow {
     overflow: visible !important;
     color:#000000 !important;
@@ -198,6 +199,7 @@ mat-form-field.no-subscript {
 
 .vis-item {
   color: white !important;
+  cursor: pointer !important;
 
   &.instance {
     background-color: #018790;
@@ -209,28 +211,28 @@ mat-form-field.no-subscript {
     border-color: #00B7B5 !important;
   }
   &.rest {
-    background-color: #3F51B5;
-    border-color: #3F51B5;
+    background-color: var(--protocol-rest-timeline);
+    border-color: var(--protocol-rest-timeline);
   }
   &.ftp {
-    background-color: #2196F3;
-    border-color: #2196F3;
+    background-color: var(--protocol-ftp-timeline);
+    border-color: var(--protocol-ftp-timeline);
   }
   &.ldap {
-    background-color: #00BCD4;
-    border-color: #00BCD4;
+    background-color: var(--protocol-ldap-timeline);
+    border-color: var(--protocol-ldap-timeline);
   }
   &.smtp {
-    background-color: #9C27B0;
-    border-color: #9C27B0;
+    background-color: var(--protocol-smtp-timeline);
+    border-color: var(--protocol-smtp-timeline);
   }
   &.jdbc {
-    background-color: #a5673f;
-    border-color: #a5673f;
+    background-color: var(--protocol-jdbc-timeline);
+    border-color: var(--protocol-jdbc-timeline);
   }
   &.local {
-    background-color: #3b3b38;
-    border-color: #3b3b38;
+    background-color: var(--protocol-local-timeline);
+    border-color: var(--protocol-local-timeline);
   }
   &.action {
     background-color: #FF6F61;
@@ -238,21 +240,21 @@ mat-form-field.no-subscript {
   }
 
   &.log-info{
-    color: #2196f3;
-    background-color: #c1e4ff;
-    border-color: #71bcf7;
+    color: var(--event-info);
+    background-color: color-mix(in srgb, var(--event-info) 22%, white);
+    border-color: color-mix(in srgb, var(--event-info) 60%, white);
   }
 
   &.log-error{
-    color:  rgb(187, 33, 36);
-    background-color: #eed0d0;
-    border-color: #c35449;
+    color: var(--event-error);
+    background-color: color-mix(in srgb, var(--event-error) 18%, white);
+    border-color: color-mix(in srgb, var(--event-error) 60%, white);
   }
 
   &.log-warn{
-    color: rgb(249, 173, 78);
-    background-color: #ffe7cf;
-    border-color: #f5b87a;
+    color: var(--event-warn);
+    background-color: color-mix(in srgb, var(--event-warn) 25%, white);
+    border-color: color-mix(in srgb, var(--event-warn) 60%, white);
   }
 
   &.stage-process{
@@ -279,14 +281,17 @@ mat-form-field.no-subscript {
   border-color: #bb2124 !important;
 }
 
+// Les points reprennent la couleur de leur protocole, comme les barres (la thème jquery-timeline force sinon le bleu).
+@each $type in rest, ftp, ldap, smtp, jdbc, local {
+  .vis-item.vis-dot.#{$type} {
+    background-color: var(--protocol-#{$type}-timeline);
+    border-color: var(--protocol-#{$type}-timeline);
+  }
+}
+
 .vis-custom-time { // makes markers not draggable
   pointer-events: none;
 }
-
-/*.vis-item.vis-selected{
-  background-color: orange;
-  border-color: orangered;
-}*/
 
 .mat-mdc-table .mdc-data-table__header-row {
   height: 40px;
@@ -484,6 +489,11 @@ tr.mat-mdc-row {
     background: linear-gradient(90deg, rgba(148, 163, 184, 0.08) 0%, transparent 100%) !important;
   }
 
+  &.row-highlight > td.mat-mdc-cell:first-of-type {
+    border-left: 3px solid #2196F3;
+    background: linear-gradient(90deg, rgba(33, 150, 243, 0.16) 0%, transparent 100%);
+  }
+
   &.row-progress > td.mat-mdc-cell:first-of-type {
     border-left: 3px solid #2196F3 !important;
     background: linear-gradient(90deg, rgba(33, 150, 243, 0.08) 0%, transparent 100%) !important;
@@ -493,6 +503,11 @@ tr.mat-mdc-row {
     border-left: 3px solid #8b5cf6 !important;
     background: linear-gradient(90deg, rgba(224, 224, 224, 0.08) 0%, transparent 100%) !important;
   }
+}
+
+// Colonne "instance" (diagnostic) : pas d'icône dans l'en-tête, l'icône reste dans les menus Grouper/Filtrer par
+.cdk-column-instance .head-icon {
+  display: none;
 }
 
 button.nav-item-with-kpi {

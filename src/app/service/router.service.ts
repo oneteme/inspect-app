@@ -71,7 +71,7 @@ export class EnvRouter {
             let url = this.createUrlTree(commands, extras).toString();
             this.open(`#/${url}`, '_blank');
         } else {
-            this.navigate(commands, extras);
+            void this.navigate(commands, extras);
         }
     }
 }

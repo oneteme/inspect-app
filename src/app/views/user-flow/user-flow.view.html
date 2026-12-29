@@ -1,0 +1,293 @@
+<page-panel panelTitle="Filtres" panelIcon="person_search">
+    <div class="panel-filter" [formGroup]="filterForm">
+        <app-period-date-range [formGroup]="filterForm.controls.range"></app-period-date-range>
+        <div class="pp-actions">
+            <button mat-mini-fab color="primary" (click)="search($event)" [disabled]="filterForm.invalid"
+                    matTooltip="Appliquer la période" aria-label="Appliquer la période">
+                <mat-icon>search</mat-icon>
+            </button>
+        </div>
+    </div>
+</page-panel>
+
+<div class="navigation-history-page">
+    <div class="users-banner" *ngIf="multipleUsers.length > 1" role="alert">
+        <mat-icon>group</mat-icon>
+        <span>Plusieurs utilisateurs ont été détectés sur cette adresse : <strong>{{multipleUsers.join(', ')}}</strong>. Le parcours peut mélanger leurs navigations.</span>
+    </div>
+    <ng-container *ngIf="hasData">
+        <!-- Onglets -->
+        <section class="tabs-card">
+            <div class="section-title">
+                <svg xmlns="http://www.w3.org/2000/svg" class="tabs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <g transform="matrix(-1 0 0 1 24 0)">
+                        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                        <path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/>
+                        <path d="M6.36 5a2 2 0 0 1 1.962 1.608l.356 1.784a2 2 0 0 0 1.962 1.608h8.36a2 2 0 0 1 2 2"/>
+                        <path d="M12.36 5a2 2 0 0 1 1.962 1.608l.356 1.784a2 2 0 0 0 1.962 1.608"/>
+                    </g>
+                </svg>
+                <span>Onglets</span>
+                <span *ngIf="history.summary.tabCount > 1" class="section-hint section-hint--inline">Cliquez sur un onglet ou sa timeline pour afficher son historique</span>
+                <span class="title-stat" [matTooltip]="'Onglet affiché : ' + (selectedTab + 1) + ' sur ' + history.summary.tabCount">
+                    <strong>{{history.summary.tabCount}}</strong>
+                    <small>{{history.summary.tabCount > 1 ? 'onglets' : 'onglet'}}</small>
+                </span>
+            </div>
+            <div class="tab-lanes">
+                <div *ngFor="let lane of history.tabs" class="tab-lane" [style.--tab-color]="tabColor(lane.index)"
+                     [class.is-selected]="selectedTab === lane.index"
+                     [class.is-dimmed]="selectedTab !== lane.index">
+                    <div class="tab-head">
+                        <button type="button" class="tab-label" (click)="selectTab(lane)" [attr.aria-pressed]="selectedTab === lane.index"
+                                [matTooltip]="tabTooltip(lane)">
+                            <span class="tab-dot"></span>
+                            <span>Onglet {{lane.index + 1}}</span>
+                            <span *ngIf="lane.ongoing" class="live-dot" matTooltip="En cours"></span>
+                        </button>
+                        <button type="button" class="tab-details" (click)="openTabDetails(lane, $event)"
+                                matTooltip="Configuration" aria-label="Configuration">
+                            <mat-icon class="material-symbols-outlined">settings_applications</mat-icon>
+                        </button>
+                    </div>
+                    <div class="tab-track" (click)="selectTab(lane)">
+                        <span *ngFor="let segment of lane.segments" class="presence-segment"
+                              [class.presence-segment--visible]="segment.visible"
+                              [style.left.%]="axisPosition(segment.start)"
+                              [style.width.%]="segmentWidth(segment)"
+                              [matTooltip]="(segment.visible ? 'Actif' : 'Inactif') + ' · ' + (segment.start | date: 'HH:mm:ss') + ' → ' + (segment.end | date: 'HH:mm:ss') + ' · ' + formatMs(segment.end - segment.start)"></span>
+                        <span *ngFor="let page of tabPages(lane)" class="page-marker" role="button" tabindex="0"
+                              [style.left.%]="axisPosition(page.start)"
+                              (click)="goToPage(page)" (keydown.enter)="goToPage(page)"
+                              [matTooltip]="(page.start | date: 'HH:mm:ss') + ' · ' + page.name + ' (cliquer pour l\'afficher dans l\'historique)'"></span>
+                    </div>
+                    <button type="button" class="tab-active" [class.is-background]="isBackgroundView(lane)"
+                            (click)="toggleBackgroundView(lane)"
+                            [attr.aria-label]="(isBackgroundView(lane) ? 'Temps en arrière-plan : ' : 'Temps actif : ') + formatMs(isBackgroundView(lane) ? lane.backgroundMs : lane.activeMs)"
+                            [matTooltip]="isBackgroundView(lane) ? 'Afficher le temps actif de cet onglet' : 'Afficher le temps en arrière-plan de cet onglet'">
+                        <span class="tab-flip">
+                            <span class="tab-face tab-face--active" aria-hidden="true">
+                                <mat-icon class="material-symbols-outlined">visibility</mat-icon>
+                                <strong>{{lane.estimated ? '≈ ' : ''}}{{formatMs(lane.activeMs)}}</strong>
+                                <small>sur {{formatMs(lane.activeMs + lane.backgroundMs)}}</small>
+                            </span>
+                            <span class="tab-face tab-face--background" aria-hidden="true">
+                                <mat-icon class="material-symbols-outlined">visibility_off</mat-icon>
+                                <strong>{{lane.estimated ? '≈ ' : ''}}{{formatMs(lane.backgroundMs)}}</strong>
+                                <small>sur {{formatMs(lane.activeMs + lane.backgroundMs)}}</small>
+                            </span>
+                        </span>
+                    </button>
+                </div>
+                <div class="tab-axis">
+                    <span *ngFor="let tick of axisTicks">{{tick | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}}</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pages les plus consultées -->
+        <section *ngIf="topPages.length > 0" class="top-card">
+            <div class="section-title">
+                <mat-icon>leaderboard</mat-icon>
+                <span>Pages les plus consultées</span>
+                <span class="section-hint section-hint--inline">par temps visible · cliquez une page pour filtrer l'historique</span>
+                <span class="title-stat" matTooltip="Vues : nombre d'affichages de pages dans cet onglet (une page revisitée compte à chaque fois). Pages : nombre de pages différentes parmi ces vues.">
+                    <strong>{{tab.summary.distinctPages}}</strong>
+                    <small>{{tab.summary.distinctPages > 1 ? 'pages' : 'page'}}</small>
+                    <span class="title-stat-sep">·</span>
+                    <strong>{{tab.summary.pageViews}}</strong>
+                    <small>{{tab.summary.pageViews > 1 ? 'vues' : 'vue'}}</small>
+                </span>
+            </div>
+            <ol class="top-list">
+                <li *ngFor="let ranked of topPages; let rank = index" class="top-row" role="button" tabindex="0"
+                    [class.is-selected]="isRouteFiltered(ranked)" (click)="filterByRoute(ranked)" (keydown.enter)="filterByRoute(ranked)">
+                    <span class="top-rank">{{rank + 1}}</span>
+                    <div class="top-main">
+                        <span class="top-name">{{ranked.name}}</span>
+                        <span class="top-route">{{displayRoute(ranked.route)}}</span>
+                    </div>
+                    <div class="top-bar" [matTooltip]="'Actif ' + formatMs(ranked.activeMs) + ' sur ' + formatMs(ranked.durationMs) + ' d\'ouverture'">
+                        <span [style.width.%]="topPageShare(ranked, topPages[0])"></span>
+                    </div>
+                    <span class="top-value">{{formatMs(ranked.activeMs)}}</span>
+                    <span class="top-views">{{plural(ranked.views, 'vue')}}</span>
+                </li>
+            </ol>
+        </section>
+
+        <!-- Historique -->
+        <section class="history-card" id="history-card">
+            <div class="section-title">
+                <mat-icon>history</mat-icon>
+                <span>Historique de navigation</span>
+                <span class="title-meta">
+                    <button *ngIf="history.summary.user; else unknownUser" class="title-copy" type="button"
+                            [class.title-copy--done]="userCopied"
+                            [matTooltip]="userCopied ? 'Copié' : 'Copier l\'utilisateur'"
+                            (click)="copyUser(history.summary.user)">
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--user">badge</mat-icon>
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--hover">content_copy</mat-icon>
+                        <mat-icon class="material-symbols-outlined title-copy__icon title-copy__icon--done">check</mat-icon>
+                        <strong>{{history.summary.user}}</strong>
+                    </button>
+                    <ng-template #unknownUser>
+                        <mat-icon class="material-symbols-outlined">badge</mat-icon>
+                        <strong>Utilisateur inconnu</strong>
+                    </ng-template>
+                    <span>{{result.browser.appName}}</span>
+                    <span matTooltip="Étendue de l'onglet sélectionné sur la période">
+                        {{tab.summary.start | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}} → {{tab.summary.end | date: (multiDay ? 'dd/MM HH:mm' : 'HH:mm')}}
+                    </span>
+                    <span *ngIf="tab.summary.ongoing" class="kpi-badge kpi-badge--live"
+                          matTooltip="L'onglet est encore ouvert : l'heure de fin est celle de la dernière activité">
+                        <span class="live-dot"></span>En cours
+                    </span>
+                    <span *ngIf="tab.summary.continuesAfter && !tab.summary.ongoing" class="kpi-badge"
+                          matTooltip="L'onglet reste ouvert après la fin de la période : l'heure de fin affichée est celle de la période">
+                        Poursuivi après
+                    </span>
+                    <button *ngIf="tab.summary.continuesBefore" type="button" class="kpi-badge period-action"
+                            matTooltip="L'onglet était déjà ouvert avant la période. Cliquer pour élargir la période au début de la navigation"
+                            (click)="widenToTabStart($event, tab)">
+                        Commencé avant
+                    </button>
+                </span>
+                <span class="section-hint" matTooltip="Les pages identiques consultées à la suite sont regroupées en une seule étape (×N)">
+                    {{filtersActive ? filteredPages.length + ' sur ' + plural(stepCount, 'étape') : plural(stepCount, 'étape')}}
+                </span>
+            </div>
+
+            <div class="history-toolbar">
+                <label class="search-box">
+                    <mat-icon>search</mat-icon>
+                    <input type="search" placeholder="Rechercher une page, une route…"
+                           [value]="query" (input)="onSearch($any($event.target).value)" aria-label="Rechercher dans l'historique">
+                </label>
+                <button type="button" class="filter-chip" [class.is-active]="hideBackground" [attr.aria-pressed]="hideBackground"
+                        (click)="toggleFilter('hideBackground')" matTooltip="Masque les pages restées ouvertes sans être consultées">
+                    Sans arrière-plan
+                </button>
+                <button type="button" class="filter-chip" [class.is-active]="onlyParams" [attr.aria-pressed]="onlyParams"
+                        (click)="toggleFilter('onlyParams')">Avec paramètres</button>
+                <button *ngIf="filtersActive" type="button" class="toolbar-btn" (click)="resetFilters()">
+                    <mat-icon>filter_alt_off</mat-icon>Réinitialiser
+                </button>
+                <span class="toolbar-spacer"></span>
+                <button *ngIf="hasGroups" type="button" class="toolbar-btn" (click)="toggleAll()">
+                    <mat-icon>{{allExpanded ? 'unfold_less' : 'unfold_more'}}</mat-icon>{{allExpanded ? 'Tout replier' : 'Tout déplier'}}
+                </button>
+            </div>
+
+            <div *ngIf="filteredPages.length === 0" class="no-results">
+                <mat-icon>search_off</mat-icon>
+                <span>{{stepCount === 0 ? 'Aucune navigation enregistrée dans cet onglet.' : 'Aucune étape ne correspond à ces filtres.'}}</span>
+                <button *ngIf="stepCount > 0" type="button" class="toolbar-btn" (click)="resetFilters()">Réinitialiser</button>
+            </div>
+
+            <div class="page-list">
+                <ng-container *ngFor="let page of displayedPages; let i = index">
+                    <div *ngIf="pauseAbove(page) as pause" class="pause-separator">
+                        <mat-icon class="material-symbols-outlined">pause_circle</mat-icon>
+                        <span>Aucune navigation pendant {{formatMs(pause)}}</span>
+                    </div>
+                    <div *ngIf="startsNewDay(displayedPages, i)" class="day-separator">
+                        <mat-icon class="material-symbols-outlined">calendar_today</mat-icon>
+                        <span class="day-label">{{formatDay(page.start)}}</span>
+                    </div>
+                    <div class="page-row" [id]="'page-' + page.id" [style.--tab-color]="tabColor(page.tab)"
+                         [class.is-background]="isMostlyBackground(page)" [class.is-highlighted]="highlightedId === page.id">
+                        <span class="page-time">{{latestView(page).start | date: 'HH:mm:ss'}}</span>
+                        <div class="page-main">
+                            <div class="page-title-row">
+                                <span class="page-name">{{page.name}}</span>
+                                <span *ngIf="page.ongoing" class="kpi-badge kpi-badge--live"><span class="live-dot"></span>En cours</span>
+                                <button *ngIf="page.views.length > 1" type="button" class="group-badge" (click)="toggleExpanded(page)"
+                                        [attr.aria-expanded]="isExpanded(page)"
+                                        matTooltip="Pages vues consécutives sur cette route (rechargement ou paramètres différents)">
+                                    ×{{page.views.length}}
+                                    <mat-icon>{{isExpanded(page) ? 'expand_less' : 'expand_more'}}</mat-icon>
+                                </button>
+                                <span *ngIf="isMostlyBackground(page)" class="background-badge"
+                                      matTooltip="Page restée ouverte sans être consultée (visible moins de 10 % du temps)">
+                                    <mat-icon>visibility_off</mat-icon>arrière-plan
+                                </span>
+                            </div>
+                            <span class="page-route" [attr.title]="page.location">
+                                {{displayRoute(page.location)}}
+                                <ng-container *ngIf="page.views.length === 1 && queryParams(page.location).length > 0">
+                                    <ng-container *ngTemplateOutlet="paramsTpl; context: {location: page.location, compact: true}"></ng-container>
+                                </ng-container>
+                            </span>
+                        </div>
+                        <div class="page-presence" [matTooltip]="'Actif ' + formatMs(page.activeMs) + ' sur ' + formatMs(page.durationMs) + ' (' + activePercentage(page.activeMs, page.durationMs) + ' %)'">
+                            <span class="page-duration">{{formatMs(page.durationMs)}}</span>
+                            <mat-progress-bar mode="determinate" [value]="activePercentage(page.activeMs, page.durationMs)"></mat-progress-bar>
+                            <small>{{activePercentage(page.activeMs, page.durationMs)}} % visible</small>
+                        </div>
+                        <button *ngIf="page.views.length === 1" mat-icon-button class="open-session-button" (click)="onClickView($event, page.views[0])"
+                                aria-label="Ouvrir la page" matTooltip="Ouvrir le détail (Ctrl pour un nouvel onglet)">
+                            <mat-icon>open_in_new</mat-icon>
+                        </button>
+                    </div>
+
+                    <div *ngIf="isExpanded(page)" class="page-children">
+                        <p *ngIf="groupNote(page) as note" class="group-note"><mat-icon class="material-symbols-outlined">info</mat-icon>{{note}}</p>
+                        <div class="page-child page-child--head">
+                            <span>Heure</span>
+                            <span>Paramètres</span>
+                            <span>Durée</span>
+                            <span></span>
+                        </div>
+                        <div *ngFor="let view of newestViews(page)" class="page-child">
+                            <span class="page-time">{{view.start | date: 'HH:mm:ss'}}</span>
+                            <span class="page-params">
+                                <ng-container *ngIf="queryParams(view.location).length > 0; else noParams">
+                                    <ng-container *ngTemplateOutlet="paramsTpl; context: {location: view.location, compact: false, changed: changedParams(page)}"></ng-container>
+                                </ng-container>
+                                <ng-template #noParams><span class="no-params">Aucun paramètre</span></ng-template>
+                            </span>
+                            <span class="page-duration">{{formatMs(view.durationMs)}}</span>
+                            <button mat-icon-button (click)="onClickView($event, view)" aria-label="Ouvrir la page" matTooltip="Ouvrir">
+                                <mat-icon>open_in_new</mat-icon>
+                            </button>
+                        </div>
+                    </div>
+                </ng-container>
+            </div>
+        </section>
+    </ng-container>
+
+    <!-- Paramètres d'URL : compteur + début tronqué par CSS, détail complet en infobulle -->
+    <ng-template #paramsTpl let-location="location" let-compact="compact" let-changed="changed">
+        <span class="params" [class.is-compact]="compact"
+              [matTooltip]="paramsTooltip(queryParams(location))" matTooltipClass="params-tooltip">
+            <span class="params-count">
+                <mat-icon class="material-symbols-outlined">tune</mat-icon>{{queryParams(location).length}}
+            </span>
+            <span *ngIf="compact" class="params-label">{{queryParams(location).length > 1 ? 'paramètres' : 'paramètre'}}</span>
+            <span *ngIf="!compact" class="params-text">
+                <span *ngFor="let param of visibleParams(location, changed)" class="param"
+                      [class.is-changed]="changed?.size">
+                    <span class="param-key">{{param.key}}</span><span class="param-value"
+                        [class.is-true]="param.value === 'true'" [class.is-false]="param.value === 'false'">{{param.value}}</span>
+                </span>
+            </span>
+        </span>
+    </ng-template>
+
+
+    <app-empty-state *ngIf="periodError" height="calc(100vh - 220px)" icon="event_busy"
+                     title="La période du parcours est invalide"
+                     subtitle="Choisissez une période valide dans les filtres ci-dessus."></app-empty-state>
+    <app-empty-state *ngIf="notFound" height="calc(100vh - 220px)" icon="search_off"
+                     title="Application introuvable"
+                     subtitle="Le paramètre de l'application est absent de l'URL. Ouvrez l'historique depuis le détail d'une session."></app-empty-state>
+    <app-empty-state *ngIf="loadError && !periodError" height="calc(100vh - 220px)" icon="error"
+                     title="Impossible de charger le parcours"
+                     subtitle="Vérifiez la connexion au serveur puis réessayez."></app-empty-state>
+    <app-empty-state *ngIf="!hasData && !periodError && !loadError && !notFound" height="calc(100vh - 220px)" icon="travel_explore"
+                     [loading]="loading"
+                     title="Aucune navigation enregistrée"
+                     subtitle="Aucune navigation pour cet utilisateur sur cette période. Essayez de changer la période dans les filtres."></app-empty-state>
+</div>

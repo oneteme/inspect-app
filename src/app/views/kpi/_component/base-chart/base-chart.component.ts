@@ -1,15 +1,11 @@
-import {Component, EventEmitter, Input, Output} from "@angular/core";
+import {Directive, EventEmitter, Input, Output} from "@angular/core";
 import {ChartProvider} from "@oneteme/jquery-core";
 import {QueryParams} from "../../../../model/conf.model";
 import {SliceConfig} from "@oneteme/jquery-table";
 import {buildSeries, ChartConfig, pivotByStack, lineTypeOptions} from "../../kpi.config";
 
-@Component({
-  selector: 'volumetry-chart',
-  templateUrl: './volumetry-chart.component.html',
-  styleUrls: ['./volumetry-chart.component.scss']
-})
-export class VolumetryChartComponent {
+@Directive()
+export abstract class BaseChartComponent {
   sliceConfigs: SliceConfig<any>[] = [];
   tasks: any[] = [];
 
@@ -21,8 +17,8 @@ export class VolumetryChartComponent {
       grid: {
         top: 16,
         bottom: 48,
-        left: 8,
-        right: 16,
+        left: 20,
+        right: 20,
         containLabel: true
       },
       xAxis: {
@@ -69,14 +65,14 @@ export class VolumetryChartComponent {
           if (!params?.length) return '';
           const total = params.reduce((s: number, p: any) => s + (p.value ?? 0), 0);
           const rows = params
-          .filter(p => (p.value ?? 0) > 0)
-          .map(p =>
-            `<div style="display:flex;align-items:center;gap:6px;margin-top:4px">` +
-            `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${p.color}"></span>` +
-            `<span style="color:#cbd5e1;font-size:11px;flex:1">${p.seriesName}</span>` +
-            `<b style="color:#f8fafc">${(p.value ?? 0).toLocaleString('fr-FR')}</b>` +
-            `</div>`
-          ).join('');
+            .filter(p => (p.value ?? 0) > 0)
+            .map(p =>
+              `<div style="display:flex;align-items:center;gap:6px;margin-top:4px">` +
+              `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${p.color}"></span>` +
+              `<span style="color:#cbd5e1;font-size:11px;flex:1">${p.seriesName}</span>` +
+              `<b style="color:#f8fafc">${(p.value ?? 0).toLocaleString('fr-FR')}</b>` +
+              `</div>`
+            ).join('');
           return `<div style="line-height:1.6;min-width:160px">` +
             `<span style="color:#94a3b8;font-size:11px">${params[0].axisValue}</span>` +
             `${rows}` +
@@ -88,6 +84,7 @@ export class VolumetryChartComponent {
       }
     }
   }
+
   _data: any = [];
   filteredTasks: any[] = [];
   jqueryConfig: ChartConfig;
@@ -97,9 +94,9 @@ export class VolumetryChartComponent {
   @Input() set chartConfig(value: ChartConfig) {
     if(value) {
       this.jqueryConfig = value;
-      this.onChartChange.emit({eventType: 'default', chartConfig: this.jqueryConfig});
+      this.chartChange.emit({eventType: 'default', chartConfig: this.jqueryConfig});
       if(this.actualFilter) {
-        this.onChartChange.emit({eventType: 'filter', chartConfig: this.jqueryConfig});
+        this.chartChange.emit({eventType: 'filter', chartConfig: this.jqueryConfig});
       }
     }
   };
@@ -128,16 +125,16 @@ export class VolumetryChartComponent {
 
   @Input() loading: boolean;
 
-  @Output() onChartChange: EventEmitter<{eventType: 'default' | 'filter', chartConfig: ChartConfig, filteredTasks?: any[]}> = new EventEmitter();
+  @Output() chartChange: EventEmitter<{eventType: 'default' | 'filter', chartConfig: ChartConfig, filteredTasks?: any[]}> = new EventEmitter();
 
   onMenuChange(event: 'default' | 'filter') {
     this.filteredTasks = event == 'default' ? this.filteredTasks : [];
-    this.onChartChange.emit({eventType: event, chartConfig: this.jqueryConfig, filteredTasks: this.filteredTasks});
+    this.chartChange.emit({eventType: event, chartConfig: this.jqueryConfig, filteredTasks: this.filteredTasks});
   }
 
   onFilterChange(filterFn: (row: any) => boolean): void {
     this.filteredTasks = this.tasks.filter(filterFn).map(task => task[this.actualFilter.jquery.buildAlias()]);
-    this.onChartChange.emit({eventType: 'default', chartConfig: this.jqueryConfig, filteredTasks: this.filteredTasks});
+    this.chartChange.emit({eventType: 'default', chartConfig: this.jqueryConfig, filteredTasks: this.filteredTasks});
   }
 
   get actualIndicator() {

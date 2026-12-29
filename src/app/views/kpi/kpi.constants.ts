@@ -5,7 +5,8 @@ export const STATUS_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> 
   series: [],
   options: {
     backgroundColor: 'transparent',
-    grid: { top: 16, bottom: 48, left: 8, right: 16, containLabel: true },
+    // left: les libellés X pivotés dépassent à gauche du premier tick, containLabel ne le compense pas
+    grid: { top: 16, bottom: 48, left: 20, right: 20, containLabel: true },
     xAxis: {
       axisLine: { show: false },
       axisTick: { show: false },
@@ -25,5 +26,14 @@ export const STATUS_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> 
       textStyle: { color: '#f1f5f9', fontSize: 12, whiteSpace: 'normal', width: 300 },
       confine: true
     }
+  }
+};
+
+// Les utilisateurs se comptent par unité entière : l'axe Y ne doit pas afficher de demi-valeurs.
+export const AUDIENCE_CHART_PROVIDER_BASE: Partial<ChartProvider<string, number>> = {
+  ...STATUS_CHART_PROVIDER_BASE,
+  options: {
+    ...STATUS_CHART_PROVIDER_BASE.options,
+    yAxis: {...STATUS_CHART_PROVIDER_BASE.options?.yAxis, minInterval: 1}
   }
 };

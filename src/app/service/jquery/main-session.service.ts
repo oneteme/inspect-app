@@ -1,7 +1,6 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {map, Observable} from "rxjs";
-import {ExceptionsByPeriodAndAppname} from "src/app/model/jquery.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
 import {applyGroupOptions, DATE_HOUR_COLUMNS, fetchGroupedRows, groupColumn, groupedRequestContext, isDateHour, packDateHour} from "./kpi-date-granularity";
 import {MainSessionDto} from "../../model/request.model";
@@ -24,7 +23,7 @@ const LAZY_MAIN_SESSION_COLUMNS: Record<string, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class MainSessionService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 
@@ -53,7 +52,7 @@ export class MainSessionService {
     }
 
     getHosts(filters: {start: Date, end: Date, namespace: string, type: string}): Observable<{ host: string }[]> {
-        var args: any = {
+        const args: any = {
             'select': `instance.app_name.distinct:host`,
             'join': 'instance',
             'instance.namespace': filters.namespace,

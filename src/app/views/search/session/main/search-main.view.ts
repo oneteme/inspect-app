@@ -3,7 +3,7 @@ import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {ActivatedRoute} from '@angular/router';
 import {combineLatest, debounceTime, finalize, Subject, takeUntil} from 'rxjs';
 import {Location} from '@angular/common';
-import {extractPeriod,} from '../../../../shared/util';
+import {extractPeriod, toArrayParam} from '../../../../shared/util';
 import {MainSessionService} from '../../../../service/jquery/main-session.service';
 import {app} from '../../../../../environments/environment';
 import {Constants, STATUS} from '../../../constants';
@@ -15,7 +15,9 @@ import {MainSessionDto} from "../../../../model/request.model";
 import {TableProvider} from "@oneteme/jquery-table";
 import {
   MAIN_SESSION_TABLE_CONFIG,
-  SCHEDULE_SESSION_TABLE_CONFIG
+  SCHEDULE_SESSION_TABLE_CONFIG,
+  VIEW_SESSION_TABLE_CONFIG,
+  withInitialLazyColumns
 } from "../../../../shared/_component/table/table.config";
 import {HttpErrorResponse} from "@angular/common/http";
 
@@ -54,6 +56,7 @@ export class SearchMainView implements OnDestroy {
   filters: { icon: string, label: string, color: string, value: any }[] = [
     { icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color:  STATUS['5xx'].color, value: '5xx' },
     { icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value: '4xx' },
+    { icon: STATUS['3xx'].icon, label: STATUS['3xx'].label, color: STATUS['3xx'].color, value: '3xx' },
     { icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value: '2xx' },
     { icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value: '0xx' },
     { icon: 'pending', label: 'En cours', color: '', value: 'pending' }
@@ -70,15 +73,17 @@ export class SearchMainView implements OnDestroy {
       takeUntil(this._viewDestroyed)
     ).subscribe({
       next: ([params, queryParams]) => {
+        const firstEmission = !this.type;
         this.type = params.type_main;
         this.tableConfig = this.buildTableConfig(queryParams.q);
+        if (firstEmission) this._lazyColumns = [...(this.tableConfig.initialLazyColumns ?? [])];
         this._pageTitleService.set({
           icon: Constants.MAPPING_TYPE[this.type]?.icon || 'search',
           iconOutlined: true,
           title: (Constants.MAPPING_TYPE[this.type]?.title || this.type) + ' • Suivi',
           subtitle: Constants.MAPPING_TYPE[this.type]?.subtitle
         });
-        if (queryParams.start && queryParams.end) this.queryParams = new QueryParams(new IPeriod(new Date(queryParams.start), new Date(queryParams.end)), queryParams.namespace || app.defaultNamespace, !queryParams.server ? [] : Array.isArray(queryParams.server) ? queryParams.server : [queryParams.server], null, !queryParams.rangestatus ? [] : Array.isArray(queryParams.rangestatus) ? queryParams.rangestatus : [queryParams.rangestatus])
+        if (queryParams.start && queryParams.end) this.queryParams = new QueryParams(new IPeriod(new Date(queryParams.start), new Date(queryParams.end)), queryParams.namespace || app.defaultNamespace, toArrayParam(queryParams.server), null, toArrayParam(queryParams.rangestatus))
         if (!queryParams.start && !queryParams.end) {
           let period;
           if (queryParams.step && queryParams.from) {
@@ -86,7 +91,7 @@ export class SearchMainView implements OnDestroy {
           } else if (queryParams.step) {
             period = new IStep(Number(queryParams.step));
           }
-          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), queryParams.namespace || app.defaultNamespace, !queryParams.server ? [] : Array.isArray(queryParams.server) ? queryParams.server : [queryParams.server], null, !queryParams.rangestatus ? [] : Array.isArray(queryParams.rangestatus) ? queryParams.rangestatus : [queryParams.rangestatus]);
+          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), queryParams.namespace || app.defaultNamespace, toArrayParam(queryParams.server), null, toArrayParam(queryParams.rangestatus));
         }
         this.patchStatusValue(this.queryParams.rangestatus)
         this.patchServerValue(this.queryParams.appname);
@@ -130,7 +135,7 @@ export class SearchMainView implements OnDestroy {
 
     this.isLoading = true;
     this.sessions = [];
-    this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleBaseColumns(this._lazyColumns))
+    this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleOrViewBaseColumns(this._lazyColumns))
     .pipe(takeUntil(this.$destroy), finalize(() => this.isLoading = false))
     .subscribe({
       next: d => {
@@ -145,28 +150,35 @@ export class SearchMainView implements OnDestroy {
   }
 
   private buildTableConfig(initialQuery?: string): TableProvider<MainSessionDto> {
-    const config = this.type === 'schedule' ? SCHEDULE_SESSION_TABLE_CONFIG : MAIN_SESSION_TABLE_CONFIG;
-    return {
+    const config = this.type === 'schedule' ? SCHEDULE_SESSION_TABLE_CONFIG
+      : this.type === 'view' ? VIEW_SESSION_TABLE_CONFIG
+      : MAIN_SESSION_TABLE_CONFIG;
+    return withInitialLazyColumns({
       ...config,
       clearSearchInput: this.type || null,
       search: initialQuery
         ? { ...config.search, initialQuery, searchColumns: ['exception'] }
         : config.search,
       onRowSelected: (row, event) => this.selectedRequest(event, row)
-    };
+    });
   }
 
   private _lazyColumns: string[] = [];
 
-  private withScheduleBaseColumns(columns: string[]): string[] {
-    return this.type === 'schedule' ? ['name', ...columns] : columns;
+  /**
+   * Add column "name" for SCHEDULE and VIEW
+   * @param columns
+   * @private
+   */
+  private withScheduleOrViewBaseColumns(columns: string[]): string[] {
+    return this.type === 'schedule' || this.type === 'view' ? ['name', ...columns] : columns;
   }
 
   /** Relance la requête complète avec les colonnes lazy demandées, pour que la base les contienne aussi au retour sur la page. */
   onLazyColumnsRequested(columns: string[]) {
     this._lazyColumns = [...columns];
     this.lazyError = false;
-    this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleBaseColumns(this._lazyColumns))
+    this._mainSessionService.getMainSessionList(this._criteria, this.withScheduleOrViewBaseColumns(this._lazyColumns))
       .pipe(takeUntil(this.$destroy))
       .subscribe({
         next: d => this.sessions = d,

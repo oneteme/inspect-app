@@ -1,7 +1,6 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {Observable, map} from "rxjs";
-import {SmtpSessionExceptionsByPeriodAndappname} from "src/app/model/jquery.model";
 import {MailRequestDto} from "../../model/request.model";
 import {Mail, MailRequest, MailRequestStage} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
@@ -32,7 +31,7 @@ const splitList = (value: string | null): string[] => value ? value.split(',') :
 
 @Injectable({ providedIn: 'root' })
 export class SmtpRequestService {
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
     server = `${localStorage.getItem('server')}/v3/query`;

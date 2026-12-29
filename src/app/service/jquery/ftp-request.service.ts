@@ -1,7 +1,6 @@
 import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {Observable, map} from "rxjs";
-import {FtpSessionExceptionsByPeriodAndappname} from "src/app/model/jquery.model";
 import {FtpRequestDto} from "../../model/request.model";
 import {FtpRequest, FtpRequestStage} from "../../model/trace.model";
 import {ChartFilterSelection, ChartItem} from "../../views/kpi/kpi.config";
@@ -30,7 +29,7 @@ export class FtpRequestService {
 
     server = `${localStorage.getItem('server')}/v3/query`;
 
-    constructor(private http: HttpClient) {
+    constructor(private readonly http: HttpClient) {
 
     }
 

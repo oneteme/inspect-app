@@ -98,6 +98,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
       { label: Constants.MAPPING_TYPE['log'].title, icon: Constants.MAPPING_TYPE['log'].icon, id: 'log', route: 'event/log' },
       { label: Constants.MAPPING_TYPE['user'].title, icon: Constants.MAPPING_TYPE['user'].icon, id: 'user', route: 'event/user' },
     ]},
+    { label: Constants.MAPPING_TYPE['instances'].title, icon: Constants.MAPPING_TYPE['instances'].icon, id: 'instances', route: 'instances' },
     { label: Constants.MAPPING_TYPE['architecture'].title, icon: Constants.MAPPING_TYPE['architecture'].icon, id: 'architecture', route: 'architecture'}
   ];
 
@@ -132,14 +133,13 @@ export class NavbarComponent implements OnInit, OnDestroy {
         .pipe(distinctUntilChanged((prev, curr) => prev === curr))
         .subscribe({
           next: value => {
-            this._envRouter.navigate([], {
+            void this._envRouter.navigate([], {
               queryParamsHandling: 'merge',
               queryParams: { namespace: value }
             });
           }
         })
-    );
-    this.subscriptions.push(
+    ,
       this._activatedRoute.queryParams.subscribe({
         next: () => {
           const namespaceParam = this._activatedRoute.snapshot.queryParams['namespace'] || app.defaultNamespace;

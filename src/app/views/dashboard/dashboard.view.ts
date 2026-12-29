@@ -50,6 +50,7 @@ export interface Summary {
   label: string;
   subSummaries: SubSummary[];
   hasNoData: boolean;
+  categoryLabel: string;
 }
 
 export interface SubSummary {
@@ -72,7 +73,8 @@ export const INIT_SUMMARIES: Summary[] = [
       {type: 'view', label: Constants.MAPPING_TYPE['view'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false},
       {type: 'test', label: Constants.MAPPING_TYPE['test'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false}
     ],
-    hasNoData: false
+    hasNoData: false,
+    categoryLabel: ' sessions'
   },
   {
     category: 'request',
@@ -84,7 +86,8 @@ export const INIT_SUMMARIES: Summary[] = [
       {type: 'ftp', label: Constants.REQUEST_MAPPING_TYPE['ftp'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false},
       {type: 'ldap', label: Constants.REQUEST_MAPPING_TYPE['ldap'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false}
     ],
-    hasNoData: false
+    hasNoData: false,
+    categoryLabel: ' requêtes'
   },
   {
     category: 'event',
@@ -93,7 +96,8 @@ export const INIT_SUMMARIES: Summary[] = [
       {type: 'log', label: Constants.MAPPING_TYPE['log'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false},
       {type: 'user', label: Constants.MAPPING_TYPE['user'].title, countError: 0, countWarn: 0, countTotal: 0, isLoading: false}
     ],
-    hasNoData: false
+    hasNoData: false,
+    categoryLabel: ' événements'
   }
 ]
 
@@ -128,8 +132,8 @@ export class DashboardView implements OnInit, OnDestroy {
     end: new FormControl<Date | null>(null, [Validators.required])
   });
 
-  instanceRows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[] = [];
-  podsByApp: {[app: string]: {id: string, status: PodStatus}[]} = {};
+  appRows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string, minStart: string}[] = [];
+  instancesByApp: {[app: string]: {id: string, status: PodStatus}[]} = {};
   private filterCache?: {rows: {appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}[], pods:  {[app: string]: {id: string, status: PodStatus}[]}, type: string, result: typeof this.instanceRows};
 
   selectedSummary: SummaryOverview = {category: 'instance', type: 'all', data: []};
@@ -193,7 +197,8 @@ export class DashboardView implements OnInit, OnDestroy {
     this._pageTitleService.set({
       icon: Constants.MAPPING_TYPE['dashboard']?.icon,
       title: Constants.MAPPING_TYPE['dashboard']?.title,
-      iconOutlined: true
+      iconOutlined: true,
+      subtitle: Constants.MAPPING_TYPE['dashboard']?.subtitle
     });
   }
 
@@ -278,15 +283,15 @@ export class DashboardView implements OnInit, OnDestroy {
 
   private lastInstances$(): Observable<unknown> {
     return defer(() => {
-      this.instanceRows = [];
+      this.appRows = [];
       this.isInstanceLoading = true;
       return this._instanceService.getLastServerStart(this.params.namespace);
     }).pipe(
         tap(res => {
-          this.instanceRows = res;
+          this.appRows = res;
         }),
         catchError(() => {
-          this.instanceRows = [];
+          this.appRows = [];
           return EMPTY;
         }),
         finalize(() => this.isInstanceLoading = false)
@@ -296,13 +301,14 @@ export class DashboardView implements OnInit, OnDestroy {
 
   private instanceState$(){
     return defer(() => {
-      this.podsByApp = {};
+      this.instancesByApp = {};
       this.isStateLoading = true;
-      return this._instanceService.getInstanceState(this.params.namespace, SKIP_DELAY_MS);
+      const since = new Date(new Date().getTime() - IGNORE_INSTANCE_AFTER_MS);
+      return this._instanceService.getInstanceState(this.params.namespace, since);
     }).pipe(
         tap(res => {
           const now = Date.now();
-          const pods: typeof this.podsByApp = {};
+          const pods: typeof this.instancesByApp = {};
           res.forEach(p => {
             let status: PodStatus = 'active';
             if(now - p.lastTrace > OFFLINE_DELAY_MS) {
@@ -312,10 +318,10 @@ export class DashboardView implements OnInit, OnDestroy {
             }
             (pods[p.appName] ??= []).push({id: p.id, status});
           });
-          this.podsByApp = pods;
+          this.instancesByApp = pods;
         }),
         catchError(() => {
-          this.podsByApp = {};
+          this.instancesByApp = {};
           return EMPTY;
         }),
         finalize(() => this.isStateLoading = false)
@@ -362,14 +368,20 @@ export class DashboardView implements OnInit, OnDestroy {
   get filteredInstanceRows() {
     const type = this.selectedSummary.type;
     if (this.selectedSummary.category !== 'instance' || type === 'all') {
-      return this.instanceRows;
+      return this.appRows;
     }
     const c = this.filterCache;
-    if (c && c.rows === this.instanceRows && c.pods === this.podsByApp && c.type === type) {
+    if (c && c.rows === this.appRows && c.pods === this.instancesByApp && c.type === type) {
       return c.result;
     }
-    const result = this.instanceRows.filter(r => this.podsByApp[r.appName]?.some(p => p.status === type));
-    this.filterCache = {rows: this.instanceRows, pods: this.podsByApp, type, result};
+    const result = this.appRows.filter(r => {
+      let hasPod = true;
+      if(type == 'offline') {
+        hasPod = this.instancesByApp[r.appName] != undefined;
+      }
+      return !hasPod || this.instancesByApp[r.appName]?.some(p => p.status === type);
+    });
+    this.filterCache = {rows: this.appRows, pods: this.instancesByApp, type, result};
     return result;
   }
 
@@ -425,15 +437,9 @@ export class DashboardView implements OnInit, OnDestroy {
     }
   }
 
-  onNavigateSupervision(event: MouseEvent, instanceId: string) {
-    this._router.navigateOnClick(event, ['/supervision/server', instanceId], {
-      queryParams: this.buildQueryParams(this.params)
-    });
-  }
-
-  onNavigateDetail(event: MouseEvent, instanceId: string) {
-    this._router.navigateOnClick(event, ['/instance/detail', instanceId], {
-      queryParams: this.buildQueryParams(this.params)
+  onNavigateInstance(event: MouseEvent, appName: string, instanceId: string) {
+    this._router.navigateOnClick(event, ['/supervision', appName], {
+      queryParams: {instance: instanceId, ...this.buildQueryParams(this.params)}
     });
   }
 
@@ -486,19 +492,29 @@ export class DashboardView implements OnInit, OnDestroy {
   }
 
   get pendingAppCount() {
-    return this.appCountWith('pending');
+    return Object.values(this.instancesByApp).filter(pods => !pods.some(p => p.status === 'active') && pods.some(p => p.status === 'pending')).length;
   }
 
   get offlineAppCount() {
-    return this.appCountWith('offline');
+    return this.appRows.length - this.activeAppCount - this.pendingAppCount; // Stopped instance and offline instance
   }
 
-  private appCountWith(status: PodStatus) {
-    return Object.values(this.podsByApp).filter(pods => pods.some(p => p.status === status)).length;
+  get activeAppCount() {
+    return Object.values(this.instancesByApp).filter(pods => pods.some(p => p.status === 'active')).length;
+  }
+
+  navigateOnRestartClick(event: MouseEvent, minStart: number, server: string) {
+    this._router.navigateOnClick(event, ['/instances'], {
+      queryParams: {
+        namespace: this.params.namespace,
+        start: new Date(minStart).toISOString(),
+        end: new Date().toISOString(),
+        apps: server }
+    });
   }
 }
 
 export type PodStatus = 'active' | 'pending' | 'offline';
-export const PENDING_DELAY_MS = 5 * 60 * 1000;
-export const OFFLINE_DELAY_MS = 60 * 60 * 1000;
-const SKIP_DELAY_MS = 24 * 60 * 60 * 1000;
+export const PENDING_DELAY_MS = 5 * 60 * 1000; // 5 minutes
+export const OFFLINE_DELAY_MS = 60 * 60 * 1000; // 1 hour
+const IGNORE_INSTANCE_AFTER_MS = 24 * 60 * 60 * 1000; // 24 hours

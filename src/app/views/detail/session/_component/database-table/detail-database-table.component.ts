@@ -1,7 +1,7 @@
 import {Component, EventEmitter, Input, Output} from "@angular/core";
 import {DatabaseRequestDto} from "../../../../../model/request.model";
 import {TableProvider} from '@oneteme/jquery-table';
-import {DATABASE_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/table.config";
+import {DATABASE_REQUEST_TABLE_CONFIG, withInitialLazyColumns} from "../../../../../shared/_component/table/table.config";
 
 @Component({
   selector: 'database-table',
@@ -10,7 +10,7 @@ import {DATABASE_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/ta
 })
 export class DetailDatabaseTableComponent {
   tableConfig: TableProvider<DatabaseRequestDto> = {
-    ...DATABASE_REQUEST_TABLE_CONFIG,
+    ...withInitialLazyColumns(DATABASE_REQUEST_TABLE_CONFIG),
     onRowSelected: (row, event) => this.selectedQuery(event, row.id)
   };
 

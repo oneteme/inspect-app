@@ -1,5 +1,4 @@
 ﻿import {ChartProvider, field} from "@oneteme/jquery-core";
-
 export const INFINITY = new Date(9999,12,31).getTime();
 
 
@@ -71,26 +70,28 @@ export class Constants {
 
     static readonly MAPPING_TYPE: {[key: string]: Partial<{title: string, subtitle: string, icon: string}>} = {
         request: {title: 'Flux', subtitle: 'Communications externes',icon: 'call_made'},
-        treatment: {title: 'Traitements', subtitle: '', icon: 'settings_suggest'},
+        treatment: {title: 'Traitements', subtitle: '', icon: 'account_tree'},
         rest: {title: 'Services Exposés', subtitle: 'Appels API et distribution de ressources statiques', icon: 'call_received'},
-        schedule: {title: 'Tâches planifiées', subtitle: 'Historique des jobs asynchrones et tâches de fond', icon: 'manufacturing'},
+        schedule: {title: 'Tâches Planifiées', subtitle: 'Historique des jobs asynchrones et tâches de fond', icon: 'update'},
         test: {title: 'Validation & Tests', subtitle: 'Lancements de tests automatisés et résultats', icon: 'rule'},
-        startup: {title: 'Initialisation', subtitle: 'Chronologie et durée des démarrages d\'application', icon: 'restart_alt'},
-        view: {title: 'Parcours Client', subtitle: 'Navigation utilisateurs et accès aux pages', icon: 'ads_click'},
-        dashboard: {title:'Tableau de bord', icon: 'home'},
+        startup: {title: 'Initialisation', subtitle: 'Chronologie et durée des démarrages d\'application', icon: 'autoplay'},
+        view: {title: 'Parcours Utilisateur', subtitle: 'Navigation utilisateurs et accès aux pages', icon: 'web'},
+        dashboard: {title:'Tableau de bord', subtitle: 'Vue d\'ensemble', icon: 'home'},
         deploiment: {title:'Instances Actives', subtitle: 'Suivi des applications en cours d\'exécution', icon:'deployed_code'},
         event: {title: 'Événements', icon: 'flash_on'},
         log: {title: 'Logs Applicatifs', subtitle: 'Traces d\'exécution et journaux applicatifs', icon: 'bolt_boost'},
         user: {title: 'Actions Utilisateurs', subtitle: 'Interactions d\'interface et actions fonctionnelles', icon: 'recent_patient'},
-        architecture: {title: 'Architecture', icon: 'lan'},
+        instances: {title: 'Instances', subtitle: 'Journal des déploiements et démarrages', icon: 'deployed_code'},
+        architecture: {title: 'Architecture', subtitle: 'Topologie de l\'écosystème et cartographie des dépendances', icon: 'lan'},
+        diagnostic: {title: 'Diagnostic', subtitle: 'Cohérence et synchronisation des applications', icon: 'troubleshoot'},
         tree: {title: 'Arborescence des ressources', subtitle: 'Diagramme de bout en bout des flux d\'exécution', icon: 'account_tree'},
     }
     static readonly REQUEST_MAPPING_TYPE: {[key: string]: Partial<{title: string, subtitle: string, icon: string}>} = {
         rest: {title: 'HTTP', subtitle: 'Communications externes', icon: 'public'},
         jdbc: {title: 'JDBC', subtitle: 'Communications externes', icon: 'database'},
-        ftp: {title: 'FTP', subtitle: 'Communications externes', icon: 'smb_share'},
+        ftp: {title: 'FTP', subtitle: 'Communications externes', icon: 'drive_folder_upload'},
         smtp: {title: 'SMTP', subtitle: 'Communications externes', icon: 'outgoing_mail'},
-        ldap: {title: 'LDAP', subtitle: 'Communications externes', icon: 'user_attributes'},
+        ldap: {title: 'LDAP', subtitle: 'Communications externes', icon: 'id_card'},
     }
     
     static readonly REST_REQUEST_EXCEPTION_BY_PERIOD_LINE: ChartProvider<string, number> = {
@@ -226,9 +227,13 @@ export class Constants {
             tooltip: {
                 formatter: (params: any[]) => {
                     const header = params[0]?.axisValueLabel ?? params[0]?.axisValue ?? '';
+                    const rawValue = (p: any) => {
+                        if (Array.isArray(p.value)) return p.value[1];
+                        return typeof p.value === 'object' && p.value != null ? p.value.y : p.value;
+                    };
                     const lines = params
                         .filter(p => {
-                            const raw = Array.isArray(p.value) ? p.value[1] : (typeof p.value === 'object' && p.value !== null ? p.value.y : p.value);
+                            const raw = rawValue(p);
                             const num = typeof raw === 'number' && !Number.isNaN(raw) ? raw : Number(raw);
                             if ((p.seriesName === 'INFO' || p.seriesName === 'WARN' || p.seriesName === 'ERROR') && (!num || Number.isNaN(num))) {
                                 return false;
@@ -236,7 +241,7 @@ export class Constants {
                             return true;
                         })
                         .map(p => {
-                            const raw = Array.isArray(p.value) ? p.value[1] : (typeof p.value === 'object' && p.value !== null ? p.value.y : p.value);
+                            const raw = rawValue(p);
                             const num = typeof raw === 'number' && !Number.isNaN(raw) ? raw : 0;
                             return `${p.marker}${p.seriesName} : <b>${num.toFixed(2)}%</b>`;
                         })
@@ -278,7 +283,7 @@ export class Filter {
     col: number;
     endpoint?: string;
     table?: string;
-    options?: { [value: string]: string }[] | any;
+    options?: any;
     query?: any;
     isLoading?: boolean;
     op: any;
@@ -314,21 +319,65 @@ export const STATUS: {[key: string]: {icon: string, label: string, color: string
     "5xx": {icon: 'warning', label: "Erreur d'interface", color: '#F44336', class: 'fail'}
 };
 
-export const EVENT_LOG: {[key: string]: {icon: string, label: string, color: string, class: string}} = {
-    INFO: {icon: 'done', label: "INFO", color: '#4CAF50', class: 'success'},
-    WARN: {icon: 'error', label: "WARN", color: '#F9AD4E', class: 'warning'},
-    ERROR: {icon: 'warning', label: "ERROR", color: '#F44336', class: 'fail'},
+export const EVENT_LOG: {[key: string]: {icon: string, label: string, color: string, class: string, iconColor: string}} = {
+    INFO: {icon: 'done', label: "INFO", color: '#4CAF50', class: 'success', iconColor: '#277B00'},
+    WARN: {icon: 'error', label: "WARN", color: '#F9AD4E', class: 'warning', iconColor: '#9A5B00'},
+    ERROR: {icon: 'warning', label: "ERROR", color: '#F44336', class: 'fail', iconColor: '#B42318'},
 }
 
-export const EVENT_USER: {[key: string]: {icon: string, label: string, color: string, class: string}} = {
-    "Initialisation": {icon: '', label: "Initialisation", color: `hsl(258, 85%, 80%)`, class: ''},
-    "Click": {icon: '', label: "Clic", color: `hsl(250, 75%, 70%)`, class: ''},
-    "Dblclick": {icon: '', label: "Double Clic", color: `hsl(240, 65%, 60%)`, class: ''},
-    "Scroll": {icon: '', label: "Défilement", color: `hsl(230, 55%, 50%)`, class: ''},
-    "Scrollend": {icon: '', label: "Fin du défilement", color: `hsl(220, 50%, 45%)`, class: ''},
-    "Change": {icon: '', label: "Valeur modifiée", color: `hsl(210, 45%, 40%)`, class: ''},
-    "Tab-focus": {icon: '', label: "Page visible", color: `hsl(200, 35%, 30%)`, class: ''},
-    "Tab-blur": {icon: '', label: "Page masquée", color: `hsl(190, 25%, 40%)`, class: ''},
-    "Zoom": {icon: '', label: "Zoom", color: `hsl(180, 40%, 50%)`, class: ''},
-    "Resize": {icon: '', label: "Redimensionnement", color: `hsl(170, 50%, 60%)`, class: ''}
+export const EVENT_USER: {[key: string]: {label: string, color: string, class: string}} = {
+    "Initialisation": {label: "Initialisation", color: `hsl(258, 85%, 80%)`, class: ''},
+    "Click": {label: "Clic", color: `hsl(250, 75%, 70%)`, class: ''},
+    "Dblclick": {label: "Double Clic", color: `hsl(240, 65%, 60%)`, class: ''},
+    "Scroll": {label: "Défilement", color: `hsl(230, 55%, 50%)`, class: ''},
+    "Scrollend": {label: "Fin du défilement", color: `hsl(220, 50%, 45%)`, class: ''},
+    "Change": {label: "Valeur modifiée", color: `hsl(210, 45%, 40%)`, class: ''},
+    "Tab-focus": {label: "Page visible", color: `hsl(200, 35%, 30%)`, class: ''},
+    "Tab-blur": {label: "Page masquée", color: `hsl(190, 25%, 40%)`, class: ''},
+    "Zoom": {label: "Zoom", color: `hsl(180, 40%, 50%)`, class: ''},
+    "Resize": {label: "Redimensionnement", color: `hsl(170, 50%, 60%)`, class: ''}
+}
+
+/** Icône Material Symbols d'un événement de session, partagée par la liste des événements et la chronologie. */
+export function getEventIcon(type: string | undefined, value?: string): string {
+    switch (type) {
+        case 'DOMContentLoaded':
+        case 'Initialisation':
+            return 'language';
+        case 'click':
+        case 'Click':
+            return 'left_click';
+        case 'dblclick':
+        case 'Dblclick':
+            return 'ads_click';
+        case 'scroll':
+        case 'Scroll':
+            return 'swipe_vertical';
+        case 'resize':
+        case 'Resize':
+            return 'resize';
+        case 'zoom':
+        case 'Zoom':
+            // La valeur d'un zoom est son niveau (ex. "-94%") : négatif = dézoom.
+            return value?.startsWith('-') ? 'zoom_out' : 'zoom_in';
+        case 'DOC_HIDDEN':
+        case 'Tab-blur':
+            return 'visibility_off';
+        case 'DOC_VISIBLE':
+        case 'Tab-focus':
+            return 'visibility';
+        case 'Change':
+            return 'edit';
+        case 'info':
+        case 'INFO':
+            return 'info';
+        case 'warn':
+        case 'WARN':
+            return 'error';
+        case 'error':
+        case 'ERROR':
+            return 'cancel';
+        default:
+            return 'radio_button_checked';
+    }
 }

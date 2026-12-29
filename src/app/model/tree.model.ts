@@ -10,6 +10,7 @@ import {
 import mx from "../../mxgraph";
 import {formatDuration} from "../shared/pipe/duration.pipe";
 import {ExceptionInfo} from "./trace.model";
+import {PROTOCOL_COLORS} from "../shared/palette";
 
 export interface SessionTree {
   os: string;
@@ -97,10 +98,8 @@ export class RestServerNode implements Node<Label>{
   }
 
   formatLink(field: Label): string {
-    switch (field) {
-      case Label.STATUS_EXCEPTION: return (this.nodeObject.status!= null ? this.nodeObject.status.toString():"?")+ (this.nodeObject?.exception ? ': ' + (this.nodeObject?.exception?.type || this.nodeObject?.exception?.message ):'');
-      default: return '';
-    }
+    if (field !== Label.STATUS_EXCEPTION) return '';
+    return (this.nodeObject.status!= null ? this.nodeObject.status.toString():"?")+ (this.nodeObject?.exception ? ': ' + (this.nodeObject?.exception?.type || this.nodeObject?.exception?.message ):'');
   }
 }
 
@@ -132,15 +131,11 @@ export class MainServerNode implements Node<Label> {
   }
 
   formatLink(field: Label): string {
-    switch (field) {
-      case Label.STATUS_EXCEPTION: {
-        if(this.nodeObject.exception != null) {
-          return "KO: " + (this.nodeObject.exception.type || this.nodeObject.exception.message);
-        }
-        return "OK";
-      }
-      default: return '';
+    if (field !== Label.STATUS_EXCEPTION) return '';
+    if(this.nodeObject.exception != null) {
+      return "KO: " + (this.nodeObject.exception.type || this.nodeObject.exception.message);
     }
+    return "OK";
   }
 
 }
@@ -164,7 +159,7 @@ export class LinkRequestNode implements Link<Label> {
       status:   { icon: statusIcon, value: status, color: statusColor },
       elapsed:  { icon: 'timer', value: elapsed, color: '#8b5cf6' },
       resource: { icon: 'code', value: resource, color: '#3b82f6' },
-      session: { icon: 'link', value: this.nodeObject.id, color: '#3b82f6', type:'rest' },
+      session: { icon: 'link', value: this.nodeObject.id, color: PROTOCOL_COLORS.REST.timeline, type:'rest' },
     }
   }
   getLinkStyle(): string {
@@ -222,7 +217,7 @@ export class JdbcRequestNode implements Node<Label>, Link<Label> {
       status:   { icon: statusIcon, value: status, color: statusColor },
       elapsed:  { icon: 'timer', value: elapsed, color: '#8b5cf6' },
       resource: { icon: resourceConfig[resource]?.icon ?? ' ', value: resource, color: resourceConfig[resource]?.color ?? '#6366f1' },
-      request:  { icon: 'open_in_new', value: this.nodeObject.id, color: '#3b82f6', type:'jdbc'},
+      request:  { icon: 'open_in_new', value: this.nodeObject.id, color: PROTOCOL_COLORS.JDBC.timeline, type:'jdbc'},
      }
    }
 
@@ -237,7 +232,10 @@ export class JdbcRequestNode implements Node<Label>, Link<Label> {
         return formatDuration(this.nodeObject.end - this.nodeObject.start || null);
       }
       case Label.METHOD_RESOURCE: return `${this.nodeObject?.command || '?'} /${this.nodeObject?.schema || '?'}`;
-      case Label.SIZE_COMPRESSION: return this.nodeObject?.count < 0 ? '0': this.nodeObject?.count!= undefined? this.nodeObject?.count.toString() : '?';
+      case Label.SIZE_COMPRESSION: {
+        if (this.nodeObject?.count < 0) return '0';
+        return this.nodeObject?.count!= undefined ? this.nodeObject?.count.toString() : '?';
+      }
       case Label.PROTOCOL_SCHEME: return "JDBC/Basic"
       case Label.STATUS_EXCEPTION: return getStatusDisplay(this.nodeObject, 'text');
       case Label.USER: return `${this.nodeObject.user || '?'}`;
@@ -264,8 +262,8 @@ export class JdbcRequestNode implements Node<Label>, Link<Label> {
     return {
       status:   { icon: statusIcon, value: status, color: statusColor },
       elapsed:  { icon: 'timer', value: elapsed, color: '#8b5cf6' },
-      resource: { icon: resourceConfig[resource]?.icon ?? ' ', value: resource, color: '#0e7490' },
-      request:  { icon: 'open_in_new', value: this.nodeObject.id, color: '#3b82f6', type:'ftp'},
+      resource: { icon: resourceConfig[resource]?.icon ?? ' ', value: resource, color: PROTOCOL_COLORS.FTP.timeline },
+      request:  { icon: 'open_in_new', value: this.nodeObject.id, color: PROTOCOL_COLORS.FTP.timeline, type:'ftp'},
      }
   }
 
@@ -273,7 +271,7 @@ export class JdbcRequestNode implements Node<Label>, Link<Label> {
 
   nodeInfo(): { icon: string; label: string; value: string; color?: string; }[] {
     const rows: any[] = [];
-    if (this.nodeObject?.serverVersion) rows.push({ icon: 'computer',   label: 'Serveur', value: this.nodeObject.serverVersion, color: '#0e7490' });
+    if (this.nodeObject?.serverVersion) rows.push({ icon: 'computer',   label: 'Serveur', value: this.nodeObject.serverVersion, color: PROTOCOL_COLORS.FTP.timeline });
     if (this.nodeObject?.clientVersion) rows.push({ icon: 'laptop',     label: 'Client',  value: this.nodeObject.clientVersion, color: '#0891b2' });
     return rows
   }
@@ -325,7 +323,7 @@ export class MailRequestNode implements Node<Label>, Link<Label> {
        status:   { icon: statusIcon, value: status, color: statusColor },
        elapsed:  { icon: 'timer', value: elapsed, color: '#8b5cf6' },
        resource: { icon: resourceConfig[resource]?.icon ?? ' ', value: resource, color: '#f59e0b' },
-       request:  { icon: 'open_in_new', value: this.nodeObject.id, color: '#3b82f6', type:'smtp'},
+       request:  { icon: 'open_in_new', value: this.nodeObject.id, color: PROTOCOL_COLORS.SMTP.timeline, type:'smtp'},
      }
    }
 
@@ -351,7 +349,10 @@ export class MailRequestNode implements Node<Label>, Link<Label> {
         return formatDuration(this.nodeObject.end - this.nodeObject.start || null);
       }
       case Label.METHOD_RESOURCE: return this.nodeObject?.command || '?'
-      case Label.SIZE_COMPRESSION: return this.nodeObject?.count < 0 ? '0': this.nodeObject?.count!= undefined? this.nodeObject?.count.toString() : '?';
+      case Label.SIZE_COMPRESSION: {
+        if (this.nodeObject?.count < 0) return '0';
+        return this.nodeObject?.count!= undefined ? this.nodeObject?.count.toString() : '?';
+      }
       case Label.PROTOCOL_SCHEME: return "SMTP/Basic"
       case Label.STATUS_EXCEPTION: return this.nodeObject.exception && 'KO:' + this.nodeObject.exception?.type || 'OK'
       case Label.USER: return `${this.nodeObject.user || '?'}`;
@@ -382,7 +383,7 @@ export class LdapRequestNode implements Node<Label>, Link<Label> {
        status:   { icon: statusIcon, value: status, color: statusColor },
        elapsed:  { icon: 'timer', value: elapsed, color: '#8b5cf6' },
        resource: { icon: resourceConfig[resource]?.icon ?? ' ', value: resource, color: '#8b5cf6' },
-       request:  { icon: 'open_in_new', value: this.nodeObject.id, color: '#3b82f6', type:'ldap'},
+       request:  { icon: 'open_in_new', value: this.nodeObject.id, color: PROTOCOL_COLORS.LDAP.timeline, type:'ldap'},
      }
   }
 
@@ -448,8 +449,8 @@ export class RestRequestNode implements Node<Label>, Link<Label> {
         status:   { icon: statusIcon, value: status, color: statusColor },
         elapsed:  { icon: 'timer', value: elapsed, color: '#8b5cf6' },
         resource: { icon: 'code', value: resource, color: '#3b82f6' },
-        request:  { icon: 'open_in_new', value: this.nodeObject.id, color: '#3b82f6', type:'rest'},
-           ...(this.nodeObject.remoteTrace ? { session: { icon: 'link', value: this.nodeObject.id, color: '#3b82f6', type:'rest' } } : {}),
+        request:  { icon: 'open_in_new', value: this.nodeObject.id, color: PROTOCOL_COLORS.REST.timeline, type:'rest'},
+           ...(this.nodeObject.remoteTrace ? { session: { icon: 'link', value: this.nodeObject.id, color: PROTOCOL_COLORS.REST.timeline, type:'rest' } } : {}),
       }
     }
 
@@ -514,9 +515,9 @@ export class TreeGraph {
 
 
   constructor(
-    private graph: any,
-    private parent: any,
-    private layout: any) { }
+    private readonly graph: any,
+    private readonly parent: any,
+    private readonly layout: any) { }
 
 
   public get _graph() {
@@ -647,7 +648,7 @@ export class TreeGraph {
 
   groupBy<T>(array: T[], fn: (o: T) => any): { [name: string]: T[] } {
     return array.reduce((acc: any, item: any) => {
-      var id = fn(item);
+      const id = fn(item);
       if(id){
         if (!acc[id]) {
           acc[id] = [];

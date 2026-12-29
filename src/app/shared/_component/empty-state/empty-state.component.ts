@@ -8,5 +8,9 @@ import {Component, Input} from '@angular/core';
 export class EmptyStateComponent {
   @Input() icon: string = 'search_off';
   @Input() loading: boolean = false;
+  @Input() title: string = 'Aucun détail disponible';
+  @Input() subtitle: string = "L'élément demandé est introuvable ou n'existe plus.";
+  /** Hauteur du conteneur : à réduire quand la page affiche un panneau de filtres au-dessus. */
+  @Input() height: string = 'calc(100vh - 56px - 14px)';
 }
 

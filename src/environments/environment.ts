@@ -4,6 +4,7 @@
 
 import { AuthFlow, AuthParams } from "src/app/model/auth.model";
 import { Application, IStep, IStepFrom, Period } from "src/app/model/conf.model";
+import packageJson from "package.json";
 
 export const environment = {
   production: false,
@@ -11,7 +12,7 @@ export const environment = {
     application: {
       name: 'inspect-app',
       namespace: 'jarvis',
-      version: () => '',
+      version: () => packageJson.version,
       env: 'local',
       user: () => {
         let claims: any = sessionStorage.getItem("id_token_claims_obj")
@@ -42,7 +43,8 @@ export const environment = {
         analytics: { enabled: true },
         logger: { enabled: true },          // Capture console.warn and console.error
         reporter: { enabled: true },  // Send internal collector reports
-        storage: { enabled: false }
+        storage: { enabled: false },
+        unhandledRejection: { enabled: true }// default: false }
       },
       tracing: {
         remote: {

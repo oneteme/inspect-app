@@ -16,7 +16,7 @@
 
     <!-- LOCAL -->
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'local'" class="tab-panel">
-      <local-table [requests]="session.localRequests" [lazyLoader]="localLazyLoader"></local-table>
+      <local-table [requests]="session.localRequests"></local-table>
     </div>
 
     <!-- FTP -->

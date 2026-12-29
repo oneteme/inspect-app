@@ -1,8 +1,6 @@
 import {Component, Input} from "@angular/core";
 import {TableProvider} from "@oneteme/jquery-table";
-import {DEFAULT_TABLE_CONFIG} from "../../../../../shared/_component/table/table.config";
-
-
+import {DEFAULT_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
 
 @Component({
   selector: 'parameter-table',
@@ -20,7 +18,8 @@ export class ParameterTableComponent {
       { key: 'value',  header: 'Valeur', icon: 'input',
         value: (row: { key: string; value: any }) => this.formatValue(row.key, row.value)
       }
-    ]
+    ],
+    defaultSort: { active: 'key', direction: 'asc' }
   };
 
 

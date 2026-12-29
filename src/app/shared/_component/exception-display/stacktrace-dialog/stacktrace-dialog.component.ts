@@ -23,10 +23,11 @@ export class StacktraceDialogComponent {
       message: string;
       stack?: string;
       cause?: string | ExceptionInfo;
+      errType?: string;
     }
   ) {
     this._stacktrace = this.stacktraceFormatter(
-        data.message,
+        (data.errType ? `${data.errType}\n${data.message}` : data.message),
         this.parseStackRows(data.stack),
         this.parseCause(data.cause));
   }
@@ -60,8 +61,9 @@ export class StacktraceDialogComponent {
       }
     }
 
+    const messageSuffix = exception.message != null ? ': ' + exception.message : '';
     const header = exception.type
-        ? exception.type + (exception.message != null ? ': ' + exception.message : '')
+        ? exception.type + messageSuffix
         : exception.message ?? '';
     const lines: StacktraceLine[] = [
       {text: (parentRows ? 'Caused by: ' : '') + header},
@@ -82,9 +84,10 @@ export class StacktraceDialogComponent {
 
   private formatFrame(row: StackTraceRow): string {
     const fileName = this.getFileName(row);
-    const location = row.lineNumber === -2 ? 'Native Method'
-        : fileName == null ? 'Unknown Source'
-        : fileName + (row.lineNumber >= 0 ? ':' + row.lineNumber : '');
+    let location: string;
+    if (row.lineNumber === -2) location = 'Native Method';
+    else if (fileName == null) location = 'Unknown Source';
+    else location = fileName + (row.lineNumber >= 0 ? ':' + row.lineNumber : '');
     return row.className + '.' + row.methodName + '(' + location + ')';
   }
 
@@ -100,13 +103,14 @@ export class StacktraceDialogComponent {
       }
       const frame = row as Record<string, unknown>;
       const lineNumber = Number(frame.lineNumber);
-      if (typeof frame.className !== 'string' || typeof frame.methodName !== 'string' ||
+      if (typeof frame.className !== 'string' ||
           (typeof frame.lineNumber !== 'number' && typeof frame.lineNumber !== 'string') ||
           !Number.isInteger(lineNumber) ||
           (frame.fileName != null && typeof frame.fileName !== 'string')) {
         throw new TypeError('Invalid StackTraceRow');
       }
-      const result: StackTraceRow = {className: frame.className, methodName: frame.methodName, lineNumber};
+      const methodName = typeof frame.methodName === 'string' ? frame.methodName : null;
+      const result: StackTraceRow = { className: frame.className, methodName, lineNumber };
       if (frame.fileName === null || typeof frame.fileName === 'string') {
         result.fileName = typeof frame.fileName === 'string' ? frame.fileName : null;
       }

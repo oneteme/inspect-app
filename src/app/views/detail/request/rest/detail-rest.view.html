@@ -32,7 +32,7 @@
                 <span class="stat-item session-duration">
                   <mat-icon class="material-symbols-outlined stat-icon">timer</mat-icon>
                   <span class="stat-value stat-duration"
-                        [matTooltip]="((request.end * 1000) | date: 'dd/MM/yyyy HH:mm:ss.SSS')">
+                        [matTooltip]="request.end ? ((request.end * 1000) | date: 'dd/MM/yyyy HH:mm:ss.SSS') : ''">
                     {{ { start: request.start, end: request.end } | duration }}
                   </span>
                 </span>
@@ -105,13 +105,13 @@
 
   <!-- Onglets -->
   <div class="tabs-container">
-    <app-vertical-tabs [tabs]="tabs" [(selectedIndex)]="selectedTabIndex"></app-vertical-tabs>
+    <app-vertical-tabs [tabs]="tabs" [selectedIndex]="selectedTabIndex" (selectedIndexChange)="selectTab($event)"></app-vertical-tabs>
     <div class="tab-content">
       <div *ngIf="tabs[selectedTabIndex]?.type === 'stage'" class="tab-panel">
         <stage-table [requests]="stages"></stage-table>
       </div>
-      <div *ngIf="tabs[selectedTabIndex]?.type === 'timeline'" class="tab-panel">
-        <app-timeline [options]="options" [groups]="dataGroups" [items]="dataItems"></app-timeline>
+      <div *ngIf="timelineOpened" class="tab-panel" [class.hidden]="tabs[selectedTabIndex]?.type !== 'timeline'">
+        <request-timeline requestType="rest" [request]="request" [stages]="stages"></request-timeline>
       </div>
       <div *ngIf="tabs[selectedTabIndex]?.type === 'action'" class="tab-panel">
         <session-timeline
@@ -134,18 +134,18 @@
 <mat-menu #menuHost="matMenu" class="card-menu">
     <div mat-menu-item
          class="inspect-track-target"
-         [ngStyle]="{'pointer-events': request && request.status >= 100 && !request.linked ? 'none' : ''}"
-         [disabled]="request && request.status >= 100 && !request.linked"
+         [ngStyle]="{'pointer-events': request && !(request.linked || request.status == 10 || request.status == 504) ? 'none' : ''}"
+         [disabled]="request && !(request.linked || request.status == 10 || request.status == 504)"
          (click)="navigate($event, 'remote')"
-         data-inspect-track="Service Distant" data-inspect-scope="Menu contextuel">
+         data-inspect-track="Service Distant" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">link</mat-icon>Service Distant
     </div>
     <div mat-menu-item
          class="inspect-track-target"
-         [ngStyle]="{'pointer-events': sessionParent == null ? 'none' : ''}"
-         [disabled]="sessionParent == null"
+         [ngStyle]="{'pointer-events': sessionParent === null ? 'none' : ''}"
+         [disabled]="sessionParent === null"
          (click)="navigate($event,'parent')"
-         data-inspect-track="Contexte de l'Appel" data-inspect-scope="Menu contextuel">
+         data-inspect-track="Contexte de l'Appel" data-inspect-location="Menu contextuel">
         <div style="display: flex;">
             <mat-progress-spinner *ngIf="parentLoading" style="margin-right: 16px" diameter="24" mode="indeterminate"
                                   matTooltip="Chargement de l'appel parent">
@@ -154,11 +154,11 @@
             Contexte de l'Appel
         </div>
     </div>
-    <a mat-menu-item class="inspect-track-target" (click)="navigateOnKpi($event)" data-inspect-track="KPI" data-inspect-scope="Menu contextuel">
+    <a mat-menu-item class="inspect-track-target" (click)="navigateOnKpi($event)" data-inspect-track="KPI" data-inspect-location="Menu contextuel">
         <mat-icon class="material-symbols-outlined">finance_mode</mat-icon>KPI
     </a>
-    <a mat-menu-item class="inspect-track-target" (click)="navigateOnCompare($event)" data-inspect-track="Décryptage du Flux" data-inspect-scope="Menu contextuel">
-        <mat-icon class="material-symbols-outlined">compare_arrows</mat-icon>Décryptage du Flux
+    <a mat-menu-item class="inspect-track-target" (click)="navigateOnCompare($event)" data-inspect-track="Décryptage du flux" data-inspect-location="Menu contextuel">
+        <mat-icon class="material-symbols-outlined">compare_arrows</mat-icon>Décryptage du flux
     </a>
 </mat-menu>
 

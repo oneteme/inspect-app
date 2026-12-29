@@ -3,7 +3,7 @@ import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {Location} from '@angular/common';
 import {ActivatedRoute, Params} from '@angular/router';
 import {finalize, Observable, Subject, takeUntil} from 'rxjs';
-import {extractPeriod} from '../../../../shared/util';
+import {extractPeriod, toArrayParam} from '../../../../shared/util';
 import {RestSessionService} from '../../../../service/jquery/rest-session.service';
 import {app} from '../../../../../environments/environment';
 import {Constants, STATUS} from '../../../constants';
@@ -12,7 +12,7 @@ import {InstanceService} from '../../../../service/jquery/instance.service';
 import {PageTitleService} from '../../../../service/page-title.service';
 import {IPeriod, IStep, IStepFrom, QueryParams} from '../../../../model/conf.model';
 import {RestSessionDto} from '../../../../model/request.model';
-import {TableProvider} from '@oneteme/jquery-table';
+import {getInitialLazyColumns, TableProvider} from '@oneteme/jquery-table';
 import {REST_SESSION_TABLE_CONFIG} from "../../../../shared/_component/table/table.config";
 import {HttpErrorResponse} from "@angular/common/http";
 
@@ -46,28 +46,31 @@ export class SearchRestView implements OnInit, OnDestroy {
   filters: { icon: string; label: string; color: string; value: any }[] = [
     { icon: STATUS['5xx'].icon, label: STATUS['5xx'].label, color:  STATUS['5xx'].color, value: '5xx' },
     { icon: STATUS['4xx'].icon, label: STATUS['4xx'].label, color: STATUS['4xx'].color, value: '4xx' },
+    { icon: STATUS['3xx'].icon, label: STATUS['3xx'].label, color: STATUS['3xx'].color, value: '3xx' },
     { icon: STATUS['2xx'].icon, label: STATUS['2xx'].label, color: STATUS['2xx'].color, value: '2xx' },
     { icon: STATUS['0xx'].icon, label: STATUS['0xx'].label, color: STATUS['0xx'].color, value: '0xx' },
     { icon: 'pending', label: 'En cours', color: '', value: 'pending' }
   ];
   queryParams: Partial<QueryParams> = {};
 
+  /** Colonnes lazy déjà demandées : la requête de base les inclut, pour que `data` les contienne (au départ, celles des préférences enregistrées). */
+  private _lazyColumns: string[] = getInitialLazyColumns(REST_SESSION_TABLE_CONFIG);
+
   tableConfig: TableProvider<RestSessionDto> = {
     ...REST_SESSION_TABLE_CONFIG,
     labels: { ...REST_SESSION_TABLE_CONFIG.labels },
+    initialLazyColumns: this._lazyColumns,
     onRowSelected: (row, event) => this.selectedRequest(event, row),
     lazyLoader: columns => this.loadLazyColumns(columns)
   };
   sessions: RestSessionDto[];
   /** Critères de la requête de base, rejoués avec les colonnes lazy. */
   private _criteria: Record<string, any> = {};
-  /** Colonnes lazy déjà demandées : la requête de base les inclut, pour que `data` les contienne. */
-  private _lazyColumns: string[] = [];
 
   constructor() {
     this._activatedRoute.queryParams.subscribe({
       next: (params: Params) => {
-        if(params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace ||  app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server],null,!params.rangestatus ? []: Array.isArray(params.rangestatus) ? params.rangestatus : [params.rangestatus] )
+        if(params.start && params.end) this.queryParams = new QueryParams(new IPeriod(new Date(params.start), new Date(params.end)), params.namespace ||  app.defaultNamespace, toArrayParam(params.server),null,toArrayParam(params.rangestatus) )
         if(!params.start && !params.end)  {
           let period;
           if(params.step && params.from){
@@ -75,7 +78,7 @@ export class SearchRestView implements OnInit, OnDestroy {
           } else if(params.step){
             period = new IStep(Number(params.step));
           }
-          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, !params.server ? [] : Array.isArray(params.server) ? params.server : [params.server], null, !params.rangestatus ? []: Array.isArray(params.rangestatus) ? params.rangestatus : [params.rangestatus]);
+          this.queryParams = new QueryParams(period || extractPeriod(app.gridViewPeriod, "gridViewPeriod"), params.namespace || app.defaultNamespace, toArrayParam(params.server), null, toArrayParam(params.rangestatus));
         }
         if(params.q){
           this.queryParams.optional = {q: params.q};

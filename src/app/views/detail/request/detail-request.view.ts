@@ -7,9 +7,9 @@ import {DetailComponentResolverService} from "./detail-component-resolver.servic
 })
 export class DetailRequestView implements OnInit {
   constructor(
-    private route: ActivatedRoute,
-    private componentResolver: DetailComponentResolverService,
-    private viewContainerRef: ViewContainerRef
+    private readonly route: ActivatedRoute,
+    private readonly componentResolver: DetailComponentResolverService,
+    private readonly viewContainerRef: ViewContainerRef
   ) {}
 
   ngOnInit(): void {

@@ -2,31 +2,42 @@
   <jquery-table class="dov-table" [config]="tableConfig" [data]="_rows" [isLoading]="isLoading">
 
     <ng-template jqtCellDef="appName" let-row>
-      <div class="dov-app" [matMenuTriggerFor]="podMenu">
+      <div class="dov-app" #appCell (click)="onAppClick(row.appName)" (mouseenter)="openHover(row.appName)" (mouseleave)="scheduleClose(row.appName)">
         <div class="dov-app-head">
           <span class="dov-app-name">{{ row.appName || 'N/A' }}</span>
+          <span *ngIf="podsOf(row.appName).length" class="dov-app-count">{{ activeCount(row.appName) }}/{{ podsOf(row.appName).length }}</span>
         </div>
         <div class="dov-progress" *ngIf="podsOf(row.appName).length">
           <div class="dov-bar">
             <ng-container *ngFor="let s of stats(row.appName); trackBy: trackByStatus">
-              <span *ngIf="s.count" class="dov-seg dov-{{ s.status }}" [style.flex-grow]="s.count"
-                    [matTooltip]="s.label + ' : ' + s.count + ' (' + s.pct + '%)'"></span>
+              <span *ngIf="s.count" class="dov-seg dov-{{ s.status }}" [style.flex-grow]="s.count"></span>
             </ng-container>
           </div>
-          <span class="dov-app-count" matTooltip="Instances actives / total">{{ activeCount(row.appName) }}/{{ podsOf(row.appName).length }}</span>
         </div>
       </div>
-      <mat-menu #podMenu="matMenu" class="dov-pod-menu">
-        <div class="dov-menu-title" (click)="$event.stopPropagation()">{{ podsOf(row.appName).length }} instance(s)</div>
-        <div class="dov-menu-item" *ngFor="let p of podsOf(row.appName)" (click)="$event.stopPropagation()">
-          <span class="dov-dot-hit" matTooltip="Ouvrir la supervision" matTooltipPosition="left"
-                (click)="$event.stopPropagation(); onNavigateSupervision.emit({event: $event, instanceId: p.id})">
-            <i class="dov-dot dov-{{ p.status }}"></i>
-          </span>
-          <span class="dov-menu-id dov-menu-id-link" matTooltip="Ouvrir le détail de l'instance" matTooltipPosition="right"
-                (click)="$event.stopPropagation(); onNavigateDetail.emit({event: $event, instanceId: p.id})">{{ p.id }}</span>
+      <ng-template cdkConnectedOverlay
+                   [cdkConnectedOverlayOrigin]="appCell"
+                   [cdkConnectedOverlayOpen]="(pinnedApp ?? hoveredApp) === row.appName"
+                   (overlayOutsideClick)="onOutsideClick($event, row.appName, appCell)">
+        <div class="dov-pod-popover" (mouseenter)="openHover(row.appName)" (mouseleave)="scheduleClose(row.appName)">
+          <ng-container *ngIf="podsOf(row.appName).length; else noInstance">
+            <div class="dov-menu-title">
+              <span>{{ podsOf(row.appName).length }} instance{{ pluralS(podsOf(row.appName).length) }}</span>
+              <span>(active{{ pluralS(podsOf(row.appName).length) }} / total)</span>
+            </div>
+            <div class="dov-menu-item" *ngFor="let p of podsOf(row.appName)">
+              <i class="dov-dot dov-{{ p.status }}"></i>
+              <span class="dov-menu-id dov-menu-id-link" matTooltip="Ouvrir la supervision de l'instance" matTooltipPosition="right"
+                    data-inspect-location="Tableau des instances"
+                    data-inspect-track="Supervision de l'instance"
+                    (click)="onNavigateInstance.emit({event: $event, appName: row.appName, instanceId: p.id})">{{ p.id }}</span>
+            </div>
+          </ng-container>
+          <ng-template #noInstance>
+            <div class="dov-menu-empty">Aucune instance disponible</div>
+          </ng-template>
         </div>
-      </mat-menu>
+      </ng-template>
     </ng-template>
 
     <ng-template jqtCellDef="duration" let-row>
@@ -47,5 +58,13 @@
     <ng-template jqtCellDef="branch" let-row>
       <app-branch-chip [branch]="row.branch" [hash]="row.hash"/>
     </ng-template>
+      <ng-template jqtCellDef="restart" let-row>
+          <div class="dov-restart-cell">
+              <div class="dov-restart-badge"
+                   (click)="restartClick.emit({ event: $event, minStart: row.minStart, appName: row.appName })">
+                  {{ row.restart }}
+              </div>
+          </div>
+      </ng-template>
   </jquery-table>
 </div>

@@ -1,15 +1,4 @@
-import {
-    Component,
-    ElementRef,
-    EventEmitter,
-    Input,
-    OnChanges,
-    OnDestroy,
-    OnInit,
-    Output,
-    SimpleChanges,
-    ViewChild
-} from "@angular/core";
+import {Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild} from "@angular/core";
 import {DataGroup, DataItem, Timeline, TimelineOptions} from "vis-timeline";
 
 @Component({
@@ -27,6 +16,7 @@ export class TimelineComponent implements OnChanges, OnInit, OnDestroy {
     @Input() items: DataItem[];
     @Output() onTimelineCreated = new EventEmitter<Timeline>();
     @Output() onItemCLicked = new EventEmitter<any>();
+    @Output() onItemSelected = new EventEmitter<string | number>();
 
     ngOnInit() {
         this.resizeObserver = new ResizeObserver(() => this.timeline?.redraw());
@@ -53,6 +43,11 @@ export class TimelineComponent implements OnChanges, OnInit, OnDestroy {
         this.timeline.on('doubleClick', (prop) => {
             this.onItemCLicked.emit(prop)
         })
+        this.timeline.on('click', (prop: { item?: string | number | null }) => {
+            if (prop.item != null) {
+                this.onItemSelected.emit(prop.item);
+            }
+        });
     }
 
     destroy() {

@@ -1,0 +1,53 @@
+<div class="modal">
+    <div class="modal-header">
+        <div class="modal-header-left">
+            <div class="modal-icon">
+                <mat-icon aria-hidden="true">{{ tabs[selectedIndex].icon }}</mat-icon>
+            </div>
+            <div class="modal-info">
+                <div class="modal-title">{{ tabs[selectedIndex].label }}</div>
+                <div class="modal-subtitle">{{ getSubtitle() }}</div>
+            </div>
+        </div>
+        <button aria-label="Fermer" class="modal-close" mat-dialog-close type="button">
+            <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+    </div>
+    <div class="modal-body">
+        <ng-container *ngIf="tabs.length > 1; else singleTable">
+            <div class="tabs-container dialog-tabs">
+                <app-vertical-tabs
+                        (selectedIndexChange)="selectTab($event)"
+                        [selectedIndex]="selectedIndex"
+                        [tabs]="tabs">
+                </app-vertical-tabs>
+                <div class="tab-content">
+                    <div [class.hidden]="tabs[selectedIndex].type !== 'environment'" class="tab-panel">
+                        <parameter-table [data]="environmentRows" class="dialog-table"></parameter-table>
+                    </div>
+                    <ng-container *ngIf="configuration$">
+                        <div [class.hidden]="tabs[selectedIndex].type !== 'configuration'" class="tab-panel">
+                            <ng-container *ngIf="configuration$ | async as state">
+                                <div *ngIf="state.loading; else configurationTable" class="dialog-loading">
+                                    <mat-spinner [diameter]="32"></mat-spinner>
+                                </div>
+                                <ng-template #configurationTable>
+                                    <parameter-table [data]="state.rows" class="dialog-table"></parameter-table>
+                                </ng-template>
+                            </ng-container>
+                        </div>
+                    </ng-container>
+                    <div *ngIf="browserConfigs$" [class.hidden]="tabs[selectedIndex].type !== 'poste'" class="tab-panel">
+                        <app-browser-config-modal
+                                [configs$]="browserConfigs$"
+                                [data]="data.detailsPoste">
+                        </app-browser-config-modal>
+                    </div>
+                </div>
+            </div>
+        </ng-container>
+        <ng-template #singleTable>
+            <parameter-table [data]="environmentRows" class="dialog-table"></parameter-table>
+        </ng-template>
+    </div>
+</div>

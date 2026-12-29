@@ -1,9 +1,4 @@
-<mat-form-field appearance="outline" class="searchwidth md-3 no-subscript">
-  <input matInput #input placeholder="Filtrer..." autocomplete="off">
-  <mat-icon matSuffix>search</mat-icon>
-</mat-form-field>
-
-<div class="timeline-container">
+<div class="timeline-container" [style.height]="containerHeight">
   <div class="skeleton-overlay" *ngIf="loading()">
     <div class="skeleton-groups">
       <div class="skeleton-row" *ngFor="let row of skeletonRows">
@@ -14,11 +9,10 @@
     <div class="skeleton-axis shimmer"></div>
   </div>
 
-  <app-timeline
-      [options]="options"
-      [groups]="groups"
-      [items]="items"
-      (onTimelineCreated)="onTimelineCreate($event)">
-  </app-timeline>
+  <jquery-timeline *ngIf="config"
+      [config]="config"
+      [data]="rows"
+      (itemDoubleClick)="onItemDoubleClick($event)">
+  </jquery-timeline>
 </div>
 

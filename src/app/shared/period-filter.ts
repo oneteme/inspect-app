@@ -71,6 +71,10 @@ export function toDisplayedPeriodEnd(end: Date): Date {
   return new Date(end.getTime() - 1);
 }
 
+export function toPeriodEnd(displayedEnd: Date): Date {
+  return new Date(displayedEnd.getFullYear(), displayedEnd.getMonth(), displayedEnd.getDate(), displayedEnd.getHours(), displayedEnd.getMinutes() + 1);
+}
+
 export function normalizeToMinimumDay(period: Period, reference: Date = new Date()): Period {
   const durationMs = period.end.getTime() - period.start.getTime();
   const ONE_DAY_MS = 24 * 60 * 60 * 1000;

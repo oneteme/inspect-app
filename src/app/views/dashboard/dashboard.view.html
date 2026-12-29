@@ -13,22 +13,20 @@
   <aside class="db-sidebar">
     <div class="dov-stats-wrap">
       <div class="dov-stats-lbl">
-        Instances actives
+        Applications
         <mat-icon class="dov-stats-lbl-info material-symbols-outlined" title="Les instances actives ne dépendent pas de la période sélectionnée">info</mat-icon>
       </div>
       <div class="dov-stats-sidebar">
         <button type="button" class="dov-stat-sb sb-total"
-                [attr.data-inspect-location]="MAPPING_TYPE['deploiment'].title + ' • ' + MAPPING_TYPE['dashboard'].title"
-                data-inspect-scope="Menu latéral"
+                data-inspect-location="Menu latéral"
                 data-inspect-track="Total des instances actives"
                 (click)="onClickInstance('all')"
                 [class.dov-stat-sb-active]="selectedSummary.category == 'instance' && selectedSummary.type === 'all'">
-          <span class="dov-stat-sb-val">{{instanceRows.length}}</span>
+          <span class="dov-stat-sb-val">{{appRows.length}}</span>
           <span class="dov-stat-sb-lbl">Total</span>
         </button>
         <button type="button" class="dov-stat-sb sb-pending"
-                [attr.data-inspect-location]="MAPPING_TYPE['deploiment'].title + ' • ' + MAPPING_TYPE['dashboard'].title"
-                data-inspect-scope="Menu latéral"
+                data-inspect-location="Menu latéral"
                 data-inspect-track="Instances actives en attente"
                 (click)="onClickInstance('pending')"
                 [class.dov-stat-sb-active]="selectedSummary.category == 'instance' && selectedSummary.type === 'pending'">
@@ -36,8 +34,7 @@
           <span class="dov-stat-sb-lbl">En attente</span>
         </button>
         <button type="button" class="dov-stat-sb sb-offline"
-                [attr.data-inspect-location]="MAPPING_TYPE['deploiment'].title + ' • ' + MAPPING_TYPE['dashboard'].title"
-                data-inspect-scope="Menu latéral"
+                data-inspect-location="Menu latéral"
                 data-inspect-track="Instances actives hors ligne"
                 (click)="onClickInstance('offline')"
                 [class.dov-stat-sb-active]="selectedSummary.category == 'instance' && selectedSummary.type === 'offline'">
@@ -68,13 +65,12 @@
             <div class="sbd-row" *ngIf="sub.countTotal > 0"
                  [class.sbd-row-selected]="selectedSummary?.category === s.category && selectedSummary?.type === sub.type"
                  [class.sbd-row-clickable]="true"
-                 [title]="(sub.countTotal | number: '1.0-0') + ' sessions · ' + (sub.countError | number: '1.0-0') + ' erreurs'"
+                 [title]="(sub.countTotal | number: '1.0-0') + (s.categoryLabel) +' · ' + (sub.countError | number: '1.0-0') + ' erreurs'"
                  tabindex="0"
                  (click)="onClickSummary(s.category, sub)"
                  (keydown.enter)="onClickSummary(s.category, sub)">
               <div class="sbd-main"
-                   [attr.data-inspect-location]="s.label + ' • ' + MAPPING_TYPE['dashboard'].title"
-                   data-inspect-scope="Menu latéral"
+                   data-inspect-location="Menu latéral"
                    [attr.data-inspect-track]="'Taux ' + sub.label">
                 <div class="sbd-top">
                   <span class="sbd-label">{{ sub.label }}</span>
@@ -87,8 +83,7 @@
                 </div>
               </div>
               <span class="sbd-rate" [class.c-ok]="sub.countTotal > 0 && (sub.countError * 100) / sub.countTotal === 0" [class.c-err]="(sub.countError * 100) / sub.countTotal > 0"
-                    [attr.data-inspect-location]="s.label + ' • ' + MAPPING_TYPE['dashboard'].title"
-                    data-inspect-scope="Menu latéral"
+                    data-inspect-location="Menu latéral"
                     [attr.data-inspect-track]="'Taux ' + sub.label">{{ (sub.countError * 100) / sub.countTotal === 0 ? '100%' : ((sub.countError * 100) / sub.countTotal | number:'1.2-2') + '%' }}</span>
             </div>
           </ng-template>
@@ -102,6 +97,12 @@
         [isLoading]="isSummaryLoading"
         [selectedSummary]="selectedSummary"
         (onNavigateSearch)="onNavigateSearch($event.event, $event.row)"></dashboard-detail-view>
-    <dashboard-instance-table *ngIf="selectedSummary.category == 'instance'" [rows]="filteredInstanceRows" [pods]="podsByApp" [isLoading]="isInstanceLoading" [namespace]="params.namespace" (onNavigateSupervision)="onNavigateSupervision($event.event, $event.instanceId)" (onNavigateDetail)="onNavigateDetail($event.event, $event.instanceId)"></dashboard-instance-table>
+    <dashboard-instance-table *ngIf="selectedSummary.category == 'instance'"
+                              [rows]="filteredInstanceRows"
+                              [pods]="instancesByApp"
+                              [isLoading]="isInstanceLoading"
+                              [namespace]="params.namespace"
+                              (onNavigateInstance)="onNavigateInstance($event.event, $event.appName, $event.instanceId)"
+                              (restartClick)="navigateOnRestartClick($event.event, $event.minStart, $event.appName)"></dashboard-instance-table>
   </section>
 </div>

@@ -1,4 +1,4 @@
-<div class="es-wrapper" style="height: calc(100vh - 56px - 14px);">
+<div class="es-wrapper" [style.height]="height">
 
   <!-- ── État de chargement ── -->
   <ng-container *ngIf="loading; else emptyTpl">
@@ -17,8 +17,8 @@
       <div class="es-icon-wrap">
         <mat-icon class="material-symbols-outlined es-icon">{{ icon }}</mat-icon>
       </div>
-      <span class="es-title">Aucun détail disponible</span>
-      <span class="es-subtitle">L'élément demandé est introuvable ou n'existe plus.</span>
+      <span class="es-title">{{ title }}</span>
+      <span class="es-subtitle">{{ subtitle }}</span>
     </div>
   </ng-template>
 

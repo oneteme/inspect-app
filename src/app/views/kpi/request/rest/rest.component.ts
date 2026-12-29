@@ -4,11 +4,11 @@ import {ChartComponent, selectBestScale} from "@oneteme/jquery-echarts";
 import {QueryParams} from "../../../../model/conf.model";
 import {RestRequestService} from "../../../../service/jquery/rest-request.service";
 import {finalize, Observable, of} from "rxjs";
-import {buildSeries,ChartConfig,buildFilterSelections,toFilterValues,pivotByStack,lineTypeOptions,AUDIENCE_CHART_CONFIG,REST_FILTERS_CONFIG,REST_GROUPS_CONFIG,REST_LATENCY_CHART_CONFIG,REST_PERFORMANCE_CHART_CONFIG,REST_STATUS_CHART_CONFIG,REST_VOLUMETRY_CHART_CONFIG} from "./../../kpi.config";
+import {buildSeries,ChartConfig,buildFilterSelections,toFilterValues,pivotByStack,lineTypeOptions,formatTrancheRows,volumetryChart,volumetryParts,volumetryYAliases,volumetrySubheaderLabel,VolumetryRowCache,AUDIENCE_CHART_CONFIG,REST_FILTERS_CONFIG,REST_GROUPS_CONFIG,REST_LATENCY_CHART_CONFIG,REST_PERFORMANCE_CHART_CONFIG,REST_STATUS_CHART_CONFIG,REST_VOLUMETRY_CHART_CONFIG} from "./../../kpi.config";
 import {formatChartDates, periodManagement, PeriodGranularities, resolvePeriodSliceDisplay, resolveViewGranularity, volumeSubtitle} from "../../../../shared/util";
 import {ChartProvider, field, buildPeriodOptions, remapSliceKeys} from "@oneteme/jquery-core";
 import {OrganizerChartBinding, OrganizerChartBridgeOptions, OrganizerConfig, OrganizerButtonEvent, OrganizerSliceState, OrganizerState, OrganizerXOption, buildOrganizerChartBinding, handleOrganizerChartEvent} from "@oneteme/jquery-organizer";
-import {STATUS_CHART_PROVIDER_BASE} from "../../kpi.constants";
+import {STATUS_CHART_PROVIDER_BASE, AUDIENCE_CHART_PROVIDER_BASE} from "../../kpi.constants";
 import {withKpiChartTypes, kpiStackBreadcrumbLabel} from "../../kpi-chart-type";
 
 @Component({
@@ -43,6 +43,7 @@ export class RestComponent {
   $statusChartType = 'column';
   $performanceChartType = 'column';
   $volumetryChartType = 'column';
+  volumetrySubheader = volumetrySubheaderLabel;
   $latencyChartType = 'column';
   $audienceChartType = 'line';
 
@@ -64,6 +65,7 @@ export class RestComponent {
   $volumetryOrganizer: {config: OrganizerConfig, state: OrganizerState} = { config: {}, state: {} };
   $volumetrySlice: OrganizerSliceState | null = null;
   $volumetryFilterValues: Record<string, string[]> = {};
+  private readonly $volumetryRows = new VolumetryRowCache();
   $volumetryDisplayUnit = '';
 
   $latencyRepartition: Partial<{data: any[], loading: boolean, chartConfig: ChartConfig, chartProvider: ChartProvider<string, number>}> = { data: [], loading: true };
@@ -92,6 +94,7 @@ export class RestComponent {
   };
 
   readonly STATUS_CHART_PROVIDER_BASE = STATUS_CHART_PROVIDER_BASE;
+  readonly AUDIENCE_CHART_PROVIDER_BASE = AUDIENCE_CHART_PROVIDER_BASE;
   readonly DEFAULT_INSTANCE_TYPE = 'SERVER';
 
   params: QueryParams;
@@ -405,30 +408,28 @@ export class RestComponent {
 
   private _fetchVolumetry(): void {
     const cfg = this.$volumetryRepartition.chartConfig;
-    const ind = cfg.indicators.items.find(i => i.selected);
+    const parts = volumetryParts(cfg);
     const grp = cfg.groups.items.find(g => g.selected);
-    const stk = ind?.extra?.stacks?.items?.find(s => s.selected);
+    const filters = { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.instanceType, groupedBy: this.$volumetryGranularity.axis, selections: buildFilterSelections(cfg, this.$volumetryFilterValues) };
 
     this.$volumetryRepartition.loading = true;
     this.$volumetryRepartition.data = [];
-    this._httpRequestService.getSizeCustom(
-      { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.instanceType, groupedBy: this.$volumetryGranularity.axis, selections: buildFilterSelections(cfg, this.$volumetryFilterValues) }
-    ).pipe(finalize(() => this.$volumetryRepartition.loading = false))
-    .subscribe(data => {
-      const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start) : data;
-      const selectedSeries = cfg.series.items.filter(s => s.selected);
-      const series = buildSeries(selectedSeries, ind, grp, stk, formattedData, cfg.stacked);
-      const pivoted = stk ? pivotByStack(selectedSeries, ind, grp, stk, formattedData) : formattedData;
-      this.$volumetryRepartition.data = pivoted;
-      // Calcule le maxVal sur toutes les séries sélectionnées, pas juste la première
-      const yAliases = selectedSeries.map(s => ind?.jquery.buildAlias(s?.jquery.buildAlias() ?? '') ?? '');
-      this.$volumetryDisplayUnit = this._resolveDisplayUnit(ind?.unit, formattedData, yAliases);
+    this.$volumetryRows.load(parts, JSON.stringify({filters, group: grp?.key}), ({indicator, series, stack}) => this._httpRequestService.getSizeCustom({ series, indicator, group: grp, stack }, filters))
+    .pipe(finalize(() => this.$volumetryRepartition.loading = false))
+    .subscribe(results => {
+      const rowSets = results.map(data => grp?.key === 'date' ? formatChartDates(data, this.$volumetryGranularity.axis, this.datePipe, this.params.period.start)
+        : grp?.key === 'size_tranche' ? formatTrancheRows(data, grp.jquery.buildAlias()) : data);
+      const chart = volumetryChart(parts, rowSets, grp, cfg.stacked);
+      const unit = parts[0]?.indicator.unit;
+      this.$volumetryRepartition.data = chart.data;
+      // Calcule le maxVal sur toutes les séries sélectionnées, de tous les indicateurs
+      const yAliases = volumetryYAliases(parts);
+      this.$volumetryDisplayUnit = this._resolveDisplayUnit(unit, rowSets.flat(), yAliases);
       this.$volumetryRepartition.chartProvider = {
         ...this.STATUS_CHART_PROVIDER_BASE,
-        series,
-        yUnit: ind?.unit,
-        optionsByType: lineTypeOptions(series)
+        series: chart.series,
+        yUnit: unit,
+        optionsByType: lineTypeOptions(chart.series)
       } as ChartProvider<string, number>;
     });
   }
@@ -485,7 +486,7 @@ export class RestComponent {
       const pivoted = stk ? pivotByStack(cfg.series.items, ind, grp, stk, formattedData) : formattedData;
       this.$audienceRepartition.data = pivoted;
       this.$audienceRepartition.chartProvider = {
-        ...this.STATUS_CHART_PROVIDER_BASE,
+        ...this.AUDIENCE_CHART_PROVIDER_BASE,
         series,
         optionsByType: lineTypeOptions(series)
       } as ChartProvider<string, number>;

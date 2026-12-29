@@ -7,6 +7,8 @@
     <div class="server-header">
       <div class="server-title-row">
         <div (click)="navigate($event)"
+             (keydown.enter)="navigate($event)"
+             tabindex="0" role="button"
              [matTooltip]="_status ? _status.tooltip : ''"
              class="server-icon-wrap">
           <mat-icon class="material-symbols-outlined server-icon">
@@ -20,7 +22,9 @@
               <span class="date-day">{{ (_instance.instant * 1000) | date: 'dd/MM/yyyy' }}&nbsp;</span>
               <span class="date-time">{{ (_instance.instant * 1000) | date: 'HH:mm:ss' }}</span>
             </div>
-            <span (click)="navigateOnServerClick($event)" class="server-name">
+            <span (click)="navigate($event)"
+                  (keydown.enter)="navigate($event)"
+                  tabindex="0" role="button" class="server-name">
               {{ _instance.name }}
             </span>
           </div>
@@ -58,19 +62,11 @@
         </div>
       </div>
       <div class="footer-section">
-        <div [class.disabled]="!_instance?.branch"
-             [matTooltip]="_instance?.branch + ' - ' + _instance?.hash"
-             class="meta-icon-btn">
-          <mat-icon class="material-symbols-outlined">code_blocks</mat-icon>
-        </div>
-        <div (click)="!isInstanceServer(_instance.type) && openBrowserInfo()"
-             [class.clickable]="!isInstanceServer(_instance?.type)"
-             [class.disabled]="isInstanceServer(_instance?.type) && !_instance?.os"
-             [matTooltip]="isInstanceServer(_instance.type) ?  (_instance?.os + ' - ' + _instance?.re) : 'Détails Poste'"
-             class="browser-icon-btn">
-          <mat-icon class="material-symbols-outlined">{{ _instance.type === 'CLIENT' ? 'devices' : 'data_table' }}
-          </mat-icon>
-        </div>
+        <button (click)="openModal(_instance.type)"
+                [matTooltip]="'Configuration'"
+                class="browser-icon-btn">
+            <mat-icon class="material-symbols-outlined">settings_applications</mat-icon>
+        </button>
       </div>
     </div>
 

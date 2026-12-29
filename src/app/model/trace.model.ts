@@ -159,7 +159,7 @@ export interface ExceptionInfo {
 
 export interface StackTraceRow {
   className: string;
-  methodName: string;
+  methodName?: string | null;
   lineNumber: number;
   fileName?: string | null;
 }
@@ -197,6 +197,7 @@ export interface MachineResource {
   minMeta: number;
   maxMeta: number;
   diskTotalSpace: number;
+  availableProcessors?: number;
 }
 
 export interface SchedulingProperties {
@@ -217,6 +218,9 @@ export interface LogEntry {
   instanceEnv: string;
   startMs: number;
   hasStack: boolean;
+  errType?: string;
+  version?: string;
+  branch?: string;
 }
 
 export interface StagePayload {
@@ -234,4 +238,10 @@ export interface BrowserConfigDto {
   userLanguage: string;
   userTheme: string;
   instanceId: string;
+}
+
+export interface TimelineItem {
+  kind: 'event' | 'exception';
+  event?: SessionEvent;
+  exception?: ExceptionInfo;
 }

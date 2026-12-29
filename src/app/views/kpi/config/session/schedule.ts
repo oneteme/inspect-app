@@ -57,7 +57,7 @@ export const SCHEDULE_SESSION_PERFORMANCE_CHART_CONFIG = (groupedBy: string, fil
       }
     }]
   },
-  indicators: SESSION_PERFORMANCE_INDICATORS(),
+  indicators: SESSION_PERFORMANCE_INDICATORS({multi: true}),
   groups: SCHEDULE_SESSION_GROUPS_CONFIG(groupedBy),
   filters: SCHEDULE_SESSION_FILTERS_CONFIG(filterGroupedBy)
 });

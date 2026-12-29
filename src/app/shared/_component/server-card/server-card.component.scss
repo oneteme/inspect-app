@@ -224,16 +224,12 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  cursor: help;
   border-radius: 8px;
   transition: background 0.15s ease, color 0.15s ease;
   color: #475569;
   background: #f1f5f9;
   border: none;
-
-  &.clickable {
-    cursor: pointer;
-  }
+  cursor: pointer;
 
   mat-icon {
     font-size: 17px;

@@ -6,7 +6,7 @@ import { FilterPreset, FilterMap } from "src/app/views/constants";
 @Injectable({ providedIn: 'root' })
 export class FilterService implements OnDestroy {
 
-    private _router = inject(Router)
+    private readonly _router = inject(Router)
 
     routeSubscription: Subscription
 

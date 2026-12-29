@@ -1,7 +1,7 @@
 import {Component, EventEmitter, Input, Output} from "@angular/core";
 import {FtpRequestDto} from "../../../../../model/request.model";
 import {TableProvider} from '@oneteme/jquery-table';
-import {FTP_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/table.config";
+import {FTP_REQUEST_TABLE_CONFIG, withInitialLazyColumns} from "../../../../../shared/_component/table/table.config";
 
 @Component({
   selector: 'ftp-table',
@@ -10,7 +10,7 @@ import {FTP_REQUEST_TABLE_CONFIG} from "../../../../../shared/_component/table/t
 })
 export class DetailFtpTableComponent {
   tableConfig: TableProvider<FtpRequestDto> = {
-    ...FTP_REQUEST_TABLE_CONFIG,
+    ...withInitialLazyColumns(FTP_REQUEST_TABLE_CONFIG),
     onRowSelected: (row: FtpRequestDto, event: MouseEvent) => this.selectedRequest(event, row.id)
   };
 

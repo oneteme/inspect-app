@@ -94,6 +94,12 @@ export const STATUS_FILTER_ITEMS = (): ChartItem[] => [{
   }
 }];
 
+// Pile « Statut » des indicateurs de performance : aucune pile active par défaut pour garder la vue actuelle.
+export const PERFORMANCE_STATUS_STACKS = (): ChartSection => {
+  const stacks = STATUS_STACKS();
+  return { ...stacks, items: stacks.items.map(item => ({ ...item, selected: false })) };
+};
+
 const USER_AGENT_SUBMENU: SubmenuConfig = { id: 'userAgent', label: 'User-Agent', icon: 'devices' };
 
 // Entrées « Valeur » et « Produit » (agent connu ou « Autre ») du menu User-Agent.

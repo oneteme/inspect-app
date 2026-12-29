@@ -10,7 +10,6 @@ import {DatabaseRequestService} from "../../../../service/jquery/database-reques
 import {FtpRequestService} from "../../../../service/jquery/ftp-request.service";
 import {SmtpRequestService} from "../../../../service/jquery/smtp-request.service";
 import {LdapRequestService} from "../../../../service/jquery/ldap-request.service";
-import {LocalRequestService} from "../../../../service/jquery/local-request.service";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 
 export type SessionRequestType = 'rest' | 'database' | 'ftp' | 'smtp' | 'ldap' | 'local';
@@ -27,7 +26,6 @@ export class DetailSessionComponent implements OnChanges {
   private readonly _ftpRequestService = inject(FtpRequestService);
   private readonly _smtpRequestService = inject(SmtpRequestService);
   private readonly _ldapRequestService = inject(LdapRequestService);
-  private readonly _localRequestService = inject(LocalRequestService);
 
   constructor() {
     inject(MatIconRegistry).addSvgIcon('local-code', inject(DomSanitizer).bypassSecurityTrustResourceUrl('./assets/local-code.svg'));
@@ -56,11 +54,6 @@ export class DetailSessionComponent implements OnChanges {
     this.lazyColumnsRequested.emit({ type: 'ldap', columns });
     return this._ldapRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
   };
-  readonly localLazyLoader = (columns: string[]) => {
-    this.lazyColumnsRequested.emit({ type: 'local', columns });
-    return this._localRequestService.getRequestList({'join': 'instance', 'parent.eq': this.session.id}, columns);
-  };
-
   @Input() session: MainSessionView | RestSessionView;
   @Input() completedSession: MainSessionView | RestSessionView;
   @Input() instance: InstanceEnvironment;
@@ -85,13 +78,14 @@ export class DetailSessionComponent implements OnChanges {
   initTabs() {
     this.tabs = [
       {
-        label: 'HTTP',
-        icon: Constants.REQUEST_MAPPING_TYPE['rest'].icon,
-        count: this.session.restRequests?.length || 0,
-        visible: (this.session.requestsMask & 4) > 0,
-        type: 'rest',
-        hasError: this.hasRestErrors(),
-        errorCount: this.getRestErrorCount()
+        label: 'LOCAL',
+        icon: '',
+        svgIcon: 'local-code',
+        count: this.session.localRequests?.length || 0,
+        visible: (this.session.requestsMask & 1) > 0,
+        type: 'local',
+        hasError: this.hasLocalErrors(),
+        errorCount: this.getLocalErrorCount()
       },
       {
         label: 'JDBC',
@@ -101,6 +95,15 @@ export class DetailSessionComponent implements OnChanges {
         type: 'database',
         hasError: this.hasDatabaseErrors(),
         errorCount: this.getDatabaseErrorCount()
+      },
+      {
+        label: 'HTTP',
+        icon: Constants.REQUEST_MAPPING_TYPE['rest'].icon,
+        count: this.session.restRequests?.length || 0,
+        visible: (this.session.requestsMask & 4) > 0,
+        type: 'rest',
+        hasError: this.hasRestErrors(),
+        errorCount: this.getRestErrorCount()
       },
       {
         label: 'FTP',
@@ -130,14 +133,13 @@ export class DetailSessionComponent implements OnChanges {
         errorCount: this.getLdapErrorCount()
       },
       {
-        label: 'LOCAL',
-        icon: '',
-        svgIcon: 'local-code',
-        count: this.session.localRequests?.length || 0,
-        visible: (this.session.requestsMask & 1) > 0,
-        type: 'local',
-        hasError: this.hasLocalErrors(),
-        errorCount: this.getLocalErrorCount()
+        label: 'Événements',
+        icon: Constants.MAPPING_TYPE['event'].icon,
+        count: (this.sessionEvents?.length ?? 0) + (this.sessionExceptions?.length ?? 0),
+        visible: this.sessionEvents?.length > 0 || this.sessionExceptions?.length > 0,
+        type: 'action',
+        hasError: this.sessionExceptions?.length > 0,
+        errorCount: this.sessionExceptions?.length || 0
       },
       {
         label: 'Stages',
@@ -147,15 +149,6 @@ export class DetailSessionComponent implements OnChanges {
         type: 'stage',
         hasError: false,
         errorCount: 0
-      },
-      {
-        label: 'Événements',
-        icon: Constants.MAPPING_TYPE['event'].icon,
-        count: this.sessionEvents?.length + this.sessionExceptions?.length,
-        visible: this.sessionEvents?.length > 0 || this.sessionExceptions?.length > 0,
-        type: 'action',
-        hasError: this.sessionExceptions?.length > 0,
-        errorCount: this.sessionExceptions?.length || 0
       },
       {
         label: 'Chronologie',

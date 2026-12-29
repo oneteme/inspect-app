@@ -1,0 +1,41 @@
+<jquery-table class="flex-table" [config]="tableConfig" [data]="_requests" [isLoading]="isLoading">
+  <ng-template jqtCellDef="duration" let-row>
+    <div *ngIf="!row.end" style="display: flex; align-items: center; gap: 6px;">
+      <mat-spinner [diameter]="14"></mat-spinner>
+      En cours...
+    </div>
+    <div *ngIf="row.end" [title]="row.end | date:'dd/MM/yyyy, HH:mm:ss.SSS':'fr'">
+      {{ {start: row.start / 1000, end: row.end / 1000} | duration }}
+    </div>
+  </ng-template>
+
+  <ng-template jqtCellDef="version" let-row>
+    <app-version-badge
+        [backgroundColor]="versionColor[row.version]"
+        [configLoader]="configLoader(row)"
+        [collector]="row.collector"
+        [name]="row.appName"
+        [version]="row.version" />
+  </ng-template>
+
+  <ng-template jqtCellDef="start" let-row>
+    {{ row.start | date:'dd/MM/yyyy' }}
+    <br>
+    {{ row.start | date:'HH:mm:ss.SSS' }}
+  </ng-template>
+
+  <ng-template jqtCellDef="additionalProperties" let-row>
+    <button *ngIf="row.additionalProperties" mat-icon-button color="primary" type="button"
+            matTooltip="Configuration" aria-label="Configuration"
+            data-inspect-location="Tableau des instances"
+            data-inspect-track="Configuration"
+            (click)="openAdditionalProperties($event, row)">
+      <mat-icon class="material-symbols-outlined">settings_applications</mat-icon>
+    </button>
+  </ng-template>
+
+  <ng-template jqtCellDef="branch" let-row>
+    <app-branch-chip *ngIf="row.branch; else noBranch" [branch]="row.branch" [hash]="row.hash"/>
+    <ng-template #noBranch><span class="no-branch" matTooltip="Aucune branche renseignée">—</span></ng-template>
+  </ng-template>
+</jquery-table>
