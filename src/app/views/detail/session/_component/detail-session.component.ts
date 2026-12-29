@@ -60,7 +60,6 @@ export class DetailSessionComponent implements OnChanges {
   @Input() isLoading: boolean;
   tabs: TabData[] = [];
   selectedTabIndex: number = 0;
-  /** La chronologie n'est construite qu'à la première ouverture de son onglet, puis conservée. */
   timelineOpened = false;
 
   selectTab(index: number) {
