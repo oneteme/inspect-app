@@ -273,7 +273,7 @@ export class SessionTimelineComponent implements OnDestroy {
             case 'ERROR':
                 return '';
             default:
-                return 'Autre événement';
+                return 'Orientation';
         }
     }
 
