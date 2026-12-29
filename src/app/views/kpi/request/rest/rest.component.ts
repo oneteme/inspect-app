@@ -95,8 +95,6 @@ export class RestComponent {
 
   readonly STATUS_CHART_PROVIDER_BASE = STATUS_CHART_PROVIDER_BASE;
   readonly AUDIENCE_CHART_PROVIDER_BASE = AUDIENCE_CHART_PROVIDER_BASE;
-  readonly DEFAULT_INSTANCE_TYPE = 'SERVER';
-
   params: QueryParams;
   groupedBy: string = '';
 
