@@ -272,6 +272,8 @@ export class SessionTimelineComponent implements OnDestroy {
             case 'error':
             case 'ERROR':
                 return '';
+            case 'Orientation':
+                return 'Orientation';
             default:
                 return 'Autre événement';
         }
@@ -287,6 +289,7 @@ export class SessionTimelineComponent implements OnDestroy {
             case 'Tab-blur':
                 return 'page';
             case 'resize':
+            case 'Orientation':
             case 'click':
             case 'dblclick':
             case 'change':
