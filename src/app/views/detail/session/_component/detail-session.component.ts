@@ -60,6 +60,12 @@ export class DetailSessionComponent implements OnChanges {
   @Input() isLoading: boolean;
   tabs: TabData[] = [];
   selectedTabIndex: number = 0;
+  timelineOpened = false;
+
+  selectTab(index: number) {
+    this.selectedTabIndex = index;
+    this.timelineOpened ||= this.tabs[index]?.type === 'timeline';
+  }
 
   get sessionEvents(): SessionEvent[] {
     return this.session.sessionEvents;
@@ -164,7 +170,7 @@ export class DetailSessionComponent implements OnChanges {
     // Sélectionner le premier onglet visible
     const firstVisibleIndex = this.tabs.findIndex(tab => tab.visible);
     if (firstVisibleIndex !== -1) {
-      this.selectedTabIndex = firstVisibleIndex;
+      this.selectTab(firstVisibleIndex);
     }
   }
 

@@ -48,6 +48,7 @@ export class DetailTimelineComponent implements OnChanges {
 
     @Input() instance: InstanceEnvironment;
     @Input() request: MainSessionView | RestSessionView;
+    @Input() isLoading: boolean;
 
     dataArray: any[] = [];
     timelineConfig: TimelineProvider;
@@ -134,7 +135,9 @@ export class DetailTimelineComponent implements OnChanges {
                 // La clé « type » remplace le filtre de la légende, à cette position.
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
                 defaultGroupBy: 'thread',
-                allowUngroup: false
+                allowUngroup: false,
+                showStack: true,
+                defaultStacked: false
             },
             search: {
                 enabled: true,
@@ -145,6 +148,8 @@ export class DetailTimelineComponent implements OnChanges {
             options: {
                 selectable: false,
                 tooltip: {followMouse: true},
+                verticalScroll: true,
+                zoomKey: 'ctrlKey',
                 margin: {item: {horizontal: -1}},
                 start: start - padding,
                 end: end + padding
@@ -156,8 +161,7 @@ export class DetailTimelineComponent implements OnChanges {
     private buildAttributes(): OrganizerAttribute[] {
         const attributes: OrganizerAttribute[] = [
             {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r), group: (r: any) => this.getServerGroup(r)},
-            // Lanes de threads de la plus ancienne à la plus récente, comme les étapes de la requête.
-            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r), sortGroups: (a, b) => a.latestStart - b.latestStart},
+            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r), sortGroups: (a, b) => a.row.start - b.row.start},
             {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r), group: (r: any) => this.getTypeGroup(r), groupLabel: (v: unknown) => String(v).toUpperCase()}
         ];
         return attributes.filter(a => a.key === 'thread' || this.dataArray.some(r => a.value(r)));

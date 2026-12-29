@@ -1,6 +1,6 @@
 <div class="tabs-container">
   <!-- Navigation verticale des onglets -->
-  <app-vertical-tabs [tabs]="tabs" [(selectedIndex)]="selectedTabIndex"></app-vertical-tabs>
+  <app-vertical-tabs [tabs]="tabs" [selectedIndex]="selectedTabIndex" (selectedIndexChange)="selectTab($event)"></app-vertical-tabs>
 
   <!-- Contenu des onglets -->
   <div class="tab-content">
@@ -69,8 +69,10 @@
     </div>
     <!-- Timeline -->
     <div [class.hidden]="tabs[selectedTabIndex]?.type !== 'timeline'" class="tab-panel">
-      <detail-timeline [request]="completedSession"
-                       [instance]="instance">
+      <detail-timeline *ngIf="timelineOpened"
+                       [request]="completedSession"
+                       [instance]="instance"
+                       [isLoading]="isLoading">
       </detail-timeline>
     </div>
   </div>

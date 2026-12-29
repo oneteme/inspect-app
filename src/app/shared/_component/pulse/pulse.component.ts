@@ -43,14 +43,6 @@ export class PulseComponent implements OnDestroy {
 
   loading = signal(true);
 
-  readonly skeletonRows = [
-    { id: 1, width: 62 },
-    { id: 2, width: 48 },
-    { id: 3, width: 75 },
-    { id: 4, width: 55 },
-    { id: 5, width: 68 },
-  ];
-
   params: Partial<{instance: string, instanceStart: Date, start: Date, end: Date}> = {}
 
   @Input() set data(value: {instance: string, instanceStart: Date, start: Date, end: Date}) {
