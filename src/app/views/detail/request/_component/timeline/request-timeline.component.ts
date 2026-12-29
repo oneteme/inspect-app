@@ -129,12 +129,16 @@ export class RequestTimelineComponent implements OnChanges {
                 groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel, sortGroups: a.sortGroups})),
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
                 defaultGroupBy: STAGE_ATTRIBUTE.key,
-                allowUngroup: false
+                allowUngroup: false,
+                showStack: true,
+                defaultStacked: false
             },
             inProgress: {enabled: true},
             options: {
                 selectable: false,
                 tooltip: {followMouse: true},
+                verticalScroll: true,
+                zoomKey: 'ctrlKey',
                 start: start - padding,
                 end: end + padding
             }

@@ -134,7 +134,9 @@ export class DetailTimelineComponent implements OnChanges {
                 // La clé « type » remplace le filtre de la légende, à cette position.
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
                 defaultGroupBy: 'thread',
-                allowUngroup: false
+                allowUngroup: false,
+                showStack: true,
+                defaultStacked: false
             },
             search: {
                 enabled: true,
@@ -145,6 +147,8 @@ export class DetailTimelineComponent implements OnChanges {
             options: {
                 selectable: false,
                 tooltip: {followMouse: true},
+                verticalScroll: true,
+                zoomKey: 'ctrlKey',
                 margin: {item: {horizontal: -1}},
                 start: start - padding,
                 end: end + padding
