@@ -1,6 +1,7 @@
-<jquery-timeline *ngIf="dataArray.length; else emptyTpl"
+<jquery-timeline *ngIf="isLoading || dataArray.length; else emptyTpl"
                  [config]="timelineConfig"
                  [data]="dataArray"
+                 [loading]="isLoading"
                  (itemDoubleClick)="onItemDoubleClick($event)">
 </jquery-timeline>
 

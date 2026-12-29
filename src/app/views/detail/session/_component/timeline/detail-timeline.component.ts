@@ -48,6 +48,7 @@ export class DetailTimelineComponent implements OnChanges {
 
     @Input() instance: InstanceEnvironment;
     @Input() request: MainSessionView | RestSessionView;
+    @Input() isLoading: boolean;
 
     dataArray: any[] = [];
     timelineConfig: TimelineProvider;
