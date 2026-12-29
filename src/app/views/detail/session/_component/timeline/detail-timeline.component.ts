@@ -161,8 +161,9 @@ export class DetailTimelineComponent implements OnChanges {
     private buildAttributes(): OrganizerAttribute[] {
         const attributes: OrganizerAttribute[] = [
             {key: 'serverName', label: 'Serveur / Nom', icon: 'dns', value: (r: any) => this.getServerOrName(r), group: (r: any) => this.getServerGroup(r)},
-            // Lanes de threads de la plus ancienne à la plus récente, comme les étapes de la requête.
-            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r), sortGroups: (a, b) => a.latestStart - b.latestStart},
+            // Lanes de threads de la plus ancienne à la plus récente (premier appel) : `row` est la première ligne
+            // rencontrée pour la lane, donc la plus ancienne puisque `dataArray` est trié par début.
+            {key: 'thread', label: 'Thread', icon: 'call_split', value: (r: any) => this.getThread(r), group: (r: any) => this.getThreadGroup(r), sortGroups: (a, b) => a.row.start - b.row.start},
             {key: 'type', label: 'Type', icon: 'category', value: (r: any) => this.getTypeField(r), group: (r: any) => this.getTypeGroup(r), groupLabel: (v: unknown) => String(v).toUpperCase()}
         ];
         return attributes.filter(a => a.key === 'thread' || this.dataArray.some(r => a.value(r)));
