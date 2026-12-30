@@ -69,7 +69,6 @@
   padding: 2px var(--tab-rail-gutter) 0;
 }
 
-// Replié, seule la largeur du rail change : les paddings restent identiques pour que les icônes ne bougent pas.
 .vertical-tabs-shell.collapsed {
   flex-basis: var(--tab-rail-collapsed-width);
   width: var(--tab-rail-collapsed-width);
