@@ -97,11 +97,6 @@ export class RestComponent {
   readonly AUDIENCE_CHART_PROVIDER_BASE = AUDIENCE_CHART_PROVIDER_BASE;
   params: QueryParams;
   groupedBy: string = '';
-  readonly DEFAULT_INSTANCE_TYPE = 'SERVER,CLIENT';
-
-  private get instanceType(): string {
-    return this.params.optional?.instanceType || this.DEFAULT_INSTANCE_TYPE;
-  }
 
   // Granularité par graphique : axe (X ou Grouper par) et filtre Date, chacun avec son sous-menu
   $statusGranularity: PeriodGranularities = {axis: '', filter: ''};
@@ -336,7 +331,7 @@ export class RestComponent {
 
     return this._httpRequestService.getFilters(
       filter,
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.instanceType, groupedBy: granularity }
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.params.optional?.instanceType, groupedBy: granularity }
     ) as Observable<any[]>;
   }
 
@@ -360,7 +355,7 @@ export class RestComponent {
     this.$statusRepartition.data = [];
     this._httpRequestService.getCustom(
       { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.instanceType, groupedBy: this.$statusGranularity.axis, selections: buildFilterSelections(cfg, this.$statusFilterValues) }
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.params.optional?.instanceType, groupedBy: this.$statusGranularity.axis, selections: buildFilterSelections(cfg, this.$statusFilterValues) }
     ).pipe(finalize(() => this.$statusRepartition.loading = false))
     .subscribe(data => {
       const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$statusGranularity.axis, this.datePipe, this.params.period.start) : data;
@@ -387,7 +382,7 @@ export class RestComponent {
     this.$performanceRepartition.data = [];
     this._httpRequestService.getCustom(
       { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.instanceType, groupedBy: this.$performanceGranularity.axis, selections: buildFilterSelections(cfg, this.$performanceFilterValues) }
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.params.optional?.instanceType, groupedBy: this.$performanceGranularity.axis, selections: buildFilterSelections(cfg, this.$performanceFilterValues) }
     ).pipe(finalize(() => this.$performanceRepartition.loading = false))
     .subscribe(data => {
       const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$performanceGranularity.axis, this.datePipe, this.params.period.start) : data;
@@ -409,7 +404,7 @@ export class RestComponent {
     const cfg = this.$volumetryRepartition.chartConfig;
     const parts = volumetryParts(cfg);
     const grp = cfg.groups.items.find(g => g.selected);
-    const filters = { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.instanceType, groupedBy: this.$volumetryGranularity.axis, selections: buildFilterSelections(cfg, this.$volumetryFilterValues) };
+    const filters = { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.params.optional?.instanceType, groupedBy: this.$volumetryGranularity.axis, selections: buildFilterSelections(cfg, this.$volumetryFilterValues) };
 
     this.$volumetryRepartition.loading = true;
     this.$volumetryRepartition.data = [];
@@ -442,7 +437,7 @@ export class RestComponent {
     this.$latencyRepartition.data = [];
     this._httpRequestService.getLatency(
       { serie: cfg.series.items[0], indicator: ind, group: grp, stack: stk },
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.instanceType, groupedBy: this.$latencyGranularity.axis, selections: buildFilterSelections(cfg, this.$latencyFilterValues) }
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.params.optional?.instanceType, groupedBy: this.$latencyGranularity.axis, selections: buildFilterSelections(cfg, this.$latencyFilterValues) }
     ).pipe(finalize(() => this.$latencyRepartition.loading = false))
     .subscribe(data => {
       const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$latencyGranularity.axis, this.datePipe, this.params.period.start) : data;
@@ -477,7 +472,7 @@ export class RestComponent {
     this.$audienceRepartition.data = [];
     this._httpRequestService.getCustom(
       { series: cfg.series.items, indicator: ind, group: grp, stack: stk },
-      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.instanceType, groupedBy: this.$audienceGranularity.axis, selections: buildFilterSelections(cfg, this.$audienceFilterValues) }
+      { namespace: this.params.namespace, start: this.params.period.start, end: this.params.period.end, hosts: this.params.hosts, instanceType: this.params.optional?.instanceType, groupedBy: this.$audienceGranularity.axis, selections: buildFilterSelections(cfg, this.$audienceFilterValues) }
     ).pipe(finalize(() => this.$audienceRepartition.loading = false))
     .subscribe(data => {
       const formattedData = grp?.key === 'date' ? formatChartDates(data, this.$audienceGranularity.axis, this.datePipe, this.params.period.start) : data;
@@ -514,7 +509,6 @@ export class RestComponent {
       'select': `count:count,media.coalesce("No Content"):media`,
       'join': 'instance',
       'instance.namespace': this.params.namespace,
-      'instance.type': this.instanceType,
       'start.ge': this.params.period.start.toISOString(),
       'start.lt': this.params.period.end.toISOString(),
       'order': 'count.desc'
@@ -694,7 +688,7 @@ export class RestComponent {
       'order': 'count.asc'
     };
     if (this.params.hosts?.length) {
-      args['host.in'] = this.params.hosts.map(o => `"${o}"`).join(',');
+      args['host'] = this.params.hosts;
     }
     if(instanceType) {
       args['instance.type'] = instanceType;
