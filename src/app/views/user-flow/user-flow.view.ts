@@ -20,7 +20,10 @@ import {
     NavigationTab, NavigationView, parseQueryParams, plural, PresenceSegment, QueryParam, rankPages, RankedPage
 } from "../../shared/navigation-history";
 import {formatDuration} from "../../shared/pipe/duration.pipe";
-import {AdditionalPropertiesDialogComponent} from "../instances/component/additional-properties-dialog/additional-properties-dialog.component";
+import {
+    ADDITIONAL_PROPERTIES_DIALOG_CONFIG,
+    AdditionalPropertiesDialogComponent
+} from "../instances/component/additional-properties-dialog/additional-properties-dialog.component";
 import {InstanceService} from "../../service/jquery/instance.service";
 
 type SearchFilter = 'hideBackground' | 'onlyParams';
@@ -410,9 +413,7 @@ export class UserFlowView implements OnDestroy {
             takeUntil(this.$destroy)
         ).subscribe(instance => {
             this._dialog.open(AdditionalPropertiesDialogComponent, {
-                maxWidth: '800px',
-                maxHeight: '900px',
-                ariaLabel: 'Environnement',
+                ...ADDITIONAL_PROPERTIES_DIALOG_CONFIG,
                 data: {
                     instanceType: instance.type,
                     subtitleAppName: instance.name,

@@ -1,5 +1,5 @@
 import {Component, inject, Inject} from "@angular/core";
-import {MAT_DIALOG_DATA} from "@angular/material/dialog";
+import {MAT_DIALOG_DATA, MatDialogConfig} from "@angular/material/dialog";
 import {catchError, map, Observable, of, shareReplay, startWith} from "rxjs";
 import {TabData} from "../../../../shared/_component/vertical-tabs/vertical-tabs.component";
 import {JQueryService} from "../../../../service/jquery/jquery.service";
@@ -23,19 +23,23 @@ function toRows(values: Record<string, unknown> | null | undefined): ParameterRo
   }));
 }
 
+export const ADDITIONAL_PROPERTIES_DIALOG_CONFIG: MatDialogConfig = {
+  width: '800px',
+  height: '650px',
+  maxWidth: '90vw',
+  maxHeight: '90vh',
+  ariaLabel: 'Environnement'
+};
+
 @Component({
   templateUrl: './additional-properties-dialog.component.html',
   styles: [`
-      .dialog-table { display: flex; flex-direction: column; height: 60vh; min-width: min(640px, 80vw); }
-      .dialog-table ::ng-deep jquery-table { --jqt-header-height: 40px; --jqt-footer-height: 40px; }
-      /* Largeur fixe (maxWidth du dialog 800px - padding .modal-body) : la taille ne varie pas selon l'onglet affiché. */
-      .dialog-tabs { height: 60vh; box-sizing: border-box; width: min(768px, 80vw); }
-      .dialog-tabs .dialog-table { height: 100%; min-width: 0; }
-      .dialog-tabs .tab-content { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
-      /* Les panneaux restent superposés et mesurés : on les masque sans display:none ni animation d'entrée pour éviter tout flash. */
-      .dialog-tabs .tab-panel { grid-area: 1 / 1; min-height: 0; overflow: hidden; animation: none; }
-      .dialog-tabs .tab-panel.hidden { display: block; visibility: hidden; pointer-events: none; }
-      .dialog-loading { display: flex; justify-content: center; align-items: center; height: 100%; }
+      :host { display: block; height: 100%; }
+      .modal-body { padding: 0; }
+      /* 12px partout ; à gauche, la marge du rail des onglets les fournit déjà. */
+      app-vertical-tabs { --tab-rail-gutter: 12px; }
+      .tabs-container { flex: 1; min-height: 0; padding: 12px 12px 12px 0; }
+      .tab-content { padding-left: 12px; }
   `]
 })
 export class AdditionalPropertiesDialogComponent {

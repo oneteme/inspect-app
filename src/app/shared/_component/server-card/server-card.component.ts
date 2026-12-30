@@ -9,6 +9,7 @@ import {DatePipe} from "@angular/common";
 import {resolveInstanceStatus} from "../status-indicator/status-indicator.component";
 import {MatDialog} from "@angular/material/dialog";
 import {
+  ADDITIONAL_PROPERTIES_DIALOG_CONFIG,
   AdditionalPropertiesDialogComponent
 } from "../../../views/instances/component/additional-properties-dialog/additional-properties-dialog.component";
 import {InstanceService} from "../../../service/jquery/instance.service";
@@ -67,9 +68,7 @@ export class ServerCardComponent {
 
   openModal(type: string): void {
     this._dialog.open(AdditionalPropertiesDialogComponent, {
-      maxWidth: '800px',
-      maxHeight: '900px',
-      ariaLabel: 'Environnement',
+      ...ADDITIONAL_PROPERTIES_DIALOG_CONFIG,
       data: {
         instanceType: type,
         subtitleAppName: this._instance.name,

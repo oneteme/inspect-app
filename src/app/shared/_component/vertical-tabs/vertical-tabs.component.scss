@@ -2,7 +2,8 @@
   display: contents;
   --tab-radius: 8px;
   --tab-rail-width: 176px;
-  --tab-rail-collapsed-width: 56px;
+  --tab-rail-gutter: 8px;
+  --tab-rail-collapsed-width: calc(40px + 2 * var(--tab-rail-gutter));
   --tab-motion: 280ms;
   --tab-motion-fast: 200ms;
   --tab-ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -14,6 +15,7 @@
   align-self: stretch;
   flex: 0 0 var(--tab-rail-width);
   width: var(--tab-rail-width);
+  min-width: 0;
   border-right: 1px solid rgba(0, 0, 0, 0.1);
   transition: width var(--tab-motion) var(--tab-ease), flex-basis var(--tab-motion) var(--tab-ease);
 }
@@ -25,9 +27,8 @@
   box-sizing: border-box;
   flex: none;
   height: 42px; // même hauteur que la barre de pied du tableau (bordures comprises)
-  padding: 0 12px;
+  padding: 0 calc(var(--tab-rail-gutter) + 6px);
   border-top: 1px solid rgba(0, 0, 0, 0.06);
-  transition: padding var(--tab-motion) var(--tab-ease);
 }
 
 .collapse-toggle {
@@ -65,27 +66,13 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 2px 12px 0 0;
-  transition: padding var(--tab-motion) var(--tab-ease);
+  padding: 2px var(--tab-rail-gutter) 0;
 }
 
+// Replié, seule la largeur du rail change : les paddings restent identiques pour que les icônes ne bougent pas.
 .vertical-tabs-shell.collapsed {
   flex-basis: var(--tab-rail-collapsed-width);
   width: var(--tab-rail-collapsed-width);
-
-  .tabs-footer {
-    padding: 0 14px;
-  }
-
-  .vertical-tabs {
-    padding: 2px 8px 0;
-  }
-
-  .tab-button {
-    justify-content: center;
-    gap: 0;
-    padding: 6px 0;
-  }
 }
 
 .tab-button {
@@ -95,7 +82,8 @@
   gap: 10px;
   width: 100%;
   margin: 1px 0;
-  padding: 6px 10px;
+  padding: 6px 11px; // centre l'icône dans le rail replié
+  overflow: hidden;
   border: none;
   border-radius: var(--tab-radius);
   background: transparent;
@@ -106,7 +94,7 @@
   text-align: left;
   cursor: pointer;
   transition: background-color var(--tab-motion-fast) var(--tab-ease), color var(--tab-motion-fast) var(--tab-ease),
-    gap var(--tab-motion) var(--tab-ease), padding var(--tab-motion) var(--tab-ease),
+    padding var(--tab-motion) var(--tab-ease),
     margin var(--tab-motion) var(--tab-ease), max-height var(--tab-motion) var(--tab-ease),
     opacity var(--tab-motion-fast) var(--tab-ease), visibility var(--tab-motion) var(--tab-ease);
 
@@ -162,7 +150,6 @@
 
   &.sub {
     max-height: 40px;
-    overflow: hidden;
     padding-left: 26px;
   }
 
@@ -190,12 +177,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   letter-spacing: 0.01em;
-  transition: opacity var(--tab-motion) var(--tab-ease), flex-grow var(--tab-motion) var(--tab-ease);
-}
-
-.vertical-tabs-shell.collapsed .tab-label {
-  flex-grow: 0;
-  opacity: 0;
+  transition: opacity var(--tab-motion) var(--tab-ease);
 }
 
 .tab-count {
@@ -214,17 +196,14 @@
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  transition: max-width var(--tab-motion) var(--tab-ease), min-width var(--tab-motion) var(--tab-ease),
-    padding var(--tab-motion) var(--tab-ease), opacity var(--tab-motion) var(--tab-ease);
+  transition: opacity var(--tab-motion) var(--tab-ease);
 }
 
+.vertical-tabs-shell.collapsed .tab-label,
 .vertical-tabs-shell.collapsed .tab-count {
-  min-width: 0;
-  max-width: 0;
-  padding: 0;
   opacity: 0;
+  text-overflow: clip;
 }
-
 
 .tab-button.has-children::after {
   content: '';
@@ -253,24 +232,6 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-}
-
-.tab-label-container {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-  transition: opacity var(--tab-motion) var(--tab-ease);
-}
-
-.tab-label-container .tab-label {
-  flex: 0 1 auto;
-}
-
-.vertical-tabs-shell.collapsed .tab-label-container {
-  flex: 0;
-  opacity: 0;
 }
 
 .visually-hidden {
