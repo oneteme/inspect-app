@@ -28,7 +28,8 @@ function toRows(values: Record<string, unknown> | null | undefined): ParameterRo
   styles: [`
       .dialog-table { display: flex; flex-direction: column; height: 60vh; min-width: min(640px, 80vw); }
       .dialog-table ::ng-deep jquery-table { --jqt-header-height: 40px; --jqt-footer-height: 40px; }
-      .dialog-tabs { height: 60vh; min-width: min(640px, 80vw); }
+      /* Largeur fixe (maxWidth du dialog 800px - padding .modal-body) : la taille ne varie pas selon l'onglet affiché. */
+      .dialog-tabs { height: 60vh; box-sizing: border-box; width: min(768px, 80vw); }
       .dialog-tabs .dialog-table { height: 100%; min-width: 0; }
       .dialog-tabs .tab-content { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
       /* Les panneaux restent superposés et mesurés : on les masque sans display:none ni animation d'entrée pour éviter tout flash. */

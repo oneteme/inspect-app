@@ -138,8 +138,8 @@ export class RestRequestService {
             'join': 'instance'
         }
         applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value()}:${data.stack.jquery.buildAlias()}` : undefined);
-        if(filters.hosts?.length && !args['host.in']){
-            args['host.in'] = filters.hosts.map(value => `"${value}"`).join(',');
+        if(filters.hosts?.length){
+            args['host'] = filters.hosts;
         }
         if(filters.instanceType) {
             args['instance.type'] = filters.instanceType;
@@ -163,8 +163,8 @@ export class RestRequestService {
 
         }
         applyGroupOptions(args, data, ctx, data.stack ? `${data.stack.jquery.value()}:${data.stack.jquery.buildAlias()}` : undefined);
-        if(filters.hosts?.length && !args['host.in']){
-            args['host.in'] = filters.hosts.map(value => `"${value}"`).join(',');
+        if(filters.hosts?.length){
+            args['host'] = filters.hosts;
         }
         if(filters.instanceType) {
             args['instance.type'] = filters.instanceType;
@@ -183,7 +183,7 @@ export class RestRequestService {
             'join': 'instance'
         }
         if(filters.hosts?.length){
-            args['host.in'] = filters.hosts.map(value => `"${value}"`).join(',');
+            args['host'] = filters.hosts;
         }
         if(filters.instanceType) {
             args['instance.type'] = filters.instanceType;

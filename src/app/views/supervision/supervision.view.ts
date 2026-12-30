@@ -353,7 +353,7 @@ export class SupervisionView implements OnInit, OnDestroy {
       usedHeap: 0, commitedHeap: 0, usedDiskSpace: 0, cpuUsage: 0, nbActiveThread: 0, nbStartThread: 0
     });
     const addZeroRows = (previousDate: number, endDate: number) => {
-      if (!canFillGaps || endDate - previousDate <= intervalMs * 1.5) { //1.5 avoids errors and wrong charts
+      if (!canFillGaps || endDate - previousDate <= intervalMs * 2) { //2 avoids errors and wrong charts
         return;
       }
       const firstMissingDate = previousDate + intervalMs;
