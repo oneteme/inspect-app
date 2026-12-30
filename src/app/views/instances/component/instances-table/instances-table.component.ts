@@ -6,7 +6,10 @@ import {InstanceService, SupervisionInstancePeriod} from '../../../../service/jq
 import {InspectCollectorConfiguration} from '../../../../model/trace.model';
 import {groupByColor} from '../../../../shared/util';
 import {INSTANCES_TABLE_CONFIG} from '../../../../shared/_component/table/table.config';
-import {AdditionalPropertiesDialogComponent} from '../additional-properties-dialog/additional-properties-dialog.component';
+import {
+  ADDITIONAL_PROPERTIES_DIALOG_CONFIG,
+  AdditionalPropertiesDialogComponent
+} from '../additional-properties-dialog/additional-properties-dialog.component';
 
 
 @Component({
@@ -58,9 +61,7 @@ export class InstancesTableComponent {
   openAdditionalProperties(event: Event, row: SupervisionInstancePeriod) {
     event.stopPropagation();
     this._dialog.open(AdditionalPropertiesDialogComponent, {
-      maxWidth: '800px',
-      maxHeight: '900px',
-      ariaLabel: 'Environnement',
+      ...ADDITIONAL_PROPERTIES_DIALOG_CONFIG,
       data: {
         instanceType: row.type,
         subtitleAppName: row.appName,

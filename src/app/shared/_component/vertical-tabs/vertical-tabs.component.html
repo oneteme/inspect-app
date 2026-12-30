@@ -35,9 +35,7 @@
                       matTooltipPosition="right">{{ tab.icon }}</mat-icon>
           </ng-template>
         </ng-template>
-        <span class="tab-label-container">
-          <span class="tab-label">{{ tab.label }}</span>
-        </span>
+        <span class="tab-label">{{ tab.label }}</span>
         <span class="visually-hidden" *ngIf="tab.hasError && tab.errorCount > 0">, {{ errorText(tab) }}</span>
         <span class="tab-count" *ngIf="tab.count > 0">{{ tab.count | numberFormat:0:'≈' }}</span>
       </button>

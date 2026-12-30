@@ -202,16 +202,26 @@ export const SCHEDULE_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   }).map(column => SCHEDULE_COLUMN_WIDTHS[column.key] ? { ...column, width: SCHEDULE_COLUMN_WIDTHS[column.key] } : column)
 };
 
+const VIEW_COLUMN_WIDTHS: Record<string, { width: string, minWidth?: number }> = {
+  appName: { width: '15%' },
+  name: { width: '18%' },
+  location: { width: '35%' },
+  start: { width: '10%', minWidth: 120 },
+  duration: { width: '10%', minWidth: 120 },
+  user: { width: '12%', minWidth: 140 }
+};
+
 /** Parcours utilisateur (`view`) : pas de traitement asynchrone, la colonne et son filtre sont retirés de MAIN_SESSION_TABLE_CONFIG. */
 export const VIEW_SESSION_TABLE_CONFIG: TableProvider<MainSessionDto> = {
   ...MAIN_SESSION_TABLE_CONFIG,
   columns: MAIN_SESSION_TABLE_CONFIG.columns
     .flatMap(column => {
-      if (column.key === 'location')
-        return [{ key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, width: '25%', minWidth: 200 }, column];
-        return [column];
-      })
+      if (column.key === 'name') return [];
+      if (column.key === 'location') return [{ key: 'name', header: 'Nom', icon: 'label', iconSvg: TAG_ICON_SVG, minWidth: 200 }, column];
+      return [column];
+    })
     .filter(column => column.key !== 'asyncDuration')
+    .map(column => ({ ...column, ...VIEW_COLUMN_WIDTHS[column.key] }))
     .map(column => column.key === 'duration' ? { ...column, header: 'Durée' } : column),
   slices: MAIN_SESSION_TABLE_CONFIG.slices
     .filter(slice => slice.columnKey !== 'asyncDuration')

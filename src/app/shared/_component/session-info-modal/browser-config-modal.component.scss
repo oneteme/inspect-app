@@ -1,10 +1,6 @@
-// Conteneur de taille : référence des unités cq* et aucune contribution à la taille intrinsèque du dialog
-// (les autres onglets ne sont donc pas élargis par l'aperçu).
 :host {
   display: block;
-  width: 100%;
   height: 100%;
-  container-type: size;
 }
 
 .content {
@@ -15,9 +11,7 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  // Padding gauche majoré pour compenser l'écart entre le séparateur des onglets (14px)
-  // et le bord droit du dialog (padding .modal-body + .tabs-container) : centrage visuel.
-  padding: 16px 16px 16px 30px;
+  padding: 16px;
 }
 
 .state-message {
@@ -59,10 +53,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  // Largeur bornée par la place disponible et par la hauteur (ratio 16/10) : l'écran ne déborde jamais.
-  width: min(600px, 100cqw - 46px, (100cqh - 32px) * 1.6);
-  // Référence des unités cqw du texte de l'écran, qui rétrécit avec lui.
-  container-type: inline-size;
+  width: 100%;
+  max-width: 520px;
 
   .monitor-bezel {
     width: 100%;
@@ -95,12 +87,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(300px, 100cqw - 46px);
-  container-type: inline-size;
+  width: 100%;
+  max-width: 300px;
 
   .phone-bezel {
     width: 100%;
-    height: min(380px, 100cqh - 32px);
+    height: 380px;
     box-sizing: border-box;
     background: #cbd5e1;
     border: 2px solid #94a3b8;
@@ -238,7 +230,6 @@
   gap: 6px;
   text-align: center;
   user-select: text;
-  max-width: 100%;
 }
 
 .screen-resolution {

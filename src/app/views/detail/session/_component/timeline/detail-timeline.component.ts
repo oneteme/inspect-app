@@ -117,7 +117,7 @@ export class DetailTimelineComponent implements OnChanges {
             },
             organizer: {
                 enabled: true,
-                fields: attributes.map((a, i) => ({
+                fields: attributes.map(a => ({
                     key: a.key,
                     label: a.label,
                     icon: a.icon,
@@ -129,7 +129,7 @@ export class DetailTimelineComponent implements OnChanges {
 
                         return a.value(r) ?? (this.isRequestRow(r) ? 'N/A' : undefined);
                     },
-                    visible: i === 0
+                    visible: a.key === 'serverName'
                 })),
                 groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel, sortGroups: a.sortGroups})),
                 // La clé « type » remplace le filtre de la légende, à cette position.
@@ -137,7 +137,7 @@ export class DetailTimelineComponent implements OnChanges {
                 defaultGroupBy: 'thread',
                 allowUngroup: false,
                 showStack: true,
-                defaultStacked: false
+                defaultStacked: true
             },
             search: {
                 enabled: true,
