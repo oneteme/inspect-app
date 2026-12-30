@@ -105,10 +105,8 @@ export class RequestTimelineComponent implements OnChanges {
         const dimensions = ORGANIZER_ATTRIBUTES.filter(a => this.dataArray.some(r => a.value(r)));
         // Même ordre pour Champs, Grouper par et Filtrer par.
         const attributes = [...dimensions, STAGE_ATTRIBUTE];
-        // Une requête REST n'a jamais de payload : le champ reste le défaut, sans contenu sur les barres.
-        const hasParameters = this.requestType === 'rest' || this.dataArray.some(r => r.parameters);
-        const fieldAttributes = hasParameters ? [PARAMETERS_ATTRIBUTE, ...attributes] : attributes;
-        const defaultField = hasParameters ? PARAMETERS_ATTRIBUTE.key : dimensions.some(a => a.key === 'serverName') ? 'serverName' : STAGE_ATTRIBUTE.key;
+        // Le champ Payload est toujours proposé et sélectionné par défaut ; il reste vide sur les lignes sans payload (ex. REST).
+        const fieldAttributes = [PARAMETERS_ATTRIBUTE, ...attributes];
         return {
             height: '100%',
             item: {
@@ -125,7 +123,7 @@ export class RequestTimelineComponent implements OnChanges {
             search: {enabled: true, searchFields: ['searchText']},
             organizer: {
                 enabled: true,
-                fields: fieldAttributes.map(a => ({key: a.key, label: a.label, icon: a.icon, target: 'label' as const, value: a.value, visible: a.key === defaultField})),
+                fields: fieldAttributes.map(a => ({key: a.key, label: a.label, icon: a.icon, target: 'label' as const, value: a.value, visible: a.key === PARAMETERS_ATTRIBUTE.key})),
                 groupBy: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, group: a.group, groupLabel: a.groupLabel, sortGroups: a.sortGroups})),
                 filters: attributes.map(a => ({key: a.key, label: a.label, icon: a.icon, value: a.value, keepEmpty: true})),
                 defaultGroupBy: STAGE_ATTRIBUTE.key,
