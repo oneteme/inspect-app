@@ -160,7 +160,11 @@
     <div class="nav-main">
       <div class="nav-divider"></div>
       <button class="menu-trigger" [matMenuTriggerFor]="mainMenu" #mainTrigger="matMenuTrigger">
-        <mat-icon>menu</mat-icon>
+        <svg class="menu-trigger-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <line class="line line-top" x1="4" y1="7" x2="20" y2="7"></line>
+          <line class="line line-middle" x1="4" y1="12" x2="20" y2="12"></line>
+          <line class="line line-bottom" x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
       </button>
       <mat-menu #mainMenu="matMenu" class="main-nav-menu">
         <ng-container *ngFor="let item of navItems">

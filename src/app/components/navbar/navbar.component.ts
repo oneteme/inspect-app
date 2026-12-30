@@ -70,18 +70,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   readonly navItems: NavItem[] = [
     {
-      label: Constants.MAPPING_TYPE['request'].title,
-      icon: Constants.MAPPING_TYPE['request'].icon,
-      id: 'request',
-      children: [
-        { label: Constants.REQUEST_MAPPING_TYPE['rest'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['rest'].icon, id: 'rest', route: 'request/rest', kpiRoute: 'kpi/request/rest' },
-        { label: Constants.REQUEST_MAPPING_TYPE['jdbc'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['jdbc'].icon, id: 'jdbc', route: 'request/jdbc', kpiRoute: 'kpi/request/jdbc' },
-        { label: Constants.REQUEST_MAPPING_TYPE['ftp'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['ftp'].icon, id: 'ftp', route: 'request/ftp', kpiRoute: 'kpi/request/ftp' },
-        { label: Constants.REQUEST_MAPPING_TYPE['smtp'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['smtp'].icon, id: 'smtp', route: 'request/smtp', kpiRoute: 'kpi/request/smtp' },
-        { label: Constants.REQUEST_MAPPING_TYPE['ldap'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['ldap'].icon, id: 'ldap', route: 'request/ldap', kpiRoute: 'kpi/request/ldap' },
-      ]
-    },
-    {
       label: Constants.MAPPING_TYPE['treatment'].title,
       icon: Constants.MAPPING_TYPE['treatment'].icon,
       id: 'treatment',
@@ -91,6 +79,18 @@ export class NavbarComponent implements OnInit, OnDestroy {
         { label: Constants.MAPPING_TYPE['test'].title, icon: Constants.MAPPING_TYPE['test'].icon, id: 'test', route: 'session/test' },
         { label: Constants.MAPPING_TYPE['startup'].title, icon: Constants.MAPPING_TYPE['startup'].icon, id: 'startup', route: 'session/startup', kpiRoute: 'kpi/session/startup' },
         { label: Constants.MAPPING_TYPE['view'].title, icon: Constants.MAPPING_TYPE['view'].icon, id: 'view', route: 'session/view' }
+      ]
+    },
+    {
+      label: Constants.MAPPING_TYPE['request'].title,
+      icon: Constants.MAPPING_TYPE['request'].icon,
+      id: 'request',
+      children: [
+        { label: Constants.REQUEST_MAPPING_TYPE['rest'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['rest'].icon, id: 'rest', route: 'request/rest', kpiRoute: 'kpi/request/rest' },
+        { label: Constants.REQUEST_MAPPING_TYPE['jdbc'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['jdbc'].icon, id: 'jdbc', route: 'request/jdbc', kpiRoute: 'kpi/request/jdbc' },
+        { label: Constants.REQUEST_MAPPING_TYPE['ftp'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['ftp'].icon, id: 'ftp', route: 'request/ftp', kpiRoute: 'kpi/request/ftp' },
+        { label: Constants.REQUEST_MAPPING_TYPE['smtp'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['smtp'].icon, id: 'smtp', route: 'request/smtp', kpiRoute: 'kpi/request/smtp' },
+        { label: Constants.REQUEST_MAPPING_TYPE['ldap'].title.replace(/^Flux\s+/i, ''), icon: Constants.REQUEST_MAPPING_TYPE['ldap'].icon, id: 'ldap', route: 'request/ldap', kpiRoute: 'kpi/request/ldap' },
       ]
     },
     { label: Constants.MAPPING_TYPE['event'].title, icon: Constants.MAPPING_TYPE['event'].icon, id: 'event',

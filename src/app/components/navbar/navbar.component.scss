@@ -331,10 +331,32 @@ $transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   transition: all $transition-fast;
   @include focus-ring;
 
-  mat-icon {
-    font-size: 20px;
+  .menu-trigger-icon {
     width: 20px;
     height: 20px;
+    overflow: visible;
+  }
+
+  .line {
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    transform-origin: 12px 12px;
+    transition: transform $transition-fast, opacity $transition-fast;
+  }
+
+  &[aria-expanded="true"] {
+    .line-top {
+      transform: rotate(45deg) translateY(5px);
+    }
+
+    .line-middle {
+      opacity: 0;
+    }
+
+    .line-bottom {
+      transform: rotate(-45deg) translateY(-5px);
+    }
   }
 
   &:hover {
