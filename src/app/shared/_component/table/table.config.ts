@@ -600,11 +600,11 @@ export const DIAGNOSTIC_LOG_SYSTEM_TABLE_CONFIG: TableProvider<LogEntry> = {
 export const DASHBOARD_INSTANCE_TABLE_CONFIG: TableProvider<{appName: string, version: string, branch: string, hash: string, start: number, end: number, collector: string, restart: number, os: string, re: string, user: string}> = {
   ...DEFAULT_TABLE_CONFIG,
   columns: [
-    { key: 'appName', header: 'Application', icon: 'widgets', width: '20%', minWidth: 180 },
+    { key: 'appName', header: 'Application', icon: 'widgets', width: '20%', minWidth: 190 },
     { key: 'duration', header: 'Depuis', icon: 'schedule', iconFontSet: 'material-symbols-outlined', groupable: false, sliceable: false, width: '12%', minWidth: 120, sortValue: (row) => row.start },
-    { key: 'version', header: 'Version', icon: 'label', width: '15%', minWidth: 130 },
+    { key: 'version', header: 'Version', icon: 'label', width: '17%', minWidth: 140 },
     { key: 'branch', header: 'Branche', icon: 'graph_8', iconFontSet: 'material-symbols-outlined', width: '20%', minWidth: 180 },
-    { key: 'restart', header: 'Démarrage', icon: 'restart_alt', width: '10%', minWidth: 150 },
+    { key: 'restart', header: 'Démarrage', icon: 'restart_alt', width: '8%', minWidth: 140 },
     { key: 'user', header: 'Utilisateur', icon: 'badge', optional: true, width: '10%', minWidth: 220 },
     { key: 'os', header: 'OS', icon: 'computer', optional: true, width: '13%', minWidth: 340 },
     { key: 're', header: 'RE', icon: 'sdk', optional: true, width: '8%', minWidth: 170 },

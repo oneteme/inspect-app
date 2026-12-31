@@ -331,10 +331,32 @@ $transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   transition: all $transition-fast;
   @include focus-ring;
 
-  mat-icon {
-    font-size: 20px;
+  .menu-trigger-icon {
     width: 20px;
     height: 20px;
+    overflow: visible;
+  }
+
+  .line {
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    transform-origin: 12px 12px;
+    transition: transform $transition-fast, opacity $transition-fast;
+  }
+
+  &[aria-expanded="true"] {
+    .line-top {
+      transform: rotate(45deg) translateY(5px);
+    }
+
+    .line-middle {
+      opacity: 0;
+    }
+
+    .line-bottom {
+      transform: rotate(-45deg) translateY(-5px);
+    }
   }
 
   &:hover {
@@ -719,6 +741,7 @@ $env-prv: #3b82f6;
 $env-rec: #a855f7;
 $env-pg:  #f97316;
 $env-rcc: #ec4899;
+$env-prd: #ef4444;
 $env-other: #64748b;
 
 .env-trigger {
@@ -768,6 +791,7 @@ $env-other: #64748b;
   &.env-rec .env-letter { background: rgba($env-rec, 0.15); color: $env-rec; }
   &.env-pg .env-letter { background: rgba($env-pg, 0.15); color: $env-pg; }
   &.env-rcc .env-letter { background: rgba($env-rcc, 0.15); color: $env-rcc; }
+  &.env-prd .env-letter { background: rgba($env-prd, 0.15); color: $env-prd; }
   &.env-other .env-letter { background: rgba($env-other, 0.15); color: $env-other; }
 }
 
