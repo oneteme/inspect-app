@@ -741,6 +741,7 @@ $env-prv: #3b82f6;
 $env-rec: #a855f7;
 $env-pg:  #f97316;
 $env-rcc: #ec4899;
+$env-prd: #ef4444;
 $env-other: #64748b;
 
 .env-trigger {
@@ -790,6 +791,7 @@ $env-other: #64748b;
   &.env-rec .env-letter { background: rgba($env-rec, 0.15); color: $env-rec; }
   &.env-pg .env-letter { background: rgba($env-pg, 0.15); color: $env-pg; }
   &.env-rcc .env-letter { background: rgba($env-rcc, 0.15); color: $env-rcc; }
+  &.env-prd .env-letter { background: rgba($env-prd, 0.15); color: $env-prd; }
   &.env-other .env-letter { background: rgba($env-other, 0.15); color: $env-other; }
 }
 

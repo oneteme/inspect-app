@@ -213,7 +213,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   getEnvClass(env: string): string {
-    const known = ['dev', 'ppd', 'prv', 'rec', 'pg', 'rcc'];
+    const known = ['dev', 'ppd', 'prv', 'rec', 'pg', 'rcc', 'prd'];
     const suffix = (env ?? '').split('-').pop()!.toLowerCase();
     return known.includes(suffix) ? suffix : 'other';
   }
