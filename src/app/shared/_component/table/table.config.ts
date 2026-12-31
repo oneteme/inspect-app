@@ -637,7 +637,7 @@ export const SESSION_EVENT_TABLE_CONFIG: TableProvider<SessionEventDto> = {
       key: 'instant', header: 'Date', icon: 'schedule', iconFontSet: 'material-symbols-outlined', width: '10%', minWidth: 140, groupable: false, sliceable: false,
       searchValue: (row: SessionEventDto) => fmtStart(row.instant)
     },
-    { key: 'resource', header: 'Action', groupable: false, sliceable: false, icon: 'action_key', iconFontSet: 'material-symbols-outlined', width: '52%', minWidth: 160,
+    { key: 'resource', header: 'Message', groupable: false, sliceable: false, icon: 'chat', iconFontSet: 'material-symbols-outlined', width: '52%', minWidth: 160,
       value: (row: SessionEventDto) => row.value,
       sortValue: (row: SessionEventDto) => row.value,
       searchValue: (row: SessionEventDto) => fmtMethod(row.type) + ' ' + (row.value || '')

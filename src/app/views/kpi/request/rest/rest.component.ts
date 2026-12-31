@@ -687,8 +687,8 @@ export class RestComponent {
       'start.lt': this.params.period.end.toISOString(),
       'order': 'count.asc'
     };
-    if (this.params.hosts?.length) {
-      args['host'] = this.params.hosts;
+    if(this.params.hosts?.length && !args['host.in']) {
+      args['host.in'] = this.params.hosts.map(value => `"${value}"`).join(',');
     }
     if(instanceType) {
       args['instance.type'] = instanceType;
