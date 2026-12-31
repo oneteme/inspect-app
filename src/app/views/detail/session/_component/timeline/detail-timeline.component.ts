@@ -308,7 +308,7 @@ export class DetailTimelineComponent implements OnChanges {
     getErrorClassName(o: any): string {
         if (o.status >= 500) return "error";
         if (o.status >= 400 && o.status < 500) return "client-error";
-        if (o.status >= 200 && o.status < 400) return "";
+        if (o.status >= 200 && o.status < 400 || !o.end) return "";
         return "unreachable";
     }
 
